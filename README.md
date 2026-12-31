@@ -10,6 +10,20 @@ Each billing system sends JSON in its own schema. The pipeline converts them all
 - `medical_billing_erroneous.json` has the rejected records and the reasons.
 - `medical_billing_patient_view.json` has the consolidated claims grouped by patient.
 
+Use it to combine claim files from several providers, find records to send back for correction, or look up one patient's claims.
+
+**The sample data is made up. Do not put real patient data in this repo:** it is public, and Git tracks the input and output folders. See [story 014](.stories/014-protect-patient-data.md).
+
+### Quick start
+
+With Python 3.10 or newer, from the project folder:
+
+```
+python main.py
+```
+
+Then open the files in `billing_output_files/`. The pipeline needs no other packages. The full steps are below.
+
 ## How to Run
 
 You need Python 3.10 or newer and Git. The pipeline itself uses only the standard library. The packages in `requirements.txt` are for the tests and the PostgreSQL scripts.
@@ -61,6 +75,14 @@ Each run builds the output from the files it reads in that run. It does not add 
 
 If an input file is malformed or has an unknown schema, the run stops and names the file. Nothing is changed, so fix or remove that file and run again.
 
+### Use your own files
+
+1. Put your `.json` files in `billing_input_files/`. Each must use one of the [supported schemas](#supported-input-schemas).
+2. Move out any sample files you do not want in the results.
+3. Name the files so that newer ones sort last, for example with a date like `claims_20260219.json`. Files load in name order, and the last version of a claim wins.
+4. Run `python main.py`.
+5. Check `medical_billing_erroneous.json` for rejected records.
+
 ### Run one step
 
 Consolidate the billing data only:
@@ -75,11 +97,127 @@ Build the patient view from an existing consolidated file:
 python -m etl.build_patient_claims_view
 ```
 
+### Call it from Python
+
+Run this from the project folder. It reads only the files you name, and writes the results to a folder of your choice:
+
+```python
+from pathlib import Path
+
+from etl.build_patient_claims_view import build_patient_view
+from etl.etl_merge_medical_billing import build_fresh_consolidated
+
+reports = Path("reports")
+consolidated = build_fresh_consolidated(
+    input_files=["claims_20260219.json"],
+    output_path=reports / "claims.json",
+    error_output_path=reports / "rejected.json",
+)
+build_patient_view(consolidated, reports / "patients.json")
+```
+
+File names are relative to `billing_input_files/`. The files are still renamed to `.processed`.
+
 ### Run the tests
 
 ```
 python -m pytest
 ```
+
+### If something goes wrong
+
+| Message | What to do |
+|---|---|
+| `No JSON input files found` | Every file is already processed. Add new files, or run `git restore billing_input_files` for the samples. |
+| `Malformed JSON in input file ...` | The named file is not valid JSON or not UTF-8. Fix or remove it. |
+| `Unsupported schema in input file ...` | The named file has neither `billing_entries` nor `claims_payload` at the top level. |
+| `Unexpected structure in input file ...` | A section of the named file is empty or the wrong type, such as `"billing_entries": null`. |
+| `PermissionError` | An input or output file is open in another program. Close it and run again. |
+| `Python was not found` on Windows | Use `py` instead of `python`, or turn off the `python.exe` alias in Settings > Apps > Advanced app settings > App execution aliases. |
+
+## What It Produces
+
+Every run replaces three files in `billing_output_files/`.
+
+### medical_billing_consolidated.json
+
+The latest valid version of every claim. `etl_summary` has the counts for the run and for each input file. `consolidated_billing_entries` has the claims, with the [fields listed below](#canonical-record-fields). Shortened example:
+
+```json
+{
+  "etl_summary": {
+    "total_records_loaded": 87,
+    "replacements_applied": 24,
+    "erroneous_records_filtered": 15
+  },
+  "consolidated_billing_entries": [
+    {
+      "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0001",
+      "patient_name": "James Carter",
+      "charge_amount": 165.0,
+      "insurance_paid": 78.0,
+      "patient_paid": 22.5,
+      "remaining_balance": 64.5,
+      "payment_status": "Pending"
+    }
+  ]
+}
+```
+
+### medical_billing_erroneous.json
+
+The rejected records. Each has its source file, its IDs, every reason it was rejected, and the full record. Shortened example:
+
+```json
+{
+  "total_erroneous_records": 15,
+  "erroneous_records": [
+    {
+      "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
+      "record_id": "RMG-0099",
+      "errors": ["Missing required patient identifier (patient_id/member_id)."]
+    }
+  ]
+}
+```
+
+### medical_billing_patient_view.json
+
+One entry per patient, sorted by name, with that patient's claims sorted by service date. It does not include balances yet, see [story 011](.stories/011-show-balances-in-the-patient-view.md). Shortened example:
+
+```json
+{
+  "total_patients": 75,
+  "total_claims": 87,
+  "patients": [
+    {
+      "patient_id": "PT-1020",
+      "patient_name": "Abigail Perez",
+      "total_claims": 1,
+      "claims": [
+        {
+          "claim_id": "RMG-0020",
+          "service_date": "2026-01-12",
+          "service_description": "Psychotherapy 45 minutes",
+          "claim_status": "Pending",
+          "charge_amount": 220.0
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Known Gaps
+
+These matter most before you rely on the results:
+
+- Totals are not checked against each other, so a claim can be accepted with amounts that do not add up ([007](.stories/007-catch-amounts-that-do-not-add-up.md)).
+- Each run starts over instead of adding to earlier results ([008](.stories/008-carry-claims-over-between-runs.md)).
+- `internal_billing_id` can change when a provider sends an update, so do not use it to follow a claim over time ([009](.stories/009-track-claim-versions.md)).
+- `main.py` has no options. Even `--help` runs the pipeline ([013](.stories/013-run-with-command-line-options.md)).
+
+The [stories list](.stories/README.md) has the rest, with priorities.
 
 ## Project Structure
 
@@ -109,17 +247,65 @@ healthcare_billing_intermediary/
 
 ## Supported Input Schemas
 
-The pipeline auto-detects which schema a file uses and normalizes it accordingly.
+The pipeline picks the schema from the file's top-level keys.
 
-### schema_rmg
+| | `schema_rmg` | `schema_svp` |
+|---|---|---|
+| Provider object | `provider` | `provider_profile` |
+| List of claims | `billing_entries` | `claims_payload` |
+| Provider ID | `provider_id` | `provider_uid` |
+| Provider name | `name` | `medical_group_name` |
+| Provider type | `type` | `facility_type` |
+| Provider address | `address` | `mailing_address` |
+| Provider phone | `phone` | `contact_number` |
+| Record ID | `entry_id` | `claim_entry_id` |
+| Tracking ID | `claim_lifecycle_id` | `claim_tracking_id` |
+| Patient ID | `patient_id` | `member_id` |
+| Patient name | `patient_name` | `member_full_name` |
+| Date of birth | `date_of_birth` | `dob` |
+| Service date | `service_date` | `visit_on` |
+| Department | `department` | `clinic_area` |
+| Service | `service_description` | `service_item_desc` |
+| CPT code | `cpt_code` | `proc_code_cpt` |
+| ICD-10 code | `icd10_code` | `dx_code_icd10` |
+| Payer | `insurance_provider` | `payer_name` |
+| Amount billed | `charge_amount` | `billed_amt` |
+| Insurer owes | `insurance_due` | `insurer_due_amt` |
+| Patient owes | `patient_responsibility` | `member_due_amt` |
+| Insurer paid | `insurance_paid` | `insurer_paid_amt` |
+| Patient paid | `patient_paid` | `member_paid_amt` |
+| Balance left | `remaining_balance` | `open_balance_amt` |
+| Status | `payment_status` | `claim_state` |
 
-Files contain a top-level `"billing_entries"` array and a `"provider"` object. Each entry uses field names like `entry_id`, `patient_id`, `patient_name`, `claim_lifecycle_id`, `charge_amount`, and `payment_status`.
+A complete `schema_rmg` file with one claim:
 
-### schema_svp
+```json
+{
+  "provider": {
+    "provider_id": "NPI-1376592048",
+    "name": "Riverview Medical Group"
+  },
+  "billing_entries": [
+    {
+      "entry_id": "RMG-0001",
+      "claim_lifecycle_id": "CLM-0001",
+      "patient_id": "PT-1001",
+      "patient_name": "James Carter",
+      "date_of_birth": "1984-03-12",
+      "service_date": "2026-01-03",
+      "charge_amount": 165.0,
+      "insurance_due": 120.0,
+      "patient_responsibility": 45.0,
+      "insurance_paid": 0.0,
+      "patient_paid": 0.0,
+      "remaining_balance": 165.0,
+      "payment_status": "Pending"
+    }
+  ]
+}
+```
 
-Files contain a top-level `"claims_payload"` array and a `"provider_profile"` object. Field names differ from RMG, for example `member_id` instead of `patient_id`, `billed_amt` instead of `charge_amount`, `claim_tracking_id` instead of `claim_lifecycle_id`, and so on.
-
-Both schemas are mapped to the same canonical set of fields during normalization.
+Fields left out of a claim are written as `null`. The [validation rules](#validation-rules) say which ones are required.
 
 ## Canonical Record Fields
 
@@ -157,7 +343,7 @@ After normalization every record has these fields:
 | `internal_billing_id` | SHA-256-based ID generated by the pipeline |
 | `source_native_id_field` | Name of the ID field in the source schema |
 | `source_native_id` | Value of the native ID |
-| `record_version` | Version counter (starts at 1) |
+| `record_version` | Always 1 for now, see [story 009](.stories/009-track-claim-versions.md) |
 
 ## Validation Rules
 
@@ -175,20 +361,6 @@ Every normalized record is checked against these rules before it enters the cons
 ## Deduplication
 
 When the same claim appears in multiple input files, the pipeline keeps the version from the latest file (by load order). Duplicates are identified by `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). If neither is present, a fallback key of `(source_schema, provider_id, record_id)` is used.
-
-## Output Files
-
-### medical_billing_consolidated.json
-
-Contains an `etl_summary` object (input file sequence, per-file stats, dedup info, record counts) and a `consolidated_billing_entries` array with all valid deduplicated records.
-
-### medical_billing_erroneous.json
-
-Contains a `total_erroneous_records` count and an `erroneous_records` array. Each entry includes the source file, record identifiers, a list of validation errors, and the full record that failed.
-
-### medical_billing_patient_view.json
-
-Contains a `patients` array. Each patient object has `patient_id`, `patient_name`, `date_of_birth`, `total_claims`, and a `claims` array sorted by service date.
 
 ## Adding a New Schema
 
