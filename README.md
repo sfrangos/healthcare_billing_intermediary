@@ -13,6 +13,10 @@ Each billing system sends JSON in its own schema. The pipeline converts them all
 
 Use it to combine claim files from several providers, find records to send back for correction, look up what one patient owes, or see which payer owes the most. You can also load the claims into PostgreSQL.
 
+### Dedicated Windows workstation
+
+Use the [production runbook](ops/RUNBOOK.md) for installation, permissions, audit checks, backups, recovery and upgrades. The workstation release uses a separate launcher and an administrator-managed configuration. The quick start below is for development and synthetic evaluation.
+
 ### Quick start
 
 You need Python 3.10 or newer. On Windows, double-click `open_billing_page.bat`. On any system, run this from the project folder:

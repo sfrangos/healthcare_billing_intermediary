@@ -376,6 +376,10 @@ async function ask(path, body, headers = {}) {
   }
   if (response.status === 403) lockPage();
   const answer = await response.json();
+  if (response.status === 503) {
+    lockPage();
+    say("Audit unavailable. Changes may already be saved. Stop the server and verify the last batch before restarting.", true);
+  }
   if (!session) throw new Error("Session locked.");
   if (path !== "api/session") lastContact = Date.now();
   if (!response.ok) throw new Error(answer.error);
@@ -472,7 +476,7 @@ async function checkSession() {
     await ask("api/session", undefined, active ? { "X-Billing-Active": "1" } : {});
     document.body.hidden = document.hidden;
   } catch {
-    lockPage();
+    if (session) lockPage();
   } finally {
     checking = false;
   }

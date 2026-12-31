@@ -558,3 +558,71 @@ def test_methods_survive_reload_without_exposing_rejected_values(page: Page) -> 
     assert "private-value" not in json.dumps(answer)
     assert answer["results"]["claims"][0]["payment_history"] == history
     assert answer["results"]["totals"] == results["totals"]
+
+
+def test_workstation_audits_reads_and_uploads_without_private_values(page: Page) -> None:
+    events = []
+    page.server.audit = lambda action, outcome: events.append((action, outcome))
+    page.get("/api/results")
+    page.get("/api/session")
+    assert page.send(("private.json", page.claims_file({})))[0] == 200
+    assert page.send(("private.json", b"invalid"))[0] == 400
+    assert events == [
+        ("view-results", "started"), ("view-results", "completed"),
+        ("upload", "started"), ("upload", "completed"), ("upload", "started"), ("upload", "failed"),
+    ]
+
+
+def test_workstation_blocks_data_access_when_audit_is_down(page: Page) -> None:
+    def fail(action: str, outcome: str) -> None:
+        raise ui_server.AuditError("Audit unavailable")
+
+    page.server.audit = fail
+    assert page.send(("private.json", page.claims_file({})))[0] == 503
+    assert page.request("GET", "/api/results")[0] == 503
+    assert page.file_contents() == {}
+
+
+def test_failed_completion_event_stops_further_uploads(page: Page) -> None:
+    def fail_after_commit(action: str, outcome: str) -> None:
+        if outcome == "completed":
+            raise ui_server.AuditError("Verify the last batch.")
+
+    page.server.audit = fail_after_commit
+    status, answer = page.send(("one.json", page.claims_file({})))
+    assert status == 503 and "Verify" in answer["error"]
+    assert page.input_names() == ["one.json.processed"]
+    before = page.file_contents()
+    page.server.audit = lambda action, outcome: None
+    assert page.send(("two.json", page.claims_file({})))[0] == 503
+    assert page.file_contents() == before
+
+
+def test_shutdown_waits_for_upload_audit(page: Page) -> None:
+    entered, finish, closed = threading.Event(), threading.Event(), threading.Event()
+    statuses = []
+
+    def pause(action: str, outcome: str) -> None:
+        if outcome == "completed":
+            entered.set()
+            finish.wait(10)
+
+    def close() -> None:
+        page.server.server_close()
+        closed.set()
+
+    page.server.audit = pause
+    body = page.claims_file({})
+    upload = threading.Thread(target=lambda: statuses.append(page.send(("one.json", body))[0]))
+    upload.start()
+    assert entered.wait(10)
+    page.server.shutdown()
+    closer = threading.Thread(target=close)
+    closer.start()
+    try:
+        assert not closed.wait(0.2)
+    finally:
+        finish.set()
+        upload.join(10)
+        closer.join(10)
+    assert closed.is_set() and statuses == [200]

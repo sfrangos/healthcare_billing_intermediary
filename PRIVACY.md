@@ -2,6 +2,8 @@
 
 **Use synthetic data until the deployment is approved.** The repository supplies technical controls and operating rules. A privacy or compliance specialist and the responsible security owner must review the actual deployment before anyone imports patient information. Keep the signed decision in the organization's restricted records system.
 
+Follow the [Windows workstation runbook](ops/RUNBOOK.md) for the release and local acceptance checks. Include file snapshots, manifests and restore drills in the retention schedule. The snapshot digest belongs in the restricted recovery record.
+
 ## Before the first import
 
 The data owner must record these decisions for each deployment. An unresolved item blocks real imports.

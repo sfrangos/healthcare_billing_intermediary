@@ -17,7 +17,7 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [011 Show balances in the patient view](011-show-balances-in-the-patient-view.md) | Done |
 | [012 Check codes, statuses and dates](012-check-codes-statuses-and-dates.md) | Done |
 | [013 Run with command line options](013-run-with-command-line-options.md) | Done |
-| [014 Protect patient data](014-protect-patient-data.md) | Implemented · deployment review required |
+| [014 Protect patient data](014-protect-patient-data.md) | Workstation tools implemented · site verification and approval pending |
 | [015 Load results into PostgreSQL](015-load-results-into-postgres.md) | Done |
 | [016 Run the tests on every push](016-run-tests-on-github.md) | Done |
 | [017 Summarize money owed](017-summarize-money-owed.md) | Done |
@@ -32,3 +32,4 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [026 Payment dates and references](026-payment-dates-and-references.md) | Done |
 | [027 Payment methods](027-payment-methods.md) | Done |
 | [028 Payment reconciliation](028-payment-reconciliation.md) | Deferred |
+| [029 Evaluate cloud deployment, including GCP](029-cloud-deployment.md) | Follow-up |

@@ -1,6 +1,6 @@
 # 014 Protect patient data
 
-**Status** — Implemented and tested. Deployment approval remains with the privacy and security owners.
+**Status** — Workstation tools implemented. Dedicated device verification and privacy and security approval pending.
 
 As a compliance owner, I want patient information kept out of Git and routine diagnostics, with access restricted to authorized operators and documented rules for every copy.
 
@@ -19,8 +19,17 @@ As a compliance owner, I want patient information kept out of Git and routine di
 
 Use synthetic data until the organization documents its approvals, including encrypted storage, access auditing, retention periods and tested recovery. Those operational decisions cannot be made by repository tests.
 
+## Dedicated Windows workstation
+
+- Use the [operator runbook](../ops/RUNBOOK.md) to install a verified release side by side, validate the assigned account, NTFS permissions, event source and BitLocker, and run the synthetic acceptance drill.
+- Record actions in the Windows Application log with an operator SID and dataset UUID. Stop on unavailable logging. Verify protected forwarding and independent file and database auditing at the site.
+- Back up the two billing directories to a separate encrypted volume. Check file integrity, restore to a fresh directory and verify reports before considering cutover. Test PostgreSQL recovery separately if enabled.
+- Close only after the named owners verify the actual controls and record their approval outside Git. Update this status and the index with the decision date and a non-sensitive reference. [Cloud evaluation](029-cloud-deployment.md) is separate.
+
 ## Code and checks
 
+- `workstation.py`, `ops/`, `etl/audit.py`, `etl/backup.py`, `db/provision.sql`, `.github/workflows/tests.yml`
+- `tests/test_workstation.py`, `tests/check_workstation.ps1`, `tests/test_backup.py`
 - `etl/paths.py`, `etl/samples.py`, `etl/etl_merge_medical_billing.py`, `etl/run_files.py`, `etl/json_files.py`, `etl/diagnostics.py`, `etl/retention.py`, `main.py`
 - `ui/server.py`, `ui/app.js`, `db/postgres_connection.py`, `db/setup_database.py`, `db/query_patients.py`, `db/load_claims.py`
 - `tests/test_data_protection.py`, `tests/test_ui.py`, `tests/test_database.py`, `tests/test_consolidation.py`

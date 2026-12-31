@@ -25,7 +25,10 @@ def require_regular_file(path: Path) -> None:
         info = path.lstat()
     except FileNotFoundError:
         return
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
+    if (
+        not stat.S_ISREG(info.st_mode) or info.st_nlink > 1
+        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
         raise BillingError("Billing files must be regular files without links.")
 
 

@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from etl.audit import Audit, AuditError, audited
 from etl.build_billing_summary import summarize
 from etl.build_patient_claims_view import group_by_patient
 from etl.diagnostics import BillingError, UploadError
@@ -199,9 +200,13 @@ def add_files(files: dict[str, bytes], input_folder: Path, output_folder: Path) 
 class PageServer(ThreadingHTTPServer):
     # On Windows, reusing an address would let two servers share one port.
     allow_reuse_address = False
+    # Wait for publication and the final audit event before closing the session.
+    daemon_threads = False
 
     def __init__(self, port: int, input_folder: Path, output_folder: Path) -> None:
         super().__init__(("127.0.0.1", port), PageHandler)
+        self.audit: Audit | None = None
+        self.audit_failed = False
         self.input_folder = input_folder
         self.output_folder = output_folder
         self.folders = {"input": str(input_folder.resolve()), "output": str(output_folder.resolve())}
@@ -287,7 +292,7 @@ class PageHandler(BaseHTTPRequestHandler):
             else:
                 self._send(200, data, "application/json; charset=utf-8")
         elif self.path == "/api/results":
-            self._answer(lambda: {"results": read_results(self.server.output_folder)})
+            self._answer(lambda: {"results": read_results(self.server.output_folder)}, event="view-results")
         elif self.path == "/api/sample":
             self._answer(lambda: {"results": sample_results()})
         elif self.path == "/api/session":
@@ -327,7 +332,7 @@ class PageHandler(BaseHTTPRequestHandler):
             self._refuse(413, "The files are too large to add together. Add fewer at a time.", size)
         else:
             body = self.rfile.read(size)
-            self._answer(lambda: self._add_files(body))
+            self._answer(lambda: self._add_files(body), event="upload")
 
     def _refuse(self, status: int, message: str, size: int) -> None:
         # Read past the upload first. Otherwise the connection can break before the browser sees the answer.
@@ -347,14 +352,23 @@ class PageHandler(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
 
-    def _answer(self, action: Any, *, renew: bool = True) -> None:
+    def _answer(self, action: Any, *, renew: bool = True, event: str = "") -> None:
         """Run one action at a time and send its result or its error."""
         try:
             with self.server.lock:
                 if not self._authorized(renew=renew):
                     self._send_json(403, {"error": "Session locked. Launch the billing page again."})
                     return
-                answer = action()
+                if self.server.audit_failed:
+                    self._send_json(503, {"error": "Audit unavailable. Verify the last batch before restarting."})
+                    return
+                try:
+                    with audited(self.server.audit if event else None, event):
+                        answer = action()
+                except AuditError as exc:
+                    self.server.audit_failed = True
+                    self._send_json(503, {"error": str(exc)})
+                    return
         except OSError:
             self._send_json(400, {"error": "Cannot access billing files. Check storage and permissions."})
         except (BillingError, UploadError) as exc:

@@ -30,3 +30,6 @@ venv/
 .billing-stage-*/
 .billing-backup-*/
 .billing-lock/
+
+# Local workstation release artifacts
+/dist/

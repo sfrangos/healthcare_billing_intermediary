@@ -40,3 +40,60 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest
+
+  workstation:
+    needs: tests
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest tests/test_workstation.py tests/test_backup.py tests/test_ui.py
+      - name: Verify workstation security checks with synthetic permissions
+        shell: powershell
+        run: ./tests/check_workstation.ps1
+      - name: Verify the Windows Application audit sink on the disposable runner
+        shell: powershell
+        run: |
+          New-EventLog -LogName Application -Source BillingIntermediary
+          $env:TEST_DATASET = [guid]::NewGuid().ToString()
+          @'
+          import os
+          from uuid import UUID
+          from etl.audit import audited, event_log
+          with audited(event_log(UUID(os.environ['TEST_DATASET'])), 'check'):
+              pass
+          '@ | python -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $records = Get-EventLog -LogName Application -Source BillingIntermediary -Newest 2 |
+            ForEach-Object {
+              if ($_.EventID -ne 1401) { throw 'Wrong billing event ID' }
+              ConvertFrom-Json -InputObject $_.ReplacementStrings[0]
+            }
+          if ($records.Count -ne 2 -or $records[0].outcome -ne 'completed' -or $records[1].outcome -ne 'started') {
+            throw 'Expected a pair of audit records'
+          }
+          foreach ($record in $records) {
+            if ($record.actor -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -or
+                $record.action -ne 'check' -or $record.dataset -ne $env:TEST_DATASET -or !$record.utc) {
+              throw 'Incomplete audit record'
+            }
+          }
+      - run: python ops/package.py dist
+      - name: Exercise the release on Windows
+        shell: pwsh
+        run: |
+          $releases = Join-Path $env:RUNNER_TEMP releases
+          New-Item -ItemType Directory -Path $releases
+          $digest = Get-Content "dist/billing-$env:GITHUB_SHA.sha256"
+          python -I -B dist/install.py "dist/billing-$env:GITHUB_SHA.zip" $digest $releases $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -I -B "$releases/$env:GITHUB_SHA/workstation.py" self-test
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: billing-workstation-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error

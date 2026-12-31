@@ -5,6 +5,7 @@ They work in a temporary schema and remove it afterwards.
 
 import json
 import os
+import re
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -328,3 +329,30 @@ def test_method_upgrade_preserves_details_and_reload_keeps_ids(tmp_path: Path) -
     with pytest.raises(ValueError, match="method"):
         load_claims(path)
     assert query(sql) == expected
+
+
+def test_workstation_provisioning_permissions() -> None:
+    if not query("SELECT rolsuper FROM pg_roles WHERE rolname=current_user")[0][0]:
+        pytest.skip("Temporary role creation requires an isolated administrator test cluster")
+    folder = Path(__file__).resolve().parents[1] / "db"
+    sql = (folder / "provision.sql").read_text(encoding="utf-8")
+    sql = sql.split("BEGIN;")[1].split("COMMIT;")[0]
+    # Keep cluster-wide roles inside a rolled-back transaction and avoid touching the shared public schema.
+    prefix = "temp_" + uuid.uuid4().hex[:10]
+    sql = re.sub(r"\bbilling(?=\b|_)", prefix, sql)
+    sql = sql.replace("REVOKE CREATE ON SCHEMA public FROM PUBLIC;", "")
+    sql = sql.replace(r"\ir schema.sql", (folder / "schema.sql").read_text(encoding="utf-8"))
+    with postgres_connection() as conn, conn.cursor() as cur:
+        cur.execute(sql)
+        cur.execute("RESET ROLE")
+        cur.execute(f"SET LOCAL ROLE {prefix}_loader")
+        cur.execute("SELECT has_table_privilege('patients','DELETE'), has_table_privilege('claims','UPDATE'), "
+                    "has_table_privilege('claims','DELETE'), has_table_privilege('payment_transactions','INSERT')")
+        assert cur.fetchone() == (True, True, False, True)
+        cur.execute("DELETE FROM payment_transactions WHERE internal_billing_id='example'")
+        cur.execute("RESET ROLE")
+        cur.execute(f"SET LOCAL ROLE {prefix}_reader")
+        cur.execute("SELECT has_table_privilege('claims','SELECT'), has_table_privilege('patients','UPDATE'), "
+                    "has_table_privilege('payment_transactions','DELETE'), has_schema_privilege(current_schema,'CREATE')")
+        assert cur.fetchone() == (True, False, False, False)
+        conn.rollback()
