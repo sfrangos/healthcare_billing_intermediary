@@ -1,12 +1,12 @@
 import math
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any, Dict, List
+from typing import Any
 
 
 class BaseRecordValidator(ABC):
     @abstractmethod
-    def validate(self, row: Dict[str, Any]) -> List[str]:
+    def validate(self, row: dict[str, Any]) -> list[str]:
         raise NotImplementedError
 
 
@@ -19,9 +19,10 @@ class ClaimRecordValidator(BaseRecordValidator):
         "patient_paid",
         "remaining_balance",
     )
+    _NON_NEGATIVE_FIELDS = ("charge_amount", "insurance_due", "patient_responsibility")
 
-    def validate(self, row: Dict[str, Any]) -> List[str]:
-        errors: List[str] = []
+    def validate(self, row: dict[str, Any]) -> list[str]:
+        errors: list[str] = []
 
         if not row.get("patient_id"):
             errors.append("Missing required patient identifier (patient_id/member_id).")
@@ -41,21 +42,17 @@ class ClaimRecordValidator(BaseRecordValidator):
             if not self._is_number(row.get(field)):
                 errors.append(f"Invalid numeric field type: {field}.")
 
-        charge_amount = row.get("charge_amount")
-        insurance_due = row.get("insurance_due")
-        patient_due = row.get("patient_responsibility")
-        insurance_paid = row.get("insurance_paid")
-        remaining_balance = row.get("remaining_balance")
+        for field in self._NON_NEGATIVE_FIELDS:
+            amount = row.get(field)
+            if self._is_number(amount) and amount < 0:
+                errors.append(f"Inconsistent financial value: {field} is negative.")
 
-        if self._is_number(charge_amount) and charge_amount < 0:
-            errors.append("Inconsistent financial value: charge_amount is negative.")
-        if self._is_number(insurance_due) and insurance_due < 0:
-            errors.append("Inconsistent financial value: insurance_due is negative.")
-        if self._is_number(patient_due) and patient_due < 0:
-            errors.append("Inconsistent financial value: patient_responsibility is negative.")
+        insurance_due = row.get("insurance_due")
+        insurance_paid = row.get("insurance_paid")
         if self._is_number(insurance_due) and self._is_number(insurance_paid) and insurance_paid > insurance_due:
             errors.append("Inconsistent financial value: insurance_paid exceeds insurance_due.")
 
+        remaining_balance = row.get("remaining_balance")
         if row.get("payment_status") == "Complete" and self._is_number(remaining_balance) and remaining_balance > 0:
             errors.append("Status/balance mismatch: payment_status is Complete while remaining_balance is positive.")
 

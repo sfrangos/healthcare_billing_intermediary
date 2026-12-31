@@ -3,17 +3,14 @@ import logging
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
+
+from etl.paths import CONSOLIDATED_FILE, OUTPUT_FOLDER, PATIENT_VIEW_FILE
 
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-OUTPUT_FOLDER = BASE_DIR / "billing_output_files"
-CONSOLIDATED_FILE = OUTPUT_FOLDER / "medical_billing_consolidated.json"
-OUTPUT_FILE = OUTPUT_FOLDER / "medical_billing_patient_view.json"
 
-
-def _patient_key(row: Dict[str, Any]) -> Tuple[Any, Any, Any]:
+def _patient_key(row: dict[str, Any]) -> tuple[Any, Any, Any]:
     pid = row.get("patient_id")
     if pid is None:
         return (row.get("internal_billing_id"), None, None)
@@ -25,16 +22,14 @@ def build_patient_view(
     output_path: Path | None = None,
 ) -> Path:
     source = consolidated_path or CONSOLIDATED_FILE
-    target = output_path or OUTPUT_FILE
+    target = output_path or PATIENT_VIEW_FILE
     OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
-    if target.exists():
-        target.unlink()
 
     logger.info("Building patient view from %s", source.name)
     payload = json.loads(source.read_text(encoding="utf-8"))
-    rows: List[Dict[str, Any]] = payload.get("consolidated_billing_entries", [])
+    rows: list[dict[str, Any]] = payload.get("consolidated_billing_entries", [])
 
-    claims_by_patient: Dict[Tuple[Any, Any, Any], List[Dict[str, Any]]] = defaultdict(list)
+    claims_by_patient: dict[tuple[Any, Any, Any], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         claims_by_patient[_patient_key(row)].append(
             {

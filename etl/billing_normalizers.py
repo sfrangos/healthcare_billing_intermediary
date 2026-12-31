@@ -1,30 +1,30 @@
 import json
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 
 class BaseClaimNormalizer(ABC):
     source_schema: str
 
     @abstractmethod
-    def can_handle(self, data: Dict[str, Any]) -> bool:
+    def can_handle(self, data: dict[str, Any]) -> bool:
         raise NotImplementedError
 
     @abstractmethod
-    def normalize_rows(self, data: Dict[str, Any], source_file: str, load_order: int) -> List[Dict[str, Any]]:
+    def normalize_rows(self, data: dict[str, Any], source_file: str, load_order: int) -> list[dict[str, Any]]:
         raise NotImplementedError
 
 
 class SchemaRmgNormalizer(BaseClaimNormalizer):
     source_schema = "schema_rmg"
 
-    def can_handle(self, data: Dict[str, Any]) -> bool:
+    def can_handle(self, data: dict[str, Any]) -> bool:
         return "billing_entries" in data
 
-    def normalize_rows(self, data: Dict[str, Any], source_file: str, load_order: int) -> List[Dict[str, Any]]:
+    def normalize_rows(self, data: dict[str, Any], source_file: str, load_order: int) -> list[dict[str, Any]]:
         provider = data.get("provider", {})
-        rows: List[Dict[str, Any]] = []
+        rows: list[dict[str, Any]] = []
         for entry in data.get("billing_entries", []):
             rows.append(
                 {
@@ -63,12 +63,12 @@ class SchemaRmgNormalizer(BaseClaimNormalizer):
 class SchemaSvpNormalizer(BaseClaimNormalizer):
     source_schema = "schema_svp"
 
-    def can_handle(self, data: Dict[str, Any]) -> bool:
+    def can_handle(self, data: dict[str, Any]) -> bool:
         return "claims_payload" in data
 
-    def normalize_rows(self, data: Dict[str, Any], source_file: str, load_order: int) -> List[Dict[str, Any]]:
+    def normalize_rows(self, data: dict[str, Any], source_file: str, load_order: int) -> list[dict[str, Any]]:
         provider = data.get("provider_profile", {})
-        rows: List[Dict[str, Any]] = []
+        rows: list[dict[str, Any]] = []
         for entry in data.get("claims_payload", []):
             rows.append(
                 {
@@ -105,10 +105,10 @@ class SchemaSvpNormalizer(BaseClaimNormalizer):
 
 
 class ClaimNormalizerRegistry:
-    def __init__(self, normalizers: List[BaseClaimNormalizer]) -> None:
+    def __init__(self, normalizers: list[BaseClaimNormalizer]) -> None:
         self.normalizers = normalizers
 
-    def normalize_file_rows(self, source_path: Path, load_order: int) -> List[Dict[str, Any]]:
+    def normalize_file_rows(self, source_path: Path, load_order: int) -> list[dict[str, Any]]:
         try:
             data = json.loads(source_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:

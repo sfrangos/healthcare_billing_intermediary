@@ -1,4 +1,4 @@
-# Medical Billing ETL Pipeline
+# Healthcare Billing Intermediary
 
 A Python ETL pipeline that consolidates medical billing data from multiple providers and schemas into a unified format, validates records for data quality, deduplicates claims, and produces patient-centric views.
 
@@ -9,6 +9,77 @@ The pipeline accepts JSON files from different billing systems, each with its ow
 - **Consolidated billing** -- all valid, deduplicated records in a unified schema.
 - **Erroneous records** -- records that failed validation, with detailed error reasons.
 - **Patient view** -- the same consolidated data reorganized by patient, with claims nested under each person.
+
+## How to Run
+
+You need Python 3.10 or newer and Git. The pipeline itself uses only the standard library. The packages in `requirements.txt` are for the tests and the PostgreSQL scripts.
+
+### 1. Get the code
+
+```
+git clone https://github.com/sfrangos/healthcare_billing_intermediary.git
+cd healthcare_billing_intermediary
+```
+
+### 2. Create a virtual environment and install dependencies
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Once the environment is active, `python` means the copy inside `.venv`. If PowerShell refuses to run the activate script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` in the same window and try again.
+
+### 3. Run the pipeline
+
+```
+python main.py
+```
+
+This reads every `.json` file in `billing_input_files/` and replaces the three files in `billing_output_files/`. With the sample data in this repo, the log ends with 87 consolidated records, 15 erroneous records and 75 patients.
+
+### 4. Run it again
+
+The pipeline adds `.processed` to the name of each input file it reads. A second run with no new files stops with `No JSON input files found`. Add new `.json` files, or bring the sample files back:
+
+```
+git restore billing_input_files
+```
+
+Each run builds the output from the files it reads in that run. It does not add to the previous output, so remove the `.processed` suffix from any older file you still want included.
+
+If an input file is malformed or has an unknown schema, the run stops and names the file. Nothing is changed, so fix or remove that file and run again.
+
+### Run one step
+
+Consolidate the billing data only:
+
+```
+python -m etl.etl_merge_medical_billing
+```
+
+Build the patient view from an existing consolidated file:
+
+```
+python -m etl.build_patient_claims_view
+```
+
+### Run the tests
+
+```
+python -m pytest
+```
 
 ## Project Structure
 
@@ -22,14 +93,16 @@ healthcare_billing_intermediary/
 │   ├── etl_merge_medical_billing.py     Read, normalize, validate, dedupe, write
 │   ├── billing_normalizers.py           Schema-specific normalizers (RMG, SVP)
 │   ├── billing_validators.py            Record-level validation rules
+│   ├── paths.py                         Input and output file locations
 │   └── build_patient_claims_view.py     Patient-centric view builder
 ├── db/                                  Database utilities
 │   ├── __init__.py
 │   ├── postgres_connection.py           PostgreSQL connection utility
-│   └── query_students.py               Standalone DB query script
+│   └── query_patients.py                Standalone DB query script
 ├── tests/                               Unit tests
 │   ├── __init__.py
-│   └── assert_tests.py                 Validation and ETL tests
+│   └── test_billing_etl.py              Validation and ETL tests
+├── .stories/                            User stories and acceptance criteria
 ├── billing_input_files/                 Drop JSON input files here
 └── billing_output_files/                Pipeline writes output files here
 ```
@@ -96,56 +169,11 @@ Every normalized record is checked against these rules before it enters the cons
 - All financial fields (`charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be numeric and finite.
 - `charge_amount`, `insurance_due`, and `patient_responsibility` must not be negative.
 - `insurance_paid` must not exceed `insurance_due`.
-- If `payment_status` is "Complete", `remaining_balance` must be zero.
+- If `payment_status` is "Complete", `remaining_balance` must not be positive.
 
 ## Deduplication
 
 When the same claim appears in multiple input files, the pipeline keeps the version from the latest file (by load order). Duplicates are identified by `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). If neither is present, a fallback key of `(source_schema, provider_id, record_id)` is used.
-
-## How to Run
-
-### Prerequisites
-
-- Python 3.10+
-- Install dependencies:
-
-```
-pip install -r requirements.txt
-```
-
-### Run the full pipeline
-
-```
-python main.py
-```
-
-This reads all unprocessed `.json` files from `billing_input_files/`, runs the ETL, and writes the three output files to `billing_output_files/`. Processed input files are renamed with a `.processed` suffix so they are skipped on subsequent runs.
-
-### Run individual steps
-
-Consolidate billing data only:
-
-```
-python -m etl.etl_merge_medical_billing
-```
-
-Build the patient view from an existing consolidated file:
-
-```
-python -m etl.build_patient_claims_view
-```
-
-### Run tests
-
-```
-pytest tests/assert_tests.py
-```
-
-Or without pytest:
-
-```
-python -m tests.assert_tests
-```
 
 ## Output Files
 
@@ -184,3 +212,17 @@ Contains a `patients` array. Each patient object has `patient_id`, `patient_name
 | `PGSSLMODE` | *(not set)* |
 
 Supports both `psycopg` (v3) and `psycopg2` as drivers, with automatic fallback.
+
+Check the connection:
+
+```
+python -m db.postgres_connection
+```
+
+Print every row of the `patients` table:
+
+```
+python -m db.query_patients
+```
+
+The pipeline does not use the database, and nothing in this repo creates the `patients` table. It must already exist.

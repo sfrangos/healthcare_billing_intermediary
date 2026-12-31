@@ -2,15 +2,13 @@ from db.postgres_connection import postgres_connection
 
 
 def print_all_patients() -> None:
-    query = "SELECT * FROM students;"
-
     with postgres_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(query)
+            cur.execute("SELECT * FROM patients;")
             rows = cur.fetchall()
 
     if not rows:
-        print("No records found in table: students")
+        print("No records found in table: patients")
         return
 
     print(f"Total records: {len(rows)}")
@@ -19,4 +17,4 @@ def print_all_patients() -> None:
 
 
 if __name__ == "__main__":
-    print_all_students()
+    print_all_patients()

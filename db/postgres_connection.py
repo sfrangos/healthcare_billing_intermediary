@@ -1,18 +1,12 @@
 import os
 from contextlib import contextmanager
-from typing import Any, Generator, Optional
+from typing import Any, Generator
 
 try:
     import psycopg  # psycopg v3
-    _DRIVER = "psycopg"
 except ImportError:  # pragma: no cover
-    psycopg = None
-    _DRIVER = None
-
-if _DRIVER is None:
     try:
         import psycopg2 as psycopg  # psycopg2 fallback
-        _DRIVER = "psycopg2"
     except ImportError as exc:  # pragma: no cover
         raise ImportError(
             "No PostgreSQL driver found. Install one with:\n"
@@ -67,7 +61,7 @@ def postgres_connection() -> Generator[Any, None, None]:
         conn.close()
 
 
-def test_connection() -> Optional[str]:
+def test_connection() -> str | None:
     """
     Test connectivity and return the server version string.
     """

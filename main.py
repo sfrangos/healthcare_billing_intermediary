@@ -1,7 +1,8 @@
 import logging
 
 from etl.build_patient_claims_view import build_patient_view
-from etl.etl_merge_medical_billing import ERROR_FILE, build_fresh_consolidated
+from etl.etl_merge_medical_billing import build_fresh_consolidated
+from etl.paths import ERROR_FILE
 
 logger = logging.getLogger(__name__)
 
