@@ -6,9 +6,11 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR, payment_status
+from etl.claim_ledger import internal_billing_id
 from etl.diagnostics import BillingError
 from etl.money import ADJUSTMENT_FIELDS, OPTIONAL_AMOUNTS
 from etl.paths import check_storage, private_folder, require_regular_file
+from etl.payment_history import transactions, validate_history
 
 
 def unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -49,10 +51,12 @@ def read_consolidated(path: Path) -> dict[str, Any]:
     if not isinstance(summary, dict):
         raise ValueError("Invalid batch metadata")
     version = summary.get("target_schema_version")
-    required = {"3.0": (), "3.1": ADJUSTMENT_FIELDS, "3.2": OPTIONAL_AMOUNTS}
+    required = {"3.0": (), "3.1": ADJUSTMENT_FIELDS, "3.2": OPTIONAL_AMOUNTS, "3.3": OPTIONAL_AMOUNTS}
     batch = "etl_summary" in data or "generated_at_utc" in data
     if batch and (not isinstance(version, str) or version not in required):
         raise ValueError("Unsupported consolidated schema version")
+    count = 0
+    seen = set()
     for row in data["consolidated_billing_entries"]:
         for field in OPTIONAL_AMOUNTS:
             if version is not None and (field in row) != (field in required[version]):
@@ -65,6 +69,32 @@ def read_consolidated(path: Path) -> dict[str, Any]:
         if version in ("3.0", "3.1") and row["insurance_paid"] > row["insurance_due"]:
             raise BillingError("Invalid insurer payment in legacy consolidated file.")
         row["payment_status"] = payment_status(row["payment_status"])
+        if batch and ("payment_history" in row) != (version == "3.3"):
+            raise BillingError("Payment history does not match the consolidated schema.")
+        if not batch and "payment_history" not in row:
+            row.setdefault("record_version", 1)
+            row.setdefault("source_file", path.name)
+        claim_id = row.get("internal_billing_id")
+        if batch or "payment_history" in row or "internal_billing_id" in row:
+            if not isinstance(claim_id, str) or not claim_id:
+                raise BillingError("Invalid claim identity for payment history.")
+            if claim_id in seen:
+                raise BillingError("Duplicate claim in consolidated file.")
+            seen.add(claim_id)
+        if "payment_history" in row:
+            if claim_id != internal_billing_id(row):
+                raise BillingError("Invalid claim identity for payment history.")
+            validate_history(row)
+        else:
+            # Older snapshots expose only a cumulative opening position.
+            opening = row if claim_id else {**row, "internal_billing_id": internal_billing_id(row)}
+            row["payment_history"] = transactions(opening, None)
+        count += len(row["payment_history"])
+    expected = summary.get("total_transactions")
+    if version == "3.3" and (type(expected) is not int or expected != count):
+        raise BillingError("Inconsistent payment history count.")
+    if version != "3.3" and "total_transactions" in summary:
+        raise BillingError("Unexpected payment history count in legacy batch.")
     return data
 
 

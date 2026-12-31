@@ -42,6 +42,14 @@ CLAIM_COLUMNS = (
 # Providers may send these as numbers, but the columns are text.
 ID_FIELDS = ("patient_id", "patient_name", "record_id", "claim_lifecycle_id", "claim_tracking_id")
 
+INSERT_TRANSACTIONS = """
+    INSERT INTO payment_transactions
+        (transaction_id, internal_billing_id, record_version, payer, kind, amount, opening_balance, source_file)
+    VALUES
+        (%(transaction_id)s, %(internal_billing_id)s, %(record_version)s, %(payer)s, %(kind)s, %(amount)s,
+         %(opening_balance)s, %(source_file)s)
+"""
+
 DELETE_DISPLACED_PATIENTS = """
     DELETE FROM patients
     WHERE patient_key = ANY(%s)
@@ -82,13 +90,20 @@ def load_claims(consolidated_path: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME) -> 
     rows = [_database_row(row) for row in claims]
     if not rows:
         return 0
+    claim_ids = [row["internal_billing_id"] for row in rows]
+    transactions = [
+        {**entry, "internal_billing_id": row["internal_billing_id"]}
+        for row in rows for entry in row["payment_history"]
+    ]
     patients = {row["patient_key"]: row for row in rows}
     with postgres_connection() as conn, conn.cursor() as cur:
-        claim_ids = [row["internal_billing_id"] for row in rows]
         cur.execute("SELECT patient_key FROM claims WHERE internal_billing_id = ANY(%s) FOR UPDATE", (claim_ids,))
         previous_patients = {key for (key,) in cur.fetchall()}
         cur.executemany(_upsert("patients", PATIENT_COLUMNS), list(patients.values()))
         cur.executemany(_upsert("claims", CLAIM_COLUMNS), rows)
+        cur.execute("DELETE FROM payment_transactions WHERE internal_billing_id = ANY(%s)", (claim_ids,))
+        if transactions:
+            cur.executemany(INSERT_TRANSACTIONS, transactions)
         displaced = previous_patients.difference(patients)
         if displaced:
             cur.execute(DELETE_DISPLACED_PATIENTS, (list(displaced),))

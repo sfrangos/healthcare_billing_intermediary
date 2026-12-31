@@ -11,13 +11,16 @@ from pathlib import Path
 
 import pytest
 
-from tests.helpers import sample_row
+from etl.json_files import read_consolidated
+from etl.paths import CONSOLIDATED_NAME
+from etl.pipeline import run_pipeline
+from tests.helpers import read, sample_row, write_rmg_file
 
 if os.getenv("BILLING_TEST_DB") != "1":
     pytest.skip("BILLING_TEST_DB is not set", allow_module_level=True)
 
 from db.load_claims import load_claims, main  # noqa: E402
-from db.postgres_connection import postgres_connection  # noqa: E402
+from db.postgres_connection import postgres_connection, psycopg  # noqa: E402
 from db.query_patients import main as query_main, print_all_patients  # noqa: E402
 from db.setup_database import create_tables  # noqa: E402
 from etl.claim_ledger import internal_billing_id  # noqa: E402
@@ -207,3 +210,53 @@ def test_upgrade_preserves_claims_and_loads_refunds_once(tmp_path: Path) -> None
     assert query(sql) == [("10.00", "4.99", "-0.01")]
     assert load_claims(claims_file(tmp_path, {})) == 1
     assert query(sql) == [("0.00", "0.00", "175.00")]
+
+
+def test_upgrade_backfills_same_openings_as_legacy_import(tmp_path: Path) -> None:
+    create_tables()
+    paid = {"insurance_paid": 140, "patient_paid": 50, "insurance_refund": 10, "patient_refund": 4.99,
+            "remaining_balance": -0.01, "record_version": 3, "source_file": "crédit|a.json"}
+    path = claims_file(tmp_path, paid, SECOND)
+    data = read(path)
+    data["consolidated_billing_entries"][0]["internal_billing_id"] = "mbid_legacy"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    load_claims(path)
+    execute("DROP TABLE payment_transactions")
+    upgrade = Path(__file__).resolve().parents[1] / "db" / "upgrade_025.sql"
+    execute(upgrade.read_text(encoding="utf-8"))
+    rows = read_consolidated(path)["consolidated_billing_entries"]
+    expected = sorted((e["transaction_id"], e["payer"], e["kind"], float(e["amount"]), 3, True, "crédit|a.json")
+                      for e in rows[0]["payment_history"])
+    sql = """SELECT transaction_id, payer, kind, amount::float8, record_version, opening_balance, source_file
+             FROM payment_transactions ORDER BY transaction_id"""
+    assert len(expected) == 4 and query(sql) == expected
+    assert load_claims(path) == 2
+    assert query(sql) == expected
+
+
+def test_transaction_load_and_rollback_preserve_other_histories(tmp_path: Path) -> None:
+    create_tables()
+    paid = {"patient_paid": 10, "remaining_balance": 165}
+    load_claims(claims_file(tmp_path, {**SECOND, **paid}))
+    inputs, outputs = tmp_path / "in", tmp_path / "out"
+    inputs.mkdir()
+    write_rmg_file(inputs / "a.json", paid, {"patient_paid": 9, "remaining_balance": 166})
+    run_pipeline(inputs, outputs)
+    path = outputs / CONSOLIDATED_NAME
+    for _ in range(2):
+        assert load_claims(path) == 1
+    sql = "SELECT source_file, record_version, amount FROM payment_transactions ORDER BY record_version"
+    assert query(sql) == [("a.json", 1, 10), ("a.json", 1, 10), ("a.json", 2, -1)]
+    execute("ALTER TABLE payment_transactions ADD CHECK (record_version < 3)")
+    write_rmg_file(inputs / "b.json", {})
+    run_pipeline(inputs, outputs)
+    with pytest.raises(psycopg.errors.CheckViolation):
+        load_claims(path)
+    assert query(sql) == [("a.json", 1, 10), ("a.json", 1, 10), ("a.json", 2, -1)]
+    assert query("SELECT patient_paid FROM claims ORDER BY patient_paid") == [(9,), (10,)]
+    data = read(path)
+    data["consolidated_billing_entries"][0]["payment_history"][0]["amount"] = 11
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="history"):
+        load_claims(path)
+    assert query("SELECT count(*) FROM payment_transactions") == [(3,)]

@@ -10,6 +10,7 @@ As a developer, I want one permanent ID and a real version number for each claim
 
 - Given two versions of a claim, then both have the same `internal_billing_id`.
 - Given a claim that has been replaced once, then its `record_version` is 2.
+- [Payment history](025-payment-history.md) follows the billing ID. Each transaction retains the version and filename that first recorded the change.
 
 ## Code
 

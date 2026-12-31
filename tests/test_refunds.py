@@ -109,6 +109,7 @@ def test_credits_are_not_offset_by_other_debts(tmp_path: Path) -> None:
     patient, = read(outputs / PATIENT_VIEW_NAME)["patients"]
     claim = patient["claims"][-1]
     assert (claim["insurance_refund"], claim["patient_refund"], claim["net_paid"], claim["credit"]) == (1.2, 2.3, 22.5, 2.5)
+    assert [entry["amount"] for entry in claim["payment_history"]] == [17, 9, -1.2, -2.3]
     expected = {"paid": 216, "refunded": 18.49, "net_paid": 197.51, "credits": 2.51, "remaining": 172.49}
     assert {key: patient["total_" + key] for key in expected} == expected
     summary = read(outputs / SUMMARY_NAME)
@@ -133,7 +134,7 @@ def test_tampered_refunds_cannot_replace_reports(tmp_path: Path, build) -> None:
 
 @pytest.mark.parametrize(("version", "fields"), [
     ("3.2", {"patient_refund": 0}), ("3.2", {"insurance_refund": 0}),
-    ("3.1", {"patient_refund": 0}), ("3.0", {}), ("3.3", {}),
+    ("3.1", {"patient_refund": 0}), ("3.0", {}), ("3.4", {}),
 ])
 def test_versioned_batches_require_matching_fields(tmp_path: Path, version: str, fields: dict) -> None:
     row = {**sample_row(), "adjustment_amount": 0, "write_off_amount": 0, **fields}

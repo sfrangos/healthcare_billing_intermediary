@@ -13,6 +13,7 @@ let results = null;
 let showingSample = false;
 let view = "claims";
 let patient = null; // Set while the claims list shows one patient
+let historyClaim = null;
 
 const asText = (value) => {
   if (value === null || value === undefined || value === "") return "Missing";
@@ -52,6 +53,22 @@ function visibleClaims() {
   return patient ? results.claims.filter((claim) => claim.patient_index === patient.patient_index) : results.claims;
 }
 
+function visibleTransactions() {
+  const claims = historyClaim ? [historyClaim] : results.claims;
+  return claims.flatMap((claim) => claim.payment_history.map((entry) => ({
+    ...entry,
+    record_id: claim.record_id,
+    internal_billing_id: claim.internal_billing_id,
+    patient_name: claim.patient_name,
+  })));
+}
+
+function activity(entry) {
+  if (entry.opening_balance) return `Opening balance · ${entry.kind}`;
+  const correction = entry.kind === "Payment" ? entry.amount < 0 : entry.amount > 0;
+  return correction ? `${entry.kind} correction` : entry.kind;
+}
+
 const views = {
   claims: {
     label: "Claims",
@@ -59,6 +76,10 @@ const views = {
       rows: visibleClaims,
       columns: [
         ["Claim", { ...code("record_id"), extra: (row) => row.has_rejected_update && flag() }],
+        ["History", {
+          value: (row) => plural(row.payment_history.length, "transaction"),
+          open: (row) => openView("transactions", null, row),
+        }],
         ["Patient", text("patient_name")],
         ["Patient ID", code("patient_id")],
         ["Service date", code("service_date")],
@@ -76,6 +97,23 @@ const views = {
         ["Net paid", amount("net_paid")],
         ["Calculated credit", amount("credit")],
         ["Reported balance", { ...balance("remaining_balance"), extra: balanceDifference }],
+      ],
+    }],
+  },
+  transactions: {
+    label: "Transactions",
+    tables: [{
+      rows: visibleTransactions,
+      columns: [
+        ["Claim", code("record_id")],
+        ["Patient", text("patient_name")],
+        ["Version", number("record_version")],
+        ["Payer", text("payer")],
+        ["Activity", { value: activity }],
+        ["Cash change", amount("amount")],
+        ["Source file", text("source_file")],
+        ["Transaction ID", code("transaction_id")],
+        ["Billing ID", code("internal_billing_id")],
       ],
     }],
   },
@@ -201,7 +239,8 @@ function pagedTable(columns, rows, title) {
   return section;
 }
 
-function openView(name, onlyPatient = null) {
+function openView(name, onlyPatient = null, onlyClaim = null) {
+  historyClaim = onlyClaim;
   view = name;
   patient = onlyPatient;
   $("search").value = "";
@@ -245,6 +284,7 @@ function drawTables() {
 
   if (wanted) $("count").textContent = found ? `${plural(found, "match", "matches")} for "${wanted}"` : `Nothing matches "${wanted}".`;
   else if (status) $("count").textContent = `${plural(found, "claim")} with status ${status}${patient ? " for " + asText(patient.patient_name) : ""}.`;
+  else if (historyClaim) $("count").textContent = `${plural(found, "transaction")} for claim ${asText(historyClaim.record_id)}. Select Transactions to see them all.`;
   else if (patient) $("count").textContent = `Only claims for ${asText(patient.patient_name)}. Select Claims to see them all.`;
   else $("count").textContent = found ? "" : view === "rejected" ? "No rejected records." : "Nothing to show yet.";
 }
@@ -280,7 +320,7 @@ function show(newResults, isSample) {
   $("about").open = !results;
   if (!results) return;
   view = "claims";
-  patient = null;
+  patient = historyClaim = null;
   $("search").value = "";
   drawTotals();
   drawView();
@@ -295,7 +335,7 @@ function say(message, isProblem = false) {
 function lockPage() {
   const token = session;
   session = "";
-  results = patient = null;
+  results = patient = historyClaim = null;
   $("files").value = "";
   $("results").replaceChildren();
   document.body.hidden = false;

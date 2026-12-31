@@ -5,12 +5,15 @@ from typing import Any
 
 from etl.billing_validators import payment_status, usable_id
 from etl.money import OPTIONAL_AMOUNTS
+from etl.payment_history import transactions
 
 Row = dict[str, Any]
 Key = tuple[str, ...]
 
-# Fields that say how a claim was loaded, not what the claim is.
-_LOAD_FIELDS = {"source_file", "load_order", "internal_billing_id", "record_version", "has_rejected_update"}
+# Derived fields and delivery metadata do not define a new claim version.
+_LOAD_FIELDS = {
+    "source_file", "load_order", "internal_billing_id", "record_version", "has_rejected_update", "payment_history",
+}
 
 
 def claim_key(row: Row) -> Key:
@@ -53,14 +56,16 @@ class ClaimLedger:
         self._rejected: dict[str, Row] = {}
         self._rejected_by_key: defaultdict[Key, set[str]] = defaultdict(set)
         for row in claims:
-            self._store(
-                {
-                    **row,
-                    "internal_billing_id": internal_billing_id(row),
-                    "record_version": row.get("record_version", 1),
-                    "has_rejected_update": row.get("has_rejected_update", False),
-                }
-            )
+            claim = {
+                **row,
+                "internal_billing_id": internal_billing_id(row),
+                "record_version": row.get("record_version", 1),
+                "has_rejected_update": row.get("has_rejected_update", False),
+            }
+            # Recompute legacy openings if the claim's billing ID was migrated.
+            if row.get("internal_billing_id") != claim["internal_billing_id"]:
+                claim["payment_history"] = transactions(claim, None)
+            self._store(claim)
         for entry in rejected:
             self.add_rejected(entry)
 
@@ -82,7 +87,11 @@ class ClaimLedger:
         else:
             outcome, version = "replaced", current["record_version"] + 1
 
-        self._store({**row, "record_version": version, "has_rejected_update": False})
+        accepted = {**row, "record_version": version, "has_rejected_update": False}
+        history = current["payment_history"] if current else []
+        if outcome != "unchanged":
+            history = history + transactions(accepted, current)
+        self._store({**accepted, "payment_history": history})
         self._clear_rejected(row)
         return outcome
 

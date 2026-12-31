@@ -50,6 +50,8 @@ UNSAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 DEVICE_NAME = re.compile(r"^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *\.", re.IGNORECASE)
 
 CLAIM_FIELDS = (
+    "internal_billing_id",
+    "payment_history",
     "record_id",
     "patient_id",
     "patient_name",

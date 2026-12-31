@@ -40,6 +40,7 @@ def group_by_patient(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "department": row.get("department"),
                 "service_description": row.get("service_description"),
                 "claim_status": row.get("payment_status"),
+                "payment_history": row["payment_history"],
                 "charge_amount": row.get("charge_amount"),
                 "adjustment_amount": row.get("adjustment_amount", 0),
                 "write_off_amount": row.get("write_off_amount", 0),

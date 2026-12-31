@@ -108,16 +108,18 @@ def test_versions_rejections_and_reversals(tmp_path: Path) -> None:
     assert read(outputs / ERROR_NAME)["erroneous_records"] == []
 
 
-@pytest.mark.parametrize("version", ["3.0", "3.1"])
+@pytest.mark.parametrize("version", ["3.0", "3.1", "3.2"])
 def test_legacy_batch_recovers_and_upgrades_without_version_change(tmp_path: Path, version: str) -> None:
     inputs, outputs = tmp_path / "in", tmp_path / "out"
     inputs.mkdir()
     write_rmg_file(inputs / "a.json", {})
     run_pipeline(inputs, outputs)
-    fields = {
-        "insurance_refund", "patient_refund", "net_paid", "credit", "refunded", "credits",
-        "total_refunded", "total_net_paid", "total_credits",
-    }
+    fields = {"payment_history", "total_transactions"}
+    if version != "3.2":
+        fields.update({
+            "insurance_refund", "patient_refund", "net_paid", "credit", "refunded", "credits",
+            "total_refunded", "total_net_paid", "total_credits",
+        })
     if version == "3.0":
         fields.update({
             "adjustment_amount", "write_off_amount", "net_charge", "adjustments", "write_offs", "net_charged",
@@ -134,7 +136,7 @@ def test_legacy_batch_recovers_and_upgrades_without_version_change(tmp_path: Pat
     write_rmg_file(inputs / "next.json", {})
     run_pipeline(inputs, outputs)
     data = read(outputs / CONSOLIDATED_NAME)
-    assert data["etl_summary"]["target_schema_version"] == "3.2"
+    assert data["etl_summary"]["target_schema_version"] == "3.3"
     assert data["consolidated_billing_entries"][0]["record_version"] == 1
     assert check_recovery(inputs, outputs) == 0
     del data["consolidated_billing_entries"][0]["write_off_amount"]

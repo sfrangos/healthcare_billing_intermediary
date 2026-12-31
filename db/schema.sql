@@ -36,3 +36,15 @@ CREATE TABLE claims (
 );
 
 CREATE INDEX claims_patient_key_idx ON claims (patient_key);
+
+CREATE TABLE payment_transactions (
+    transaction_id      text PRIMARY KEY,
+    internal_billing_id text NOT NULL REFERENCES claims ON DELETE CASCADE,
+    record_version      integer NOT NULL CHECK (record_version > 0),
+    payer               text NOT NULL CHECK (payer IN ('Insurer', 'Patient')),
+    kind                text NOT NULL CHECK (kind IN ('Payment', 'Refund')),
+    amount              numeric(12, 2) NOT NULL CHECK (amount <> 0 AND amount <> 'NaN'),
+    opening_balance     boolean NOT NULL,
+    source_file         text NOT NULL,
+    UNIQUE (internal_billing_id, record_version, payer, kind)
+);

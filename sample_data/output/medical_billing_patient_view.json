@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-31T06:22:16.759737+00:00",
+  "generated_at_utc": "2026-12-31T06:33:03.772478+00:00",
   "source_file": "medical_billing_consolidated.json",
   "total_patients": 75,
   "total_claims": 87,
@@ -35,6 +35,7 @@
           "department": "Psychiatry",
           "service_description": "Psychotherapy 45 minutes",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 220.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -82,6 +83,7 @@
           "department": "Urology",
           "service_description": "Urinalysis automated",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 42.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -129,6 +131,7 @@
           "department": "Neurology",
           "service_description": "Tension headache follow-up",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 229.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -176,6 +179,7 @@
           "department": "Endocrinology",
           "service_description": "Hemoglobin A1c test",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 88.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -223,6 +227,7 @@
           "department": "Orthopedics",
           "service_description": "Physical therapy evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 145.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -270,6 +275,7 @@
           "department": "Cardiology",
           "service_description": "Holter monitor hookup and recording",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 470.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -317,6 +323,7 @@
           "department": "Dermatology",
           "service_description": "Skin biopsy single lesion",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 295.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -364,6 +371,7 @@
           "department": "Family Medicine",
           "service_description": "New patient preventive exam",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 262.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -411,6 +419,26 @@
           "department": "Dermatology",
           "service_description": "Skin lesion destruction",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 90.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_25214a51ed135680bd986fbf"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 15.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_3687fd99b6cd7b1703a61beb"
+            }
+          ],
           "charge_amount": 240.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -441,6 +469,26 @@
           "department": "Dermatology",
           "service_description": "Atopic dermatitis management",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 78.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_8107375584ca8d74883b3a11"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 14.5,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_89d30462c2d5358d2b143559"
+            }
+          ],
           "charge_amount": 214.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -488,6 +536,7 @@
           "department": "Family Medicine",
           "service_description": "Hypertension follow-up visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 198.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -535,6 +584,7 @@
           "department": "Gastroenterology",
           "service_description": "Office visit established patient",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 215.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -582,6 +632,7 @@
           "department": "Urgent Care",
           "service_description": "Acute otitis media visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 170.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -629,6 +680,7 @@
           "department": "Cardiology",
           "service_description": "Palpitations diagnostic consult",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 392.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -676,6 +728,7 @@
           "department": "Endocrinology",
           "service_description": "New patient thyroid evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 308.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -723,6 +776,26 @@
           "department": "Pediatrics",
           "service_description": "Immunization administration",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 26.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_1cbe0704753dd5fe992b62a7"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 5.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_184f6b13645635ac1894e8da"
+            }
+          ],
           "charge_amount": 72.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -753,6 +826,26 @@
           "department": "Pediatrics",
           "service_description": "Allergic rhinitis follow-up",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 54.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_34ba075dbfc7dafaadaff3e6"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 11.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_c194986529c566fc1db6c16d"
+            }
+          ],
           "charge_amount": 152.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -800,6 +893,7 @@
           "department": "OB-GYN",
           "service_description": "Pelvic ultrasound complete",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 345.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -847,6 +941,7 @@
           "department": "Oncology",
           "service_description": "Follow-up oncology visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 285.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -894,6 +989,7 @@
           "department": "Cardiology",
           "service_description": "Echocardiography complete",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 675.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -941,6 +1037,7 @@
           "department": "Cardiology",
           "service_description": "Chest discomfort workup",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 352.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -988,6 +1085,7 @@
           "department": "Oncology",
           "service_description": "Chemotherapy administration",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 980.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1035,6 +1133,7 @@
           "department": "Orthopedics",
           "service_description": "Rotator cuff pain evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 236.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1082,6 +1181,7 @@
           "department": "Urgent Care",
           "service_description": "Rapid strep test",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 69.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1129,6 +1229,7 @@
           "department": "Dermatology",
           "service_description": "New patient eczema consultation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 208.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1176,6 +1277,7 @@
           "department": "Neurology",
           "service_description": "Nerve conduction study",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 430.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1223,6 +1325,26 @@
           "department": "OB-GYN",
           "service_description": "Preventive medicine evaluation",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 164.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_dd4267dac855e10b75ea2637"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 13.75,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_0bda3ff53d7048451a729570"
+            }
+          ],
           "charge_amount": 260.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1253,6 +1375,26 @@
           "department": "OB-GYN",
           "service_description": "PCOS follow-up consultation",
           "claim_status": "Complete",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 168.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_8f201915badd8f38f523580f"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 60.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_ce5fc3d187f2ffb654ba8333"
+            }
+          ],
           "charge_amount": 228.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1300,6 +1442,26 @@
           "department": "Urgent Care",
           "service_description": "New patient office visit",
           "claim_status": "Complete",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 140.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_d803d834f7abba884752a6cd"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 55.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_a4881d647b917e2fb90c93a2"
+            }
+          ],
           "charge_amount": 195.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1330,6 +1492,26 @@
           "department": "Urgent Care",
           "service_description": "Ankle sprain follow-up",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 101.6,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_aaefe0ece50cce358914eeda"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 24.5,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_f893c215fa1d378e0228d224"
+            }
+          ],
           "charge_amount": 176.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1377,6 +1559,7 @@
           "department": "Urgent Care",
           "service_description": "Acute bronchitis visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 174.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1424,6 +1607,7 @@
           "department": "Radiology",
           "service_description": "Bone density study",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 265.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1471,6 +1655,7 @@
           "department": "Pulmonology",
           "service_description": "Chronic cough evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 296.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1518,6 +1703,7 @@
           "department": "General Surgery",
           "service_description": "Post-op follow-up visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 95.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1565,6 +1751,7 @@
           "department": "OB-GYN",
           "service_description": "Prenatal intake visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 312.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1612,6 +1799,7 @@
           "department": "Nephrology",
           "service_description": "Kidney function panel",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 115.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1659,6 +1847,7 @@
           "department": "Pulmonology",
           "service_description": "Shortness of breath workup",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 188.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1706,6 +1895,7 @@
           "department": "Endocrinology",
           "service_description": "Thyroid stimulating hormone test",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 79.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1753,6 +1943,7 @@
           "department": "Pulmonology",
           "service_description": "Spirometry",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 145.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1800,6 +1991,7 @@
           "department": "Neurology",
           "service_description": "Tremor initial evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 366.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1847,6 +2039,7 @@
           "department": "Family Medicine",
           "service_description": "Tobacco cessation counseling",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 80.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1894,6 +2087,7 @@
           "department": "Urgent Care",
           "service_description": "Laceration repair simple",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 360.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1941,6 +2135,7 @@
           "department": "Psychiatry",
           "service_description": "Anxiety intake assessment",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 325.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -1988,6 +2183,7 @@
           "department": "Endocrinology",
           "service_description": "Prediabetes intake consultation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 274.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2035,6 +2231,7 @@
           "department": "Pulmonology",
           "service_description": "Bronchodilator responsiveness spirometry",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 188.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2082,6 +2279,26 @@
           "department": "Family Medicine",
           "service_description": "Established patient office visit",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 78.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_263f5625c49580c4e3f20ca1"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 22.5,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_4fd593e37a7825824481ac21"
+            }
+          ],
           "charge_amount": 165.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2112,6 +2329,26 @@
           "department": "Physical Medicine",
           "service_description": "Shoulder pain evaluation",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 107.25,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_a1fcfb1324c34f6aa20bfc31"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 30.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_e706af3fca45aedad9f59f14"
+            }
+          ],
           "charge_amount": 225.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2159,6 +2396,7 @@
           "department": "Gastroenterology",
           "service_description": "Abdominal pain consultation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 284.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2206,6 +2444,7 @@
           "department": "Orthopedics",
           "service_description": "Knee X-ray three views",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 205.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2253,6 +2492,7 @@
           "department": "Nephrology",
           "service_description": "Urine microalbumin test",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 64.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2300,6 +2540,7 @@
           "department": "Nephrology",
           "service_description": "Microscopic hematuria follow-up",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 232.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2347,6 +2588,7 @@
           "department": "Gastroenterology",
           "service_description": "Colonoscopy screening",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 890.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2394,6 +2636,7 @@
           "department": "OB-GYN",
           "service_description": "Prenatal follow-up",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 214.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2441,6 +2684,26 @@
           "department": "Family Medicine",
           "service_description": "Venipuncture",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 12.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_52a5cc9e7eec7878faeb5bf6"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 5.5,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_28f1ae4a01790c251c32a95f"
+            }
+          ],
           "charge_amount": 35.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2471,6 +2734,26 @@
           "department": "Family Medicine",
           "service_description": "Prediabetes counseling session",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 42.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_987698b036e216e5d30e119f"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 17.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_23ef5b2fc08913f49e5234ba"
+            }
+          ],
           "charge_amount": 118.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2518,6 +2801,7 @@
           "department": "Pediatrics",
           "service_description": "Well child visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 170.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2565,6 +2849,7 @@
           "department": "Orthopedics",
           "service_description": "Wrist pain initial evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 214.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2612,6 +2897,7 @@
           "department": "Ophthalmology",
           "service_description": "Eye exam comprehensive",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 180.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2659,6 +2945,7 @@
           "department": "Family Medicine",
           "service_description": "Annual wellness visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 235.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2706,6 +2993,26 @@
           "department": "Neurology",
           "service_description": "Office consultation",
           "claim_status": "Complete",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 290.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_8c8389bab137a8787898d6a2"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 105.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_f1df32c8af38fa4e727f0895"
+            }
+          ],
           "charge_amount": 395.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2736,6 +3043,26 @@
           "department": "Neurology",
           "service_description": "Cluster headache assessment",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 133.9,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_c7a9479d4b72d09d5cc89d77"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 19.5,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_934f2b3771a25a75daa6c086"
+            }
+          ],
           "charge_amount": 284.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2783,6 +3110,26 @@
           "department": "Cardiology",
           "service_description": "Electrocardiogram routine ECG",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 79.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_1f4993774e1f6a3a6bb07d43"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 26.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_0f660eb2bd0ff7ad055ec22b"
+            }
+          ],
           "charge_amount": 210.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2813,6 +3160,26 @@
           "department": "Cardiology",
           "service_description": "Hypertension medication adjustment",
           "claim_status": "Complete",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 176.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_49432c49994a558198dd6bcf"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 62.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_e0820b1a800dd76ffa30a0d1"
+            }
+          ],
           "charge_amount": 238.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2860,6 +3227,7 @@
           "department": "Dermatology",
           "service_description": "Eczema flare follow-up",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 168.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2907,6 +3275,7 @@
           "department": "Endocrinology",
           "service_description": "Insulin management visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 205.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2954,6 +3323,26 @@
           "department": "Orthopedics",
           "service_description": "Joint injection major joint",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 150.8,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_2c43d0715937f3918c586845"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 39.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_7e49838bf1a125f72ccab0d2"
+            }
+          ],
           "charge_amount": 310.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -2984,6 +3373,26 @@
           "department": "Orthopedics",
           "service_description": "Meniscus injury evaluation",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 117.65,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_ca984c286f9649402f3c5be3"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 32.5,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_792dc8e982e47ba8455b2236"
+            }
+          ],
           "charge_amount": 246.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3031,6 +3440,7 @@
           "department": "Gastroenterology",
           "service_description": "GERD initial assessment",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 265.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3078,6 +3488,7 @@
           "department": "Primary Care",
           "service_description": "New patient annual wellness exam",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 285.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3125,6 +3536,7 @@
           "department": "Ophthalmology",
           "service_description": "Glaucoma screening",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 210.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3172,6 +3584,26 @@
           "department": "Radiology",
           "service_description": "Chest X-ray two views",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 89.7,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_0f7667d4c65df00db218a085"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 11.75,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_94f44f3e440afc1b8d8bf396"
+            }
+          ],
           "charge_amount": 185.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3202,6 +3634,26 @@
           "department": "Radiology",
           "service_description": "Diagnostic abdominal ultrasound",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 153.4,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_f3d78707f53b35dce438bace"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 19.75,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_4045e196589e5bcadf0c3378"
+            }
+          ],
           "charge_amount": 315.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3249,6 +3701,17 @@
           "department": "Orthopedics",
           "service_description": "Shoulder injury consult",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 1,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 200.0,
+              "opening_balance": true,
+              "source_file": "medical_billing_entries_NPI-2489013576_20260219_050600.json",
+              "transaction_id": "txn_35d72440e2a92c7bee96a92d"
+            }
+          ],
           "charge_amount": 240.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3296,6 +3759,7 @@
           "department": "ENT",
           "service_description": "Audiometry threshold evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 160.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3343,6 +3807,7 @@
           "department": "Internal Medicine",
           "service_description": "Chronic care management",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 125.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3390,6 +3855,7 @@
           "department": "Psychiatry",
           "service_description": "Generalized anxiety intake",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 338.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3437,6 +3903,7 @@
           "department": "Dermatology",
           "service_description": "Acne follow-up visit",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 155.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3484,6 +3951,7 @@
           "department": "Internal Medicine",
           "service_description": "Lipid panel",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 92.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3531,6 +3999,7 @@
           "department": "ENT",
           "service_description": "Nasal endoscopy diagnostic",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 250.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3578,6 +4047,26 @@
           "department": "Internal Medicine",
           "service_description": "Comprehensive metabolic panel",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 59.2,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_0c879666afce7d9a04498ba4"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 6.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_ee742c1136970c57b3de16a7"
+            }
+          ],
           "charge_amount": 98.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3608,6 +4097,26 @@
           "department": "Women's Health",
           "service_description": "Contraceptive management follow-up",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 97.6,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_0fed72b2cefd7bb9a6ffacb7"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 11.5,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_8f67c5c46c901d80ea37ee60"
+            }
+          ],
           "charge_amount": 168.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3655,6 +4164,7 @@
           "department": "Pediatrics",
           "service_description": "Influenza vaccine administration",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 58.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3702,6 +4212,7 @@
           "department": "Nephrology",
           "service_description": "Chronic kidney disease consult",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 289.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3749,6 +4260,7 @@
           "department": "OB-GYN",
           "service_description": "Cervical cancer screening Pap smear",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 132.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3796,6 +4308,26 @@
           "department": "Cardiology",
           "service_description": "Stress test cardiovascular",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 312.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_23238ef4aa1ef4a1fbd9273d"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 65.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_34a81150e17b2ed4e2636ef3"
+            }
+          ],
           "charge_amount": 520.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3826,6 +4358,26 @@
           "department": "Cardiology",
           "service_description": "Atrial fibrillation follow-up",
           "claim_status": "Pending",
+          "payment_history": [
+            {
+              "record_version": 2,
+              "payer": "Insurer",
+              "kind": "Payment",
+              "amount": 142.4,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_960719828d99773d79a50942"
+            },
+            {
+              "record_version": 2,
+              "payer": "Patient",
+              "kind": "Payment",
+              "amount": 32.0,
+              "opening_balance": false,
+              "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_id": "txn_1766ebc9166eca251a672cb6"
+            }
+          ],
           "charge_amount": 242.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,
@@ -3873,6 +4425,7 @@
           "department": "Psychiatry",
           "service_description": "Psychiatric diagnostic evaluation",
           "claim_status": "Pending",
+          "payment_history": [],
           "charge_amount": 275.0,
           "adjustment_amount": 0,
           "write_off_amount": 0,

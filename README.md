@@ -74,7 +74,7 @@ The rest of this section covers the command line, which does the same work witho
 python main.py --sample
 ```
 
-This reads the files in `sample_data/input/` and writes the results to `sample_data/output/`. The log ends with 87 consolidated records, 15 erroneous records and 75 patients.
+This reads the files in `sample_data/input/` and writes the results to `sample_data/output/`. The log ends with 87 consolidated records, 15 erroneous records and 75 patients. The claims include 49 payment history entries.
 
 The sample run checks the six bundled JSON inputs before publishing results. Extra, missing or changed files stop the run. The page also verifies its sample before serving it. See [the sample handling rules](PRIVACY.md#storage-and-migration) before changing a fixture.
 
@@ -199,6 +199,8 @@ The latest valid version of every claim, from this run and earlier ones. `etl_su
 ```json
 {
   "etl_summary": {
+    "target_schema_version": "3.3",
+    "total_transactions": 49,
     "total_records_loaded": 87,
     "replacements_applied": 24,
     "erroneous_records_filtered": 15
@@ -347,6 +349,7 @@ healthcare_billing_intermediary/
 │   ├── billing_normalizers.py           Converts each schema to the common fields
 │   ├── billing_validators.py            Validation rules
 │   ├── claim_ledger.py                  Claim IDs, versions and rejected records
+│   ├── payment_history.py               Payment and refund changes across accepted versions
 │   ├── build_patient_claims_view.py     Patient view
 │   ├── build_billing_summary.py         Totals by payer and provider
 │   ├── json_files.py                    Reads and writes the output files
@@ -361,6 +364,7 @@ healthcare_billing_intermediary/
 │   ├── schema.sql                       Table definitions
 │   ├── upgrade_022.sql                  Adds adjustments and write-offs to existing tables
 │   ├── upgrade_024.sql                  Adds refunds to existing tables
+│   ├── upgrade_025.sql                  Creates payment transactions and opening balances
 │   ├── setup_database.py                Creates the tables
 │   ├── load_claims.py                   Loads the consolidated claims
 │   ├── query_patients.py                Counts patients or displays details on request
@@ -464,6 +468,35 @@ Either party may pay more than its share. Each refund is limited to the excess p
 
 Schema 3.2 adds both refunds to consolidated claims. Older 3.0 and 3.1 files default to zero refunds. The patient view includes each claim's refunds, `net_paid` and `credit`. The summary keeps `paid` as gross payments and adds `refunded`, `net_paid` and `credits`. Patient totals use the same names prefixed with `total_`. Credits sum the positive excess of net payments over net charges on each claim, so a debt on one claim cannot hide a credit on another. The page hides the payment bar while any claim has a credit.
 
+### Payment history and transaction tracking
+
+Schema 3.3 adds `payment_history` to each claim in the consolidated file and patient view. The batch count `total_transactions` includes carried-over entries. Providers keep sending the same cumulative amounts. The pipeline derives history from **accepted snapshots**. Multiple real payments between deliveries appear as one change per payer and kind. The source files do not supply individual transaction dates.
+
+| Change | Signed cash change |
+|---|---|
+| Insurer or patient payment increases | Positive |
+| Payment decreases | Negative correction |
+| Refund increases | Negative |
+| Refund decreases | Positive correction |
+
+Each nonzero amount on the first accepted snapshot is an opening balance. Older 3.0 through 3.2 claims open at their last known version. Later versions record changes only. An example entry from the bundled data follows.
+
+```json
+{
+  "record_version": 2,
+  "payer": "Insurer",
+  "kind": "Payment",
+  "amount": 78.0,
+  "opening_balance": false,
+  "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+  "transaction_id": "txn_263f5625c49580c4e3f20ca1"
+}
+```
+
+The transaction ID is derived from the billing ID, version, payer, kind, signed cents, opening flag and source filename. Repeating an unchanged snapshot keeps the original ID and filename. Rejected updates and changes to status alone leave history untouched. Summing signed entries gives the current net paid. The ledger also verifies payments and refunds separately for each payer.
+
+Select a claim’s **History** count or open **Transactions** to search by ID, claim, patient or file. The page uses the current patient and claim labels. Billing IDs distinguish reused record numbers. A rebuild recreates history from the supplied files only. Preserve the complete ordered inputs and their names to reproduce the same IDs.
+
 ## Canonical Record Fields
 
 Every consolidated claim has these fields:
@@ -505,6 +538,7 @@ Every consolidated claim has these fields:
 | `source_native_id_field` | Name of the ID field in the source schema |
 | `source_native_id` | Value of the native ID |
 | `record_version` | 1 for a new claim, plus 1 for each change |
+| `payment_history` | Ordered [opening balances and signed transactions](#payment-history-and-transaction-tracking) |
 | `has_rejected_update` | `true` if the provider's latest update was rejected, so the claim may be out of date |
 
 ## Validation Rules
@@ -583,16 +617,17 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
    python -m db.postgres_connection
    ```
 
-2. For a new database, create the `patients` and `claims` tables once.
+2. For a new database, create the `patients`, `claims` and `payment_transactions` tables once.
 
    ```
    python -m db.setup_database
    ```
 
-   **Existing databases** need each missing upgrade once. Before the next load, back up the database, stop loaders and verify the database and schema search path. Use the setup role to apply the scripts in order. Each adds two columns with zero defaults and preserves existing rows. Skip both for a new database.
+   **Existing databases** need each missing upgrade once. Before the next load, back up the database, stop loaders and verify the database and schema search path. Use the setup role to apply the scripts in order. These upgrades preserve existing claims. Skip them for a new database.
 
    - If adjustment and write-off columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_022.sql`.
    - If refund columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_024.sql`.
+   - If `payment_transactions` is missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_025.sql`. This creates opening entries from current payments and refunds. The loader needs access to insert and delete transactions for the claims it loads.
 
 3. Load the claims after each run. Add a file name to load another consolidated file, such as `sample_data/output/medical_billing_consolidated.json`:
 
@@ -600,7 +635,7 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
    python -m db.load_claims
    ```
 
-Loading adds new claims and updates existing ones. If an update moves a claim to another patient, the loader removes the former patient only if they have no other claims. If it fails, the database is unchanged. It never deletes a claim, so after `--rebuild` the database can still hold claims that are no longer in the file.
+Loading adds new claims and updates existing ones. It replaces the transaction rows for those claims in the same database transaction. Loading an older file or a partial rebuild can replace a longer history, so use the current consolidated file. If an update moves a claim to another patient, the loader removes the former patient only if they have no other claims. If it fails, the database is unchanged. It never deletes a claim, so after `--rebuild` the database can still hold claims that are no longer in the file.
 
 For a count without identifiers, run the following command. Add `--show-details` only when authorized to display patient details in a private terminal.
 

@@ -514,3 +514,16 @@ def test_reported_credit_can_differ_from_calculated_credit_by_one_cent(page: Pag
     _, answer = page.send(("a.json", page.claims_file(row)))
     claim, = answer["results"]["claims"]
     assert (claim["credit"], claim["remaining_balance"], claim["balance_difference"]) == (0, -0.01, -0.01)
+
+
+def test_history_survives_reload_without_old_patient_details(page: Page) -> None:
+    first = {"patient_name": "Old Name", "patient_paid": 5, "remaining_balance": 170}
+    update = {"patient_paid": 3, "remaining_balance": 172}
+    status, answer = page.send(("a.json", page.claims_file(first)), ("b.json", page.claims_file(update)))
+    assert status == 200
+    results = answer["results"]
+    assert page.get("/api/results")["results"] == results
+    assert "Old Name" not in json.dumps(results)
+    claim, = results["claims"]
+    assert [(e["source_file"], e["amount"]) for e in claim["payment_history"]] == [("a.json", 5), ("b.json", -2)]
+    assert results["totals"]["net_paid"] == 3

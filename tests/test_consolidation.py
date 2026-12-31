@@ -162,6 +162,9 @@ def test_carried_over_claims_get_current_ids(folders: Folders) -> None:
     folders.deliver("a.json", {})
     path = folders.outputs / "medical_billing_consolidated.json"
     payload = folders.payload
+    payload["etl_summary"]["target_schema_version"] = "3.2"
+    del payload["etl_summary"]["total_transactions"]
+    del payload["consolidated_billing_entries"][0]["payment_history"]
     payload["consolidated_billing_entries"][0]["internal_billing_id"] = "mbid_from_an_older_release"
     del payload["consolidated_billing_entries"][0]["has_rejected_update"]
     path.write_text(json.dumps(payload), encoding="utf-8")
