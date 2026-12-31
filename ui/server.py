@@ -172,6 +172,9 @@ class PageServer(ThreadingHTTPServer):
 
 class PageHandler(BaseHTTPRequestHandler):
     server: PageServer
+    timeout = 60  # Seconds to wait for a browser that stops sending
+    # Send each part of an answer at once. After a large upload, Windows can otherwise hold back the last part.
+    disable_nagle_algorithm = True
 
     def do_GET(self) -> None:
         if not self._is_local():
@@ -187,21 +190,24 @@ class PageHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Not found."})
 
     def do_POST(self) -> None:
-        # The body may be left unread below, so the connection cannot be reused.
-        self.close_connection = True
         length = self.headers.get("Content-Length", "")
+        size = int(length) if length.isdecimal() else 0
         # Browsers name the page a request came from. This keeps other websites from adding files.
         if not self._is_local() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
-            self._send_json(403, {"error": "Files can only be added from this page."})
+            self._refuse(403, "Files can only be added from this page.", size)
         elif self.path != "/api/files":
-            self._send_json(404, {"error": "Not found."})
-        elif not length.isdecimal():
-            self._send_json(400, {"error": "Choose at least one file."})
-        elif int(length) > MAX_UPLOAD_BYTES:
-            self._send_json(413, {"error": "The files are too large to add together. Add fewer at a time."})
+            self._refuse(404, "Not found.", size)
+        elif size > MAX_UPLOAD_BYTES:
+            self._refuse(413, "The files are too large to add together. Add fewer at a time.", size)
         else:
-            body = self.rfile.read(int(length))
+            body = self.rfile.read(size)
             self._answer(lambda: self._add_files(body))
+
+    def _refuse(self, status: int, message: str, size: int) -> None:
+        # Read past the upload first. Otherwise the connection can break before the browser sees the answer.
+        while size > 0 and (chunk := self.rfile.read(min(size, 1024 * 1024))):
+            size -= len(chunk)
+        self._send_json(status, {"error": message})
 
     def _add_files(self, body: bytes) -> dict[str, Any]:
         folders = self.server.input_folder, self.server.output_folder

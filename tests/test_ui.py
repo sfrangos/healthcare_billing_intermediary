@@ -12,6 +12,10 @@ from tests.helpers import read, write_rmg_file
 from ui import server as ui_server
 
 
+# Large enough that a server that stops reading breaks the connection before its answer arrives.
+LARGE_FILE = b" " * 5_000_000
+
+
 class Page:
     """The running page, with folders of its own."""
 
@@ -25,7 +29,8 @@ class Page:
         self.origin = f"http://127.0.0.1:{self.port}"
 
     def request(self, method: str, path: str, body: str | None = None, **headers: str) -> tuple[int, str, dict]:
-        connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
+        # Security software can hold up the first connections of a new program for several seconds.
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=45)
         try:
             connection.request(method, path, body, {name.replace("_", "-"): value for name, value in headers.items()})
             response = connection.getresponse()
@@ -149,7 +154,7 @@ def test_malformed_requests_are_refused(page: Page, body: str) -> None:
 
 
 def test_other_websites_cannot_add_files(page: Page) -> None:
-    assert page.send(("a.json", page.claims_file({})), origin="http://evil.example")[0] == 403
+    assert page.send(("a.json", LARGE_FILE), origin="http://evil.example")[0] == 403
     assert page.request("POST", "/api/files", "{}")[0] == 403
     assert page.input_names() == []
 
@@ -163,9 +168,14 @@ def test_page_answers_only_this_computer(page: Page) -> None:
     assert page.server.server_address[0] == "127.0.0.1"
 
 
+def test_large_file_is_added(page: Page) -> None:
+    status, answer = page.send(("a.json", page.claims_file({}) + LARGE_FILE))
+    assert status == 200 and answer["added"]["new"] == 1
+
+
 def test_oversized_upload_is_refused(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ui_server, "MAX_UPLOAD_BYTES", 10)
-    status, answer = page.send(("a.json", b"{}"))
+    status, answer = page.send(("a.json", LARGE_FILE))
     assert status == 413 and "too large" in answer["error"]
 
 
