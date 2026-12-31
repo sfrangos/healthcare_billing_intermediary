@@ -110,5 +110,5 @@ td ul { margin: 0; padding-left: 1.1rem; }
 
 @media (max-width: 40rem) {
   main { padding: 1.25rem 1rem 3rem; }
-  #status-filter, #search { width: 100%; }
+  #status-filter, #method-filter, #search { width: 100%; }
 }

@@ -5,7 +5,7 @@ from typing import Any
 
 from etl.billing_validators import payment_status, usable_id
 from etl.money import OPTIONAL_AMOUNTS
-from etl.payment_history import apply_details, check_origin, transactions
+from etl.payment_history import apply_details, check_origin, normalize_method, transactions
 
 Row = dict[str, Any]
 Key = tuple[str, ...]
@@ -113,6 +113,12 @@ class ClaimLedger:
         status = payment_status(row.get("payment_status"))
         if status and not preserve_status_spelling:
             identity["payment_status"] = status
+        details = identity.get("payment_details")
+        if isinstance(details, dict):
+            identity["payment_details"] = {
+                field: normalize_method(values) if isinstance(values, dict) else values
+                for field, values in details.items()
+            }
         content = json.dumps(identity, sort_keys=True)
         if content in self._rejected:
             return

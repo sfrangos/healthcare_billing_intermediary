@@ -225,7 +225,10 @@ def test_upgrade_backfills_same_openings_as_legacy_import(tmp_path: Path) -> Non
     upgrade = Path(__file__).resolve().parents[1] / "db" / "upgrade_025.sql"
     execute(upgrade.read_text(encoding="utf-8"))
     execute(upgrade.with_name("upgrade_026.sql").read_text(encoding="utf-8"))
-    assert query("SELECT count(*) FROM payment_transactions WHERE transaction_date IS NULL AND reference IS NULL") == [(4,)]
+    execute(upgrade.with_name("upgrade_027.sql").read_text(encoding="utf-8"))
+    missing = """SELECT count(*) FROM payment_transactions
+                 WHERE transaction_date IS NULL AND reference IS NULL AND payment_method IS NULL"""
+    assert query(missing) == [(4,)]
     rows = read_consolidated(path)["consolidated_billing_entries"]
     expected = sorted((e["transaction_id"], e["payer"], e["kind"], float(e["amount"]), 3, True, "crédit|a.json")
                       for e in rows[0]["payment_history"])
@@ -288,5 +291,40 @@ def test_transaction_details_update_in_place_and_invalid_batch_rolls_back(tmp_pa
     data["consolidated_billing_entries"][0]["payment_history"][0]["reference"] = "invalid\x00"
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match="reference"):
+        load_claims(path)
+    assert query(sql) == expected
+
+
+def test_method_upgrade_preserves_details_and_reload_keeps_ids(tmp_path: Path) -> None:
+    create_tables()
+    inputs, outputs = tmp_path / "in", tmp_path / "out"
+    inputs.mkdir()
+    path = outputs / CONSOLIDATED_NAME
+    paid = {"insurance_paid": 130, "patient_paid": 45, "remaining_balance": 0,
+            "patient_payment_reference": "0017", "patient_payment_date": "2026-01-08"}
+    write_rmg_file(inputs / "a.json", paid)
+    run_pipeline(inputs, outputs)
+    load_claims(path)
+    sql = """SELECT transaction_id, transaction_date::text, reference, payment_method
+             FROM payment_transactions ORDER BY payer"""
+    originals = query(sql)
+    execute("ALTER TABLE payment_transactions DROP COLUMN payment_method")
+    upgrade = Path(__file__).resolve().parents[1] / "db" / "upgrade_027.sql"
+    execute(upgrade.read_text(encoding="utf-8"))
+    assert query(sql) == originals
+    assert [row[-1] for row in originals] == [None, None]
+    correction = {**paid, "insurance_payment_method": "eft", "patient_payment_method": "Credit Card"}
+    write_rmg_file(inputs / "b.json", correction)
+    run_pipeline(inputs, outputs)
+    for _ in range(2):
+        load_claims(path)
+    expected = [(*originals[0][:3], "EFT"), (*originals[1][:3], "Credit Card")]
+    assert query(sql) == expected
+    with pytest.raises(psycopg.errors.CheckViolation):
+        execute("UPDATE payment_transactions SET payment_method = 'unsupported'")
+    data = read(path)
+    data["consolidated_billing_entries"][0]["payment_history"][0]["payment_method"] = "unsupported"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="method"):
         load_claims(path)
     assert query(sql) == expected

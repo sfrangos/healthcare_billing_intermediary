@@ -199,7 +199,7 @@ The latest valid version of every claim, from this run and earlier ones. `etl_su
 ```json
 {
   "etl_summary": {
-    "target_schema_version": "3.4",
+    "target_schema_version": "3.5",
     "total_transactions": 49,
     "total_records_loaded": 87,
     "replacements_applied": 24,
@@ -366,6 +366,7 @@ healthcare_billing_intermediary/
 │   ├── upgrade_024.sql                  Adds refunds to existing tables
 │   ├── upgrade_025.sql                  Creates payment transactions and opening balances
 │   ├── upgrade_026.sql                  Adds transaction dates and references
+│   ├── upgrade_027.sql                  Adds payment and refund methods
 │   ├── setup_database.py                Creates the tables
 │   ├── load_claims.py                   Loads the consolidated claims
 │   ├── query_patients.py                Counts patients or displays details on request
@@ -415,7 +416,7 @@ The pipeline accepts exactly one recognized list of claims per file. Duplicate J
 | Balance left | `remaining_balance` | `open_balance_amt` |
 | Status | `payment_status` | `claim_state` |
 
-See [payment dates and references](#payment-dates-and-references) for the optional transaction fields.
+See [payment dates and references](#payment-dates-and-references) and [payment methods](#payment-methods) for the optional transaction fields.
 
 A complete `schema_rmg` file with one claim:
 
@@ -492,6 +493,7 @@ Each nonzero amount on the first accepted snapshot is an opening balance. Older 
   "amount": 78.0,
   "opening_balance": false,
   "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+  "payment_method": null,
   "transaction_date": null,
   "reference": null,
   "transaction_id": "txn_263f5625c49580c4e3f20ca1"
@@ -522,6 +524,23 @@ A cash change gets its own details. For example, a patient payment increasing fr
 Omitted or null fields leave a correction’s other details unchanged. On a new transaction they mean unknown. Invalid details or details without a matching payment or refund reject the whole update. References may repeat. They do not identify transactions.
 
 Schema 3.4 stores `transaction_date` and `reference` inside each history entry. Earlier files read with unknown details. Use **Transactions** to search either field across claims, or select a claim’s **History** count to search just that claim.
+
+### Payment methods
+
+Supply a method separately for each payment and refund. Use only a method label. Keep account numbers, card numbers and credentials out of billing files.
+
+| Transaction | RMG | SVP |
+|---|---|---|
+| Insurer payment | `insurance_payment_method` | `insurer_payment_method` |
+| Patient payment | `patient_payment_method` | `member_payment_method` |
+| Insurer refund | `insurance_refund_method` | `insurer_refund_method` |
+| Patient refund | `patient_refund_method` | `member_refund_method` |
+
+Accepted labels are **Cash**, **Check**, **Credit Card**, **Debit Card**, **ACH**, **EFT**, **Wire Transfer**, **Digital Wallet** and **Other**. Input ignores capitalization and surrounding spaces. Use Other for a known method outside this list. Omit the field or send null when the method is unknown.
+
+New transactions never inherit a prior method. If the amount is unchanged, supplying a method corrects the latest entry for that payer and kind. Omitting the method or sending null preserves any existing value. Correcting a method alone leaves the transaction ID, original version, source, dates, references and totals unchanged. Unsupported values and unmatched methods reject the update.
+
+Schema 3.5 adds `payment_method` to each history entry. Earlier reports read with null methods. In **Transactions**, select a method for exact matches, **Missing** for entries without a method or **All methods** to clear the filter. The filter works with search and single-claim histories. The totals above the table cover all claims.
 
 ## Canonical Record Fields
 
@@ -655,6 +674,7 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
    - If refund columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_024.sql`.
    - If `payment_transactions` is missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_025.sql`. This creates opening entries from current payments and refunds. The loader needs access to insert and delete transactions for the claims it loads.
    - If the transaction date and reference columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_026.sql`. Existing rows retain their IDs and both details start as null.
+   - If `payment_method` is missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_027.sql`. Existing transactions start with a null method.
 
 3. Load the claims after each run. Add a file name to load another consolidated file, such as `sample_data/output/medical_billing_consolidated.json`:
 

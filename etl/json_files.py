@@ -53,9 +53,9 @@ def read_consolidated(path: Path) -> dict[str, Any]:
     version = summary.get("target_schema_version")
     required = {
         "3.0": (), "3.1": ADJUSTMENT_FIELDS,
-        "3.2": OPTIONAL_AMOUNTS, "3.3": OPTIONAL_AMOUNTS, "3.4": OPTIONAL_AMOUNTS,
+        "3.2": OPTIONAL_AMOUNTS, "3.3": OPTIONAL_AMOUNTS, "3.4": OPTIONAL_AMOUNTS, "3.5": OPTIONAL_AMOUNTS,
     }
-    has_history = version in ("3.3", "3.4")
+    has_history = version in ("3.3", "3.4", "3.5")
     batch = "etl_summary" in data or "generated_at_utc" in data
     if batch and (not isinstance(version, str) or version not in required):
         raise ValueError("Unsupported consolidated schema version")

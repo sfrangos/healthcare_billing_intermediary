@@ -134,7 +134,7 @@ def test_tampered_refunds_cannot_replace_reports(tmp_path: Path, build) -> None:
 
 @pytest.mark.parametrize(("version", "fields"), [
     ("3.2", {"patient_refund": 0}), ("3.2", {"insurance_refund": 0}),
-    ("3.1", {"patient_refund": 0}), ("3.0", {}), ("3.5", {}),
+    ("3.1", {"patient_refund": 0}), ("3.0", {}), ("3.6", {}),
 ])
 def test_versioned_batches_require_matching_fields(tmp_path: Path, version: str, fields: dict) -> None:
     row = {**sample_row(), "adjustment_amount": 0, "write_off_amount": 0, **fields}

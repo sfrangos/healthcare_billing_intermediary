@@ -291,7 +291,7 @@ def _consolidate(
                     "erroneous_records_filtered": totals["erroneous"],
                     "claims_with_rejected_update": flagged,
                     "total_transactions": sum(len(row["payment_history"]) for row in ledger.claims),
-                    "target_schema_version": "3.4",
+                    "target_schema_version": "3.5",
                 },
                 "consolidated_billing_entries": ledger.claims,
             },

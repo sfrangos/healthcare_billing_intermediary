@@ -17,6 +17,8 @@ PAID = {"insurance_paid": 100, "patient_paid": 5, "remaining_balance": 70}
 REFUNDED = {"insurance_paid": 140, "patient_paid": 50, "insurance_refund": 10, "patient_refund": 5,
             "remaining_balance": 0, "payment_status": "Paid"}
 DETAILS = {
+    "insurance_payment_method": "EFT", "patient_payment_method": "credit card",
+    "insurance_refund_method": "ACH", "patient_refund_method": "Check",
     "insurance_payment_date": "2026-01-05", "insurance_payment_reference": "00017",
     "patient_payment_date": "2026-01-06", "patient_payment_reference": "A&B",
     "insurance_refund_date": "2026-01-07", "insurance_refund_reference": "R-1",
@@ -45,6 +47,8 @@ def test_independent_payment_and_refund_details(tmp_path: Path, schema: str) -> 
             "dx_code_icd10": "I10", "claim_state": "Paid", "billed_amt": 175,
             "insurer_due_amt": 130, "member_due_amt": 45, "insurer_paid_amt": 140, "member_paid_amt": 50,
             "insurer_refund_amt": 10, "member_refund_amt": 5, "open_balance_amt": 0,
+            "insurer_payment_method": "eft", "member_payment_method": "Credit Card",
+            "insurer_refund_method": "ach", "member_refund_method": "Check",
             "insurer_payment_date": "2026-01-05", "insurer_payment_reference": "00017",
             "member_payment_date": "2026-01-06", "member_payment_reference": "A&B",
             "insurer_refund_date": "2026-01-07", "insurer_refund_reference": "R-1",
@@ -58,6 +62,7 @@ def test_independent_payment_and_refund_details(tmp_path: Path, schema: str) -> 
         ("Insurer", "Payment", "2026-01-05", "00017"), ("Patient", "Payment", "2026-01-06", "A&B"),
         ("Insurer", "Refund", "2026-01-07", "R-1"), ("Patient", "Refund", "2026-01-08", "R-2"),
     ]
+    assert [e["payment_method"] for e in history] == ["EFT", "Credit Card", "ACH", "Check"]
     assert "payment_details" not in claim
     assert read(outputs / PATIENT_VIEW_NAME)["patients"][0]["claims"][0]["payment_history"] == history
     assert read(outputs / SUMMARY_NAME)["totals"]["net_paid"] == 175
@@ -169,14 +174,14 @@ def test_upgrade_33_preserves_ids_without_guessing_dates(tmp_path: Path) -> None
         else:
             row = data["patients"][0]["claims"][0]
         for entry in row["payment_history"]:
-            del entry["transaction_date"], entry["reference"]
+            del entry["transaction_date"], entry["reference"], entry["payment_method"]
         path.write_text(json.dumps(data), encoding="utf-8")
     assert check_recovery(tmp_path / "in", outputs) == 0
     row = deliver(tmp_path, "b.json", PAID)
     assert row["record_version"] == 1 and row["payment_history"] == first["payment_history"]
     assert all(e["transaction_date"] is e["reference"] is None for e in row["payment_history"])
     data = read(outputs / CONSOLIDATED_NAME)
-    assert data["etl_summary"]["target_schema_version"] == "3.4"
+    assert data["etl_summary"]["target_schema_version"] == "3.5"
     del data["consolidated_billing_entries"][0]["payment_history"][0]["reference"]
     (outputs / CONSOLIDATED_NAME).write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(BillingError, match="history"):

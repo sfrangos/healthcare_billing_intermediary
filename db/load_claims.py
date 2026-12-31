@@ -45,10 +45,10 @@ ID_FIELDS = ("patient_id", "patient_name", "record_id", "claim_lifecycle_id", "c
 INSERT_TRANSACTIONS = """
     INSERT INTO payment_transactions
         (transaction_id, internal_billing_id, record_version, payer, kind, amount, opening_balance, source_file,
-         transaction_date, reference)
+         transaction_date, reference, payment_method)
     VALUES
         (%(transaction_id)s, %(internal_billing_id)s, %(record_version)s, %(payer)s, %(kind)s, %(amount)s,
-         %(opening_balance)s, %(source_file)s, %(transaction_date)s, %(reference)s)
+         %(opening_balance)s, %(source_file)s, %(transaction_date)s, %(reference)s, %(payment_method)s)
 """
 
 DELETE_DISPLACED_PATIENTS = """

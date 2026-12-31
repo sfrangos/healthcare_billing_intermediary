@@ -6,7 +6,7 @@ As a billing analyst, I want to find payments and refunds by provider date or re
 
 ## Acceptance criteria
 
-- RMG and SVP accept [independent dates and references](../README.md#payment-dates-and-references) for each insurer payment, patient payment, insurer refund and patient refund. Both fields are optional. A new transaction starts with unknown details unless supplied, including when it is an opening balance or reversal.
+- RMG and SVP accept [independent dates and references](../README.md#payment-dates-and-references) for each insurer payment, patient payment, insurer refund and patient refund. Both fields are optional. [Story 027](027-payment-methods.md) adds an optional method to each transaction. A new transaction starts with unknown details unless supplied, including when it is an opening balance or reversal.
 - A date must be a real, zero-padded YYYY-MM-DD on or before today. A reference must be nonblank printable text. Preserve case, punctuation and leading zeros. Never guess a date or use a reference as an identifier.
 - Apply each supplied field to the latest [transaction](025-payment-history.md) for that claim, payer and kind in accepted version order. When its amount changed, this is the new transaction. Otherwise correct the existing entry, keeping its ID, amount, opening flag, original version and source. Missing or null fields leave existing details alone.
 - An actual correction increments the claim version once. Equivalent replays do not. Invalid details or details without a matching movement reject the entire update, preserve the last valid claim and flag it for correction. Error messages omit the submitted values.

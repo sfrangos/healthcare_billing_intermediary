@@ -110,6 +110,7 @@ const views = {
         ["Version", number("record_version")],
         ["Payer", text("payer")],
         ["Activity", { value: activity }],
+        ["Method", code("payment_method")],
         ["Cash change", amount("amount")],
         ["Date", code("transaction_date")],
         ["Reference", { ...text("reference"), className: "reference" }],
@@ -257,6 +258,12 @@ function drawView() {
     const statuses = new Set(visibleClaims().map((row) => row.payment_status));
     filter.replaceChildren(new Option("All statuses", ""), ...[...statuses].sort().map((s) => new Option(s)));
   }
+  const methods = $("method-filter");
+  methods.hidden = view !== "transactions";
+  if (!methods.hidden) {
+    const names = new Set(visibleTransactions().map((row) => asText(row.payment_method)));
+    methods.replaceChildren(new Option("All methods", ""), ...[...names].sort().map((s) => new Option(s)));
+  }
   const counts = { claims: results.claims.length, patients: results.patients.length, rejected: results.rejected.length };
   $("views").replaceChildren(...Object.entries(views).map(([name, { label }]) => {
     const button = element("button", name in counts ? `${label} (${whole.format(counts[name])})` : label);
@@ -271,11 +278,13 @@ function drawView() {
 function drawTables() {
   const wanted = $("search").value.trim().toLowerCase();
   const status = view === "claims" ? $("status-filter").value : "";
+  const method = view === "transactions" ? $("method-filter").value : "";
   let found = 0;
   const parts = [];
   for (const { title, rows, columns } of views[view].tables) {
     const matches = rows().filter((row) =>
       (!status || row.payment_status === status) &&
+      (!method || asText(row.payment_method) === method) &&
       columns.some(([, column]) => column.value(row).toLowerCase().includes(wanted)));
     if (!matches.length) continue;
     found += matches.length;
@@ -286,6 +295,7 @@ function drawTables() {
 
   if (wanted) $("count").textContent = found ? `${plural(found, "match", "matches")} for "${wanted}"` : `Nothing matches "${wanted}".`;
   else if (status) $("count").textContent = `${plural(found, "claim")} with status ${status}${patient ? " for " + asText(patient.patient_name) : ""}.`;
+  else if (method) $("count").textContent = `${plural(found, "transaction")} with method ${method}${historyClaim ? " for claim " + asText(historyClaim.record_id) : ""}.`;
   else if (historyClaim) $("count").textContent = `${plural(found, "transaction")} for claim ${asText(historyClaim.record_id)}. Select Transactions to see them all.`;
   else if (patient) $("count").textContent = `Only claims for ${asText(patient.patient_name)}. Select Claims to see them all.`;
   else $("count").textContent = found ? "" : view === "rejected" ? "No rejected records." : "Nothing to show yet.";
@@ -434,6 +444,7 @@ $("sample").addEventListener("click", () => {
 });
 $("search").addEventListener("input", drawTables);
 $("status-filter").addEventListener("change", drawTables);
+$("method-filter").addEventListener("change", drawTables);
 
 // The whole window accepts files, so a near miss does not open the file in the browser.
 addEventListener("dragover", (event) => {

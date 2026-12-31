@@ -542,3 +542,19 @@ def test_transaction_dates_and_references_survive_reload(page: Page) -> None:
     _, answer = page.send(("bad.json", page.claims_file(bad)))
     assert "secret" not in json.dumps(answer)
     assert answer["results"]["claims"][0]["payment_history"] == [entry]
+
+
+def test_methods_survive_reload_without_exposing_rejected_values(page: Page) -> None:
+    row = {"insurance_paid": 140, "patient_paid": 45, "insurance_refund": 10, "remaining_balance": 0,
+           "insurance_payment_method": "ach", "insurance_refund_method": "Other"}
+    status, answer = page.send(("payments.json", page.claims_file(row)))
+    assert status == 200
+    results = answer["results"]
+    history = results["claims"][0]["payment_history"]
+    assert [e["payment_method"] for e in history] == ["ACH", None, "Other"]
+    assert page.get("/api/results")["results"] == results
+    bad = {**row, "patient_payment_method": "private-value"}
+    _, answer = page.send(("bad.json", page.claims_file(bad)))
+    assert "private-value" not in json.dumps(answer)
+    assert answer["results"]["claims"][0]["payment_history"] == history
+    assert answer["results"]["totals"] == results["totals"]

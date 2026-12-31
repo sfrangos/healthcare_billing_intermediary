@@ -23,6 +23,8 @@ def _payment_details(entry: dict[str, Any], insurer: str, patient: str) -> dict[
             values["transaction_date"] = entry[f"{prefix}_date"]
         if entry.get(f"{prefix}_reference") is not None:
             values["reference"] = entry[f"{prefix}_reference"]
+        if entry.get(f"{prefix}_method") is not None:
+            values["payment_method"] = entry[f"{prefix}_method"]
         if values:
             details[field] = values
     return {"payment_details": details} if details else {}

@@ -16,12 +16,30 @@ MOVEMENTS = (
     ("patient_refund", "Patient", "Refund", -1),
 )
 
+PAYMENT_METHODS = (
+    "Cash", "Check", "Credit Card", "Debit Card", "ACH", "EFT", "Wire Transfer", "Digital Wallet", "Other",
+)
+_METHOD_NAMES = {name.lower(): name for name in PAYMENT_METHODS}
+
 
 class PaymentDetailError(BillingError):
     """A provider's transaction details cannot be applied to this claim."""
 
 
+def normalize_method(details: Row) -> Row:
+    """Canonicalize known methods without changing the provider's rejection evidence."""
+    method = details.get("payment_method")
+    if isinstance(method, str):
+        name = _METHOD_NAMES.get(method.strip().lower())
+        if name:
+            return {**details, "payment_method": name}
+    return details
+
+
 def _check_details(entry: Row, label: str) -> None:
+    method = entry.get("payment_method")
+    if method is not None and method not in PAYMENT_METHODS:
+        raise PaymentDetailError(f"Invalid {label} method. Expected one of: {', '.join(PAYMENT_METHODS)}.")
     when = entry.get("transaction_date")
     if when is not None:
         try:
@@ -43,7 +61,7 @@ def apply_details(history: list[Row], details: Row) -> list[Row]:
     for field, payer, kind, _ in MOVEMENTS:
         if field not in details:
             continue
-        values = details[field]
+        values = normalize_method(details[field])
         label = f"{payer} {kind.lower()}"
         _check_details(values, label)
         for index in range(len(history) - 1, -1, -1):
@@ -88,6 +106,7 @@ def transactions(row: Row, previous: Row | None) -> list[Row]:
             "amount": float(amount),
             "opening_balance": previous is None,
             "source_file": row["source_file"],
+            "payment_method": None,
             "transaction_date": None,
             "reference": None,
         }
@@ -109,6 +128,10 @@ def validate_history(row: Row, schema_version: str | None = None) -> None:
     for entry in history:
         if not isinstance(entry, dict):
             raise invalid
+        if schema_version in ("3.3", "3.4") and "payment_method" in entry:
+            raise invalid
+        if schema_version in (None, "3.3", "3.4"):
+            entry.setdefault("payment_method", None)
         has_details = "transaction_date" in entry or "reference" in entry
         if schema_version == "3.3" and has_details:
             raise invalid
@@ -116,7 +139,7 @@ def validate_history(row: Row, schema_version: str | None = None) -> None:
             entry.update(transaction_date=None, reference=None)
         if entry.keys() != {
             "transaction_id", "record_version", "payer", "kind", "amount", "opening_balance", "source_file",
-            "transaction_date", "reference",
+            "payment_method", "transaction_date", "reference",
         }:
             raise invalid
         check_origin(entry)

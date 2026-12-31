@@ -126,6 +126,14 @@ def _remove_report_fields(report: dict[str, Any], totals: tuple[str, ...], field
                 del group[field]
 
 
+def _remove_transaction_fields(report: dict[str, Any], *fields: str) -> None:
+    for patient in report["patients"]:
+        for claim in patient["claims"]:
+            for entry in claim["payment_history"]:
+                for field in fields:
+                    del entry[field]
+
+
 def _check_reports(output: Path, archives: set[str]) -> list[str]:
     try:
         data, errors = read_ledger_pair(output)
@@ -171,11 +179,11 @@ def _check_reports(output: Path, archives: set[str]) -> list[str]:
             expected_report = {"source_file": CONSOLIDATED_NAME, **build(claims)}
             matches = _same_json(report, expected_report)
             version = summary.get("target_schema_version")
+            if not matches and version in ("3.0", "3.1", "3.2", "3.3", "3.4") and name == PATIENT_VIEW_NAME:
+                _remove_transaction_fields(expected_report, "payment_method")
+                matches = _same_json(report, expected_report)
             if not matches and version in ("3.0", "3.1", "3.2", "3.3") and name == PATIENT_VIEW_NAME:
-                for patient in expected_report["patients"]:
-                    for claim in patient["claims"]:
-                        for entry in claim["payment_history"]:
-                            del entry["transaction_date"], entry["reference"]
+                _remove_transaction_fields(expected_report, "transaction_date", "reference")
                 matches = _same_json(report, expected_report)
             if not matches and version in ("3.0", "3.1", "3.2") and name == PATIENT_VIEW_NAME:
                 _remove_report_fields(expected_report, (), ("payment_history",))
