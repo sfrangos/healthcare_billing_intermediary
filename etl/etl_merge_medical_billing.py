@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
-from etl.billing_validators import DEFAULT_RECORD_VALIDATOR, payment_status
+from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
 from etl.claim_ledger import ClaimLedger, claim_key, internal_billing_id
 from etl.diagnostics import BillingError, run_step
 from etl.json_files import read_consolidated, read_payload, write_json
@@ -18,6 +18,7 @@ from etl.paths import (
     SAMPLE_BILLING_FILE, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_live_folders, check_storage,
     private_folder, require_regular_file,
 )
+from etl.payment_history import PaymentDetailError
 from etl.run_files import lock_folder, publish, save_uploads
 from etl.samples import SAMPLE_INPUT_NAMES
 
@@ -236,12 +237,14 @@ def _consolidate(
         for normalized_row in DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source_path, load_order):
             row = _enrich_row(normalized_row)
             errors = DEFAULT_RECORD_VALIDATOR.validate(row)
+            if not errors:
+                try:
+                    counts[ledger.add_valid(row)] += 1
+                except PaymentDetailError as exc:
+                    errors.append(str(exc))
             if errors:
                 ledger.add_rejected(_error_entry(row, errors))
                 counts["erroneous"] += 1
-            else:
-                row["payment_status"] = payment_status(row["payment_status"])
-                counts[ledger.add_valid(row)] += 1
 
         totals += counts
         valid = counts["new"] + counts["replaced"] + counts["unchanged"]
@@ -288,7 +291,7 @@ def _consolidate(
                     "erroneous_records_filtered": totals["erroneous"],
                     "claims_with_rejected_update": flagged,
                     "total_transactions": sum(len(row["payment_history"]) for row in ledger.claims),
-                    "target_schema_version": "3.3",
+                    "target_schema_version": "3.4",
                 },
                 "consolidated_billing_entries": ledger.claims,
             },

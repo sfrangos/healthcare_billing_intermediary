@@ -6,7 +6,7 @@ As a billing analyst, I want to trace each claim's payments and refunds to the a
 
 ## Acceptance criteria
 
-- For both input schemas, record nonzero initial payments and refunds as opening balances. Start an unpaid claim with an empty history. For existing 3.0 through 3.2 claims, open at the last known version and source file. Never infer transaction dates.
+- For both input schemas, record nonzero initial payments and refunds as opening balances. Start an unpaid claim with an empty history. For existing 3.0 through 3.2 claims, open at the last known version and source file. Never infer transaction dates. [Story 026](026-payment-dates-and-references.md) adds provider-supplied dates and references.
 - For each subsequent accepted version, record one signed change per affected payer and kind. A payment increases cash, a refund decreases it, and a reduction in either cumulative amount reverses its sign. Retain simultaneous changes even if they cancel out.
 - Store a stable transaction ID, payer (Insurer or Patient), kind (Payment or Refund), signed amount, opening flag, claim version and source filename. Keep entries in version order. Retain original IDs and sources through replays. Identical ordered inputs produce identical IDs on rebuild.
 - Rejected updates, equivalent replays, status changes and noncash changes create no transactions. Keep current balances and totals based on the latest accepted amounts. Preserve claim identity across changed record IDs.

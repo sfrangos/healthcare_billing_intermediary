@@ -111,6 +111,8 @@ const views = {
         ["Payer", text("payer")],
         ["Activity", { value: activity }],
         ["Cash change", amount("amount")],
+        ["Date", code("transaction_date")],
+        ["Reference", { ...text("reference"), className: "reference" }],
         ["Source file", text("source_file")],
         ["Transaction ID", code("transaction_id")],
         ["Billing ID", code("internal_billing_id")],

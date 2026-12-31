@@ -199,7 +199,7 @@ The latest valid version of every claim, from this run and earlier ones. `etl_su
 ```json
 {
   "etl_summary": {
-    "target_schema_version": "3.3",
+    "target_schema_version": "3.4",
     "total_transactions": 49,
     "total_records_loaded": 87,
     "replacements_applied": 24,
@@ -365,6 +365,7 @@ healthcare_billing_intermediary/
 │   ├── upgrade_022.sql                  Adds adjustments and write-offs to existing tables
 │   ├── upgrade_024.sql                  Adds refunds to existing tables
 │   ├── upgrade_025.sql                  Creates payment transactions and opening balances
+│   ├── upgrade_026.sql                  Adds transaction dates and references
 │   ├── setup_database.py                Creates the tables
 │   ├── load_claims.py                   Loads the consolidated claims
 │   ├── query_patients.py                Counts patients or displays details on request
@@ -413,6 +414,8 @@ The pipeline accepts exactly one recognized list of claims per file. Duplicate J
 | Patient refund | `patient_refund` | `member_refund_amt` |
 | Balance left | `remaining_balance` | `open_balance_amt` |
 | Status | `payment_status` | `claim_state` |
+
+See [payment dates and references](#payment-dates-and-references) for the optional transaction fields.
 
 A complete `schema_rmg` file with one claim:
 
@@ -470,7 +473,7 @@ Schema 3.2 adds both refunds to consolidated claims. Older 3.0 and 3.1 files def
 
 ### Payment history and transaction tracking
 
-Schema 3.3 adds `payment_history` to each claim in the consolidated file and patient view. The batch count `total_transactions` includes carried-over entries. Providers keep sending the same cumulative amounts. The pipeline derives history from **accepted snapshots**. Multiple real payments between deliveries appear as one change per payer and kind. The source files do not supply individual transaction dates.
+Schema 3.3 adds `payment_history` to each claim in the consolidated file and patient view. The batch count `total_transactions` includes carried-over entries. Providers keep sending the same cumulative amounts. The pipeline derives history from **accepted snapshots**. Multiple real payments between deliveries appear as one change per payer and kind. A provider may supply a date and a reference for each change.
 
 | Change | Signed cash change |
 |---|---|
@@ -489,6 +492,8 @@ Each nonzero amount on the first accepted snapshot is an opening balance. Older 
   "amount": 78.0,
   "opening_balance": false,
   "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+  "transaction_date": null,
+  "reference": null,
   "transaction_id": "txn_263f5625c49580c4e3f20ca1"
 }
 ```
@@ -496,6 +501,27 @@ Each nonzero amount on the first accepted snapshot is an opening balance. Older 
 The transaction ID is derived from the billing ID, version, payer, kind, signed cents, opening flag and source filename. Repeating an unchanged snapshot keeps the original ID and filename. Rejected updates and changes to status alone leave history untouched. Summing signed entries gives the current net paid. The ledger also verifies payments and refunds separately for each payer.
 
 Select a claim’s **History** count or open **Transactions** to search by ID, claim, patient or file. The page uses the current patient and claim labels. Billing IDs distinguish reused record numbers. A rebuild recreates history from the supplied files only. Preserve the complete ordered inputs and their names to reproduce the same IDs.
+
+### Payment dates and references
+
+Each row can include any of the following fields. Use a JSON string for a reference so leading zeros survive. Dates must be real calendar dates in `YYYY-MM-DD` form on or before today. Prepayments can precede the service date. References can contain printable text, including punctuation, and cannot be blank. Avoid patient information in references.
+
+| Detail | RMG | SVP |
+|---|---|---|
+| Insurer payment date | `insurance_payment_date` | `insurer_payment_date` |
+| Insurer payment reference | `insurance_payment_reference` | `insurer_payment_reference` |
+| Patient payment date | `patient_payment_date` | `member_payment_date` |
+| Patient payment reference | `patient_payment_reference` | `member_payment_reference` |
+| Insurer refund date | `insurance_refund_date` | `insurer_refund_date` |
+| Insurer refund reference | `insurance_refund_reference` | `insurer_refund_reference` |
+| Patient refund date | `patient_refund_date` | `member_refund_date` |
+| Patient refund reference | `patient_refund_reference` | `member_refund_reference` |
+
+A cash change gets its own details. For example, a patient payment increasing from $20 to $30 with reference `00042` attaches that reference to the $10 increase. With no change in the cumulative amount, the supplied fields correct only the latest matching entry in claim version order. Its transaction ID, original version and source file remain unchanged. The claim version advances once when a correction changes a value.
+
+Omitted or null fields leave a correction’s other details unchanged. On a new transaction they mean unknown. Invalid details or details without a matching payment or refund reject the whole update. References may repeat. They do not identify transactions.
+
+Schema 3.4 stores `transaction_date` and `reference` inside each history entry. Earlier files read with unknown details. Use **Transactions** to search either field across claims, or select a claim’s **History** count to search just that claim.
 
 ## Canonical Record Fields
 
@@ -628,6 +654,7 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
    - If adjustment and write-off columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_022.sql`.
    - If refund columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_024.sql`.
    - If `payment_transactions` is missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_025.sql`. This creates opening entries from current payments and refunds. The loader needs access to insert and delete transactions for the claims it loads.
+   - If the transaction date and reference columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_026.sql`. Existing rows retain their IDs and both details start as null.
 
 3. Load the claims after each run. Add a file name to load another consolidated file, such as `sample_data/output/medical_billing_consolidated.json`:
 

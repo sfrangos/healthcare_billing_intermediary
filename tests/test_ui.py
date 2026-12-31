@@ -527,3 +527,18 @@ def test_history_survives_reload_without_old_patient_details(page: Page) -> None
     claim, = results["claims"]
     assert [(e["source_file"], e["amount"]) for e in claim["payment_history"]] == [("a.json", 5), ("b.json", -2)]
     assert results["totals"]["net_paid"] == 3
+
+
+def test_transaction_dates_and_references_survive_reload(page: Page) -> None:
+    row = {"patient_paid": 15, "remaining_balance": 160, "patient_payment_date": "2026-01-21",
+           "patient_payment_reference": "0005-<check>"}
+    status, answer = page.send(("first.json", page.claims_file(row)))
+    assert status == 200
+    results = answer["results"]
+    entry, = results["claims"][0]["payment_history"]
+    assert (entry["transaction_date"], entry["reference"]) == ("2026-01-21", "0005-<check>")
+    assert page.get("/api/results")["results"] == results
+    bad = {**row, "patient_payment_reference": "secret\nreference"}
+    _, answer = page.send(("bad.json", page.claims_file(bad)))
+    assert "secret" not in json.dumps(answer)
+    assert answer["results"]["claims"][0]["payment_history"] == [entry]

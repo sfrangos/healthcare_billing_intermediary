@@ -45,6 +45,8 @@ CREATE TABLE payment_transactions (
     kind                text NOT NULL CHECK (kind IN ('Payment', 'Refund')),
     amount              numeric(12, 2) NOT NULL CHECK (amount <> 0 AND amount <> 'NaN'),
     opening_balance     boolean NOT NULL,
+    transaction_date    date,
+    reference           text CHECK (btrim(reference) <> ''),
     source_file         text NOT NULL,
     UNIQUE (internal_billing_id, record_version, payer, kind)
 );

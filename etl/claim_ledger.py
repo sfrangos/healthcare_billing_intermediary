@@ -5,7 +5,7 @@ from typing import Any
 
 from etl.billing_validators import payment_status, usable_id
 from etl.money import OPTIONAL_AMOUNTS
-from etl.payment_history import transactions
+from etl.payment_history import apply_details, check_origin, transactions
 
 Row = dict[str, Any]
 Key = tuple[str, ...]
@@ -79,6 +79,9 @@ class ClaimLedger:
 
     def add_valid(self, row: Row) -> str:
         """Store a claim version and return "new", "replaced" or "unchanged"."""
+        row = row.copy()
+        details = row.pop("payment_details", None)
+        row["payment_status"] = payment_status(row["payment_status"])
         current = self._claims.get(claim_key(row))
         if current is None:
             outcome, version = "new", 1
@@ -91,6 +94,13 @@ class ClaimLedger:
         history = current["payment_history"] if current else []
         if outcome != "unchanged":
             history = history + transactions(accepted, current)
+        if details:
+            updated = apply_details(history, details)
+            if outcome == "unchanged" and updated != history:
+                accepted["record_version"] += 1
+                check_origin(accepted)
+                outcome = "replaced"
+            history = updated
         self._store({**accepted, "payment_history": history})
         self._clear_rejected(row)
         return outcome

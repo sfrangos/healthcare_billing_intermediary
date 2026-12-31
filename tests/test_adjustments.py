@@ -136,7 +136,7 @@ def test_legacy_batch_recovers_and_upgrades_without_version_change(tmp_path: Pat
     write_rmg_file(inputs / "next.json", {})
     run_pipeline(inputs, outputs)
     data = read(outputs / CONSOLIDATED_NAME)
-    assert data["etl_summary"]["target_schema_version"] == "3.3"
+    assert data["etl_summary"]["target_schema_version"] == "3.4"
     assert data["consolidated_billing_entries"][0]["record_version"] == 1
     assert check_recovery(inputs, outputs) == 0
     del data["consolidated_billing_entries"][0]["write_off_amount"]

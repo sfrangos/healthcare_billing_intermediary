@@ -8,12 +8,32 @@ from etl.json_files import exact_float, unique_fields
 from etl.samples import read_input
 
 
+class _InvalidNumber(str):
+    """Keep a rejected numeric token as evidence without accepting it as a text reference."""
+
+
+def _payment_details(entry: dict[str, Any], insurer: str, patient: str) -> dict[str, Any]:
+    details = {}
+    for field, prefix in (
+        ("insurance_paid", f"{insurer}_payment"), ("patient_paid", f"{patient}_payment"),
+        ("insurance_refund", f"{insurer}_refund"), ("patient_refund", f"{patient}_refund"),
+    ):
+        values = {}
+        if entry.get(f"{prefix}_date") is not None:
+            values["transaction_date"] = entry[f"{prefix}_date"]
+        if entry.get(f"{prefix}_reference") is not None:
+            values["reference"] = entry[f"{prefix}_reference"]
+        if values:
+            details[field] = values
+    return {"payment_details": details} if details else {}
+
+
 def _parse_float(token: str) -> float | str:
     try:
         return exact_float(token)
     except ValueError:
         # Keep the original token in the rejected record.
-        return token
+        return _InvalidNumber(token)
 
 
 class BaseClaimNormalizer(ABC):
@@ -71,6 +91,7 @@ class SchemaRmgNormalizer(BaseClaimNormalizer):
                     "patient_refund": entry.get("patient_refund", 0),
                     "remaining_balance": entry.get("remaining_balance"),
                     "payment_status": entry.get("payment_status"),
+                    **_payment_details(entry, "insurance", "patient"),
                 }
             )
         return rows
@@ -118,6 +139,7 @@ class SchemaSvpNormalizer(BaseClaimNormalizer):
                     "patient_refund": entry.get("member_refund_amt", 0),
                     "remaining_balance": entry.get("open_balance_amt"),
                     "payment_status": entry.get("claim_state"),
+                    **_payment_details(entry, "insurer", "member"),
                 }
             )
         return rows
@@ -131,7 +153,7 @@ class ClaimNormalizerRegistry:
         try:
             data = json.loads(
                 read_input(source_path),
-                parse_constant=str, parse_float=_parse_float, object_pairs_hook=unique_fields,
+                parse_constant=_InvalidNumber, parse_float=_parse_float, object_pairs_hook=unique_fields,
             )
         except BillingError:
             raise

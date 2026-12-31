@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-31T06:33:03.772478+00:00",
+  "generated_at_utc": "2026-12-31T06:45:04.517109+00:00",
   "source_file": "medical_billing_consolidated.json",
   "total_patients": 75,
   "total_claims": 87,
@@ -427,6 +427,8 @@
               "amount": 90.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_25214a51ed135680bd986fbf"
             },
             {
@@ -436,6 +438,8 @@
               "amount": 15.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_3687fd99b6cd7b1703a61beb"
             }
           ],
@@ -477,6 +481,8 @@
               "amount": 78.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_8107375584ca8d74883b3a11"
             },
             {
@@ -486,6 +492,8 @@
               "amount": 14.5,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_89d30462c2d5358d2b143559"
             }
           ],
@@ -784,6 +792,8 @@
               "amount": 26.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_1cbe0704753dd5fe992b62a7"
             },
             {
@@ -793,6 +803,8 @@
               "amount": 5.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_184f6b13645635ac1894e8da"
             }
           ],
@@ -834,6 +846,8 @@
               "amount": 54.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_34ba075dbfc7dafaadaff3e6"
             },
             {
@@ -843,6 +857,8 @@
               "amount": 11.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_c194986529c566fc1db6c16d"
             }
           ],
@@ -1333,6 +1349,8 @@
               "amount": 164.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_dd4267dac855e10b75ea2637"
             },
             {
@@ -1342,6 +1360,8 @@
               "amount": 13.75,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_0bda3ff53d7048451a729570"
             }
           ],
@@ -1383,6 +1403,8 @@
               "amount": 168.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_8f201915badd8f38f523580f"
             },
             {
@@ -1392,6 +1414,8 @@
               "amount": 60.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_ce5fc3d187f2ffb654ba8333"
             }
           ],
@@ -1450,6 +1474,8 @@
               "amount": 140.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_d803d834f7abba884752a6cd"
             },
             {
@@ -1459,6 +1485,8 @@
               "amount": 55.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_a4881d647b917e2fb90c93a2"
             }
           ],
@@ -1500,6 +1528,8 @@
               "amount": 101.6,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_aaefe0ece50cce358914eeda"
             },
             {
@@ -1509,6 +1539,8 @@
               "amount": 24.5,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_f893c215fa1d378e0228d224"
             }
           ],
@@ -2287,6 +2319,8 @@
               "amount": 78.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_263f5625c49580c4e3f20ca1"
             },
             {
@@ -2296,6 +2330,8 @@
               "amount": 22.5,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_4fd593e37a7825824481ac21"
             }
           ],
@@ -2337,6 +2373,8 @@
               "amount": 107.25,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_a1fcfb1324c34f6aa20bfc31"
             },
             {
@@ -2346,6 +2384,8 @@
               "amount": 30.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_e706af3fca45aedad9f59f14"
             }
           ],
@@ -2692,6 +2732,8 @@
               "amount": 12.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_52a5cc9e7eec7878faeb5bf6"
             },
             {
@@ -2701,6 +2743,8 @@
               "amount": 5.5,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_28f1ae4a01790c251c32a95f"
             }
           ],
@@ -2742,6 +2786,8 @@
               "amount": 42.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_987698b036e216e5d30e119f"
             },
             {
@@ -2751,6 +2797,8 @@
               "amount": 17.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_23ef5b2fc08913f49e5234ba"
             }
           ],
@@ -3001,6 +3049,8 @@
               "amount": 290.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_8c8389bab137a8787898d6a2"
             },
             {
@@ -3010,6 +3060,8 @@
               "amount": 105.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_f1df32c8af38fa4e727f0895"
             }
           ],
@@ -3051,6 +3103,8 @@
               "amount": 133.9,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_c7a9479d4b72d09d5cc89d77"
             },
             {
@@ -3060,6 +3114,8 @@
               "amount": 19.5,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_934f2b3771a25a75daa6c086"
             }
           ],
@@ -3118,6 +3174,8 @@
               "amount": 79.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_1f4993774e1f6a3a6bb07d43"
             },
             {
@@ -3127,6 +3185,8 @@
               "amount": 26.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_0f660eb2bd0ff7ad055ec22b"
             }
           ],
@@ -3168,6 +3228,8 @@
               "amount": 176.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_49432c49994a558198dd6bcf"
             },
             {
@@ -3177,6 +3239,8 @@
               "amount": 62.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_e0820b1a800dd76ffa30a0d1"
             }
           ],
@@ -3331,6 +3395,8 @@
               "amount": 150.8,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_2c43d0715937f3918c586845"
             },
             {
@@ -3340,6 +3406,8 @@
               "amount": 39.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_7e49838bf1a125f72ccab0d2"
             }
           ],
@@ -3381,6 +3449,8 @@
               "amount": 117.65,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_ca984c286f9649402f3c5be3"
             },
             {
@@ -3390,6 +3460,8 @@
               "amount": 32.5,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_792dc8e982e47ba8455b2236"
             }
           ],
@@ -3592,6 +3664,8 @@
               "amount": 89.7,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_0f7667d4c65df00db218a085"
             },
             {
@@ -3601,6 +3675,8 @@
               "amount": 11.75,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_94f44f3e440afc1b8d8bf396"
             }
           ],
@@ -3642,6 +3718,8 @@
               "amount": 153.4,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_f3d78707f53b35dce438bace"
             },
             {
@@ -3651,6 +3729,8 @@
               "amount": 19.75,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_4045e196589e5bcadf0c3378"
             }
           ],
@@ -3709,6 +3789,8 @@
               "amount": 200.0,
               "opening_balance": true,
               "source_file": "medical_billing_entries_NPI-2489013576_20260219_050600.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_35d72440e2a92c7bee96a92d"
             }
           ],
@@ -4055,6 +4137,8 @@
               "amount": 59.2,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_0c879666afce7d9a04498ba4"
             },
             {
@@ -4064,6 +4148,8 @@
               "amount": 6.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_ee742c1136970c57b3de16a7"
             }
           ],
@@ -4105,6 +4191,8 @@
               "amount": 97.6,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_0fed72b2cefd7bb9a6ffacb7"
             },
             {
@@ -4114,6 +4202,8 @@
               "amount": 11.5,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_8f67c5c46c901d80ea37ee60"
             }
           ],
@@ -4316,6 +4406,8 @@
               "amount": 312.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_23238ef4aa1ef4a1fbd9273d"
             },
             {
@@ -4325,6 +4417,8 @@
               "amount": 65.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_34a81150e17b2ed4e2636ef3"
             }
           ],
@@ -4366,6 +4460,8 @@
               "amount": 142.4,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_960719828d99773d79a50942"
             },
             {
@@ -4375,6 +4471,8 @@
               "amount": 32.0,
               "opening_balance": false,
               "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
+              "transaction_date": null,
+              "reference": null,
               "transaction_id": "txn_1766ebc9166eca251a672cb6"
             }
           ],

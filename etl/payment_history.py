@@ -1,6 +1,7 @@
 """Cash changes observed between accepted claim snapshots."""
 
 import hashlib
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -16,6 +17,45 @@ MOVEMENTS = (
 )
 
 
+class PaymentDetailError(BillingError):
+    """A provider's transaction details cannot be applied to this claim."""
+
+
+def _check_details(entry: Row, label: str) -> None:
+    when = entry.get("transaction_date")
+    if when is not None:
+        try:
+            parsed = date.fromisoformat(when)
+        except (TypeError, ValueError):
+            parsed = None
+        if parsed is None or parsed.isoformat() != when or parsed > date.today():
+            raise PaymentDetailError(f"Invalid {label} date. Expected YYYY-MM-DD on or before today.")
+    reference = entry.get("reference")
+    if reference is not None and (
+        type(reference) is not str or not reference.strip() or not reference.isprintable()
+    ):
+        raise PaymentDetailError(f"Invalid {label} reference. Expected nonblank printable text.")
+
+
+def apply_details(history: list[Row], details: Row) -> list[Row]:
+    """Attach details after computing deltas, so corrections never create cash movements."""
+    updated = history.copy()
+    for field, payer, kind, _ in MOVEMENTS:
+        if field not in details:
+            continue
+        values = details[field]
+        label = f"{payer} {kind.lower()}"
+        _check_details(values, label)
+        for index in range(len(history) - 1, -1, -1):
+            entry = history[index]
+            if entry["payer"] == payer and entry["kind"] == kind:
+                updated[index] = {**entry, **values}
+                break
+        else:
+            raise PaymentDetailError(f"No matching transaction for {label} details.")
+    return updated
+
+
 def _transaction_id(claim_id: str, entry: Row) -> str:
     cents = int(Decimal(str(entry["amount"])) * 100)
     fields = (
@@ -25,7 +65,7 @@ def _transaction_id(claim_id: str, entry: Row) -> str:
     return "txn_" + hashlib.sha256("|".join(fields).encode("utf-8")).hexdigest()[:24]
 
 
-def _check_origin(row: Row) -> None:
+def check_origin(row: Row) -> None:
     source, version = row.get("source_file"), row.get("record_version")
     if not isinstance(source, str) or not source or "\x00" in source:
         raise BillingError("Invalid source file for payment history.")
@@ -34,7 +74,7 @@ def _check_origin(row: Row) -> None:
 
 
 def transactions(row: Row, previous: Row | None) -> list[Row]:
-    _check_origin(row)
+    check_origin(row)
     changes = []
     for field, payer, kind, sign in MOVEMENTS:
         before = Decimal(str(previous[field])) if previous else Decimal(0)
@@ -48,15 +88,17 @@ def transactions(row: Row, previous: Row | None) -> list[Row]:
             "amount": float(amount),
             "opening_balance": previous is None,
             "source_file": row["source_file"],
+            "transaction_date": None,
+            "reference": None,
         }
         entry["transaction_id"] = _transaction_id(row["internal_billing_id"], entry)
         changes.append(entry)
     return changes
 
 
-def validate_history(row: Row) -> None:
+def validate_history(row: Row, schema_version: str | None = None) -> None:
     """Replay each component separately so compensating errors cannot hide in net paid."""
-    _check_origin(row)
+    check_origin(row)
     history = row.get("payment_history")
     version = row["record_version"]
     invalid = BillingError("Invalid claim payment history. Check transaction IDs, versions and amounts.")
@@ -65,11 +107,20 @@ def validate_history(row: Row) -> None:
     totals = {field: Decimal(0) for field, *_ in MOVEMENTS}
     previous_version = 0
     for entry in history:
-        if not isinstance(entry, dict) or entry.keys() != {
+        if not isinstance(entry, dict):
+            raise invalid
+        has_details = "transaction_date" in entry or "reference" in entry
+        if schema_version == "3.3" and has_details:
+            raise invalid
+        if not has_details and schema_version in (None, "3.3"):
+            entry.update(transaction_date=None, reference=None)
+        if entry.keys() != {
             "transaction_id", "record_version", "payer", "kind", "amount", "opening_balance", "source_file",
+            "transaction_date", "reference",
         }:
             raise invalid
-        _check_origin(entry)
+        check_origin(entry)
+        _check_details(entry, "payment history")
         number, source, opening = entry["record_version"], entry["source_file"], entry["opening_balance"]
         amount = entry["amount"]
         if (

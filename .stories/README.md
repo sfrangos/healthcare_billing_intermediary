@@ -29,3 +29,4 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [023 Additional payment statuses](023-payment-statuses.md) | Done |
 | [024 Refunds and overpayments](024-refunds-and-overpayments.md) | Done |
 | [025 Payment history and transaction tracking](025-payment-history.md) | Done |
+| [026 Payment dates and references](026-payment-dates-and-references.md) | Done |
