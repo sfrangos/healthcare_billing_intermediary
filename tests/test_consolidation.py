@@ -6,6 +6,7 @@ import pytest
 
 from etl.claim_ledger import claim_key, internal_billing_id
 from etl.etl_merge_medical_billing import build_consolidated, default_input_files
+from etl.paths import CONSOLIDATED_NAME, ERROR_NAME
 from tests.helpers import read, sample_row, write_rmg_file
 
 UPDATE = {"insurance_paid": 130.0, "remaining_balance": 45.0, "entry_id": "RMG-0050"}
@@ -379,6 +380,49 @@ def test_damaged_ledger_is_not_overwritten(folders: Folders, damage: str) -> Non
     with pytest.raises(ValueError, match="--rebuild"):
         folders.deliver("b.json", UPDATE)
     assert folders.output_text() == before
+
+
+@pytest.mark.parametrize("stamp", ["missing", None, True, "private-value", "2026-01-01T12:00:00"])
+def test_ledger_pair_requires_a_batch_timestamp(folders: Folders, stamp: object) -> None:
+    folders.deliver("a.json", {})
+    for name in (CONSOLIDATED_NAME, ERROR_NAME):
+        path = folders.outputs / name
+        payload = read(path)
+        if stamp == "missing":
+            del payload["generated_at_utc"]
+            if name == CONSOLIDATED_NAME:
+                del payload["etl_summary"]
+                payload["consolidated_billing_entries"].clear()
+        else:
+            payload["generated_at_utc"] = stamp
+        path.write_text(json.dumps(payload), encoding="utf-8")
+    before = folders.output_text()
+    with pytest.raises(ValueError, match="--rebuild") as exc:
+        folders.deliver("b.json", {"claim_lifecycle_id": "other"})
+    assert "private-value" not in str(exc.value)
+    assert folders.output_text() == before
+    assert "b.json" in folders.input_names()
+
+
+@pytest.mark.parametrize(("name", "field"), [
+    (CONSOLIDATED_NAME, "total_records_loaded"), (ERROR_NAME, "total_erroneous_records"),
+])
+@pytest.mark.parametrize("count", [True, 1.0, 0, None, "missing"])
+def test_invalid_batch_counts_stop_import(folders: Folders, name: str, field: str, count: object) -> None:
+    folders.deliver("a.json", {}, {"claim_lifecycle_id": "bad", "patient_id": None})
+    path = folders.outputs / name
+    payload = read(path)
+    metadata = payload["etl_summary"] if name == CONSOLIDATED_NAME else payload
+    if count == "missing":
+        del metadata[field]
+    else:
+        metadata[field] = count
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    before = folders.output_text()
+    with pytest.raises(ValueError, match="record count"):
+        folders.deliver("b.json", UPDATE)
+    assert folders.output_text() == before
+    assert "b.json" in folders.input_names()
 
 
 def test_missing_record_id_cannot_clear_an_unidentified_rejection(folders: Folders) -> None:

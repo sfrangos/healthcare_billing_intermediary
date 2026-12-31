@@ -2,7 +2,6 @@
 
 import re
 import stat
-from datetime import datetime, timedelta
 from os.path import normcase
 from pathlib import Path
 from typing import Any
@@ -13,7 +12,7 @@ from etl.build_patient_claims_view import patient_view
 from etl.claim_ledger import ClaimLedger, internal_billing_id
 from etl.diagnostics import BillingError
 from etl.etl_merge_medical_billing import read_ledger_pair
-from etl.json_files import read_payload
+from etl.json_files import check_timestamp, read_payload
 from etl.paths import CONSOLIDATED_NAME, PATIENT_VIEW_NAME, SUMMARY_NAME, check_live_folders
 from etl.retention import ARCHIVE
 
@@ -28,11 +27,6 @@ def _snapshot(folder: Path) -> dict[str, tuple[int, ...]]:
             info.st_mode, info.st_nlink, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,
         )
     return entries
-
-
-def _check_timestamp(report: dict[str, Any]) -> None:
-    if datetime.fromisoformat(report["generated_at_utc"]).utcoffset() != timedelta(0):
-        raise ValueError("Expected UTC timestamp")
 
 
 def _same_json(actual: Any, expected: Any) -> bool:
@@ -57,7 +51,7 @@ def _expected_archives(summary: dict[str, Any]) -> set[str]:
     if not isinstance(sequence, list) or not sequence or not isinstance(stats, list) or len(stats) != len(sequence):
         raise ValueError("Incomplete input history")
     _check_counts(
-        summary, "claims_carried_over", "total_records_loaded", "replacements_applied",
+        summary, "claims_carried_over", "replacements_applied",
         "erroneous_records_filtered", "claims_with_rejected_update",
     )
     archives = set()
@@ -98,7 +92,6 @@ def _expected_archives(summary: dict[str, Any]) -> set[str]:
 
 
 def _check_rejections(errors: dict[str, Any]) -> None:
-    _check_counts(errors, "total_erroneous_records")
     fields = ("source_file", "source_schema", "record_id", "claim_lifecycle_id", "claim_tracking_id")
     for entry in errors["erroneous_records"]:
         row = entry["record"]
@@ -137,7 +130,6 @@ def _remove_transaction_fields(report: dict[str, Any], *fields: str) -> None:
 def _check_reports(output: Path, archives: set[str]) -> list[str]:
     try:
         data, errors = read_ledger_pair(output)
-        _check_timestamp(data)
         summary = data["etl_summary"]
         _check_rejections(errors)
         # Recompute rejection flags so a saved flag cannot conceal a missing rejection.
@@ -169,7 +161,7 @@ def _check_reports(output: Path, archives: set[str]) -> list[str]:
     ):
         try:
             report = read_payload(output / name, key)
-            _check_timestamp(report)
+            check_timestamp(report)
             del report["generated_at_utc"]
             if name == PATIENT_VIEW_NAME:
                 # Earlier reports retained the provider's capitalization.

@@ -273,3 +273,23 @@ def test_unexpected_ledger_errors_are_redacted(
     assert main.main(["--input", str(inputs), "--output", str(outputs)]) == 1
     message = capsys.readouterr().err
     assert "synthetic-private-value" not in message and "--rebuild" in message
+
+
+def test_deeply_nested_report_fails_without_a_traceback(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = tmp_path / "private-name.json"
+    path.write_bytes(b"[" * 10000 + b"]" * 10000)
+    assert load_claims.main([str(path)]) == 1
+    error = capsys.readouterr().err
+    assert "nothing was loaded" in error
+    assert "private-name" not in error and str(tmp_path) not in error
+
+
+def test_truncated_batch_cannot_be_loaded_as_empty(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = tmp_path / "private-name.json"
+    path.write_bytes(
+        b'{"etl_summary":{"target_schema_version":"3.5","total_transactions":0,"total_records_loaded":1},'
+        b'"consolidated_billing_entries":[]}'
+    )
+    assert load_claims.main([str(path)]) == 1
+    error = capsys.readouterr().err
+    assert "record count" in error and "private-name" not in error

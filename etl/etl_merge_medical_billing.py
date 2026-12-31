@@ -12,7 +12,7 @@ from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
 from etl.claim_ledger import ClaimLedger, claim_key, internal_billing_id
 from etl.diagnostics import BillingError, run_step
-from etl.json_files import read_consolidated, read_payload, write_json
+from etl.json_files import check_timestamp, read_consolidated, read_payload, write_json
 from etl.paths import (
     CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER, PATIENT_VIEW_NAME, SUMMARY_NAME,
     SAMPLE_BILLING_FILE, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_live_folders, check_storage,
@@ -93,14 +93,13 @@ def read_ledger(folder: Path) -> ClaimLedger | None:
 def read_ledger_pair(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     data = read_consolidated(folder / CONSOLIDATED_NAME)
     rejected_data = read_payload(folder / ERROR_NAME, "erroneous_records")
-    if data.get("generated_at_utc") != rejected_data.get("generated_at_utc"):
+    check_timestamp(data)
+    if data["generated_at_utc"] != rejected_data.get("generated_at_utc"):
         raise BillingError("the claims and rejections are from different runs")
     claims = data["consolidated_billing_entries"]
     rejected = rejected_data["erroneous_records"]
-    summary = data.get("etl_summary", {})
-    if summary.get("total_records_loaded", len(claims)) != len(claims):
-        raise BillingError(f"{CONSOLIDATED_NAME} has an inconsistent record count")
-    if rejected_data.get("total_erroneous_records", len(rejected)) != len(rejected):
+    count = rejected_data.get("total_erroneous_records")
+    if type(count) is not int or count != len(rejected):
         raise BillingError(f"{ERROR_NAME} has an inconsistent record count")
     seen = set()
     for row in claims:

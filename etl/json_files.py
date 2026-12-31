@@ -1,5 +1,6 @@
 import json
 import math
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -37,12 +38,18 @@ def read_payload(path: Path, key: str) -> dict[str, Any]:
             path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields,
             parse_constant=exact_float, parse_float=exact_float,
         )
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         raise ValueError(f"{path.name} is not valid JSON: {exc}") from exc
     rows = payload.get(key) if isinstance(payload, dict) else None
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise ValueError(f"{path.name} has no valid list of {key}")
     return payload
+
+
+def check_timestamp(report: dict[str, Any]) -> None:
+    stamp = report.get("generated_at_utc")
+    if not isinstance(stamp, str) or datetime.fromisoformat(stamp).utcoffset() != timedelta(0):
+        raise ValueError("Expected UTC timestamp")
 
 
 def read_consolidated(path: Path) -> dict[str, Any]:
@@ -94,6 +101,10 @@ def read_consolidated(path: Path) -> dict[str, Any]:
             opening = row if claim_id else {**row, "internal_billing_id": internal_billing_id(row)}
             row["payment_history"] = transactions(opening, None)
         count += len(row["payment_history"])
+    if batch:
+        loaded = summary.get("total_records_loaded")
+        if type(loaded) is not int or loaded != len(data["consolidated_billing_entries"]):
+            raise BillingError("Inconsistent claim record count.")
     expected = summary.get("total_transactions")
     if has_history and (type(expected) is not int or expected != count):
         raise BillingError("Inconsistent payment history count.")

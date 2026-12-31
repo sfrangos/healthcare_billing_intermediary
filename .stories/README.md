@@ -31,3 +31,4 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [025 Payment history and transaction tracking](025-payment-history.md) | Done |
 | [026 Payment dates and references](026-payment-dates-and-references.md) | Done |
 | [027 Payment methods](027-payment-methods.md) | Done |
+| [028 Payment reconciliation](028-payment-reconciliation.md) | Deferred |
