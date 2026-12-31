@@ -193,6 +193,20 @@ def test_rejected_update_without_a_claim_id_is_matched_by_record_id(folders: Fol
     assert folders.claims[CLAIM]["has_rejected_update"] is True
 
 
+def test_reused_record_id_does_not_mix_up_different_claims(folders: Folders) -> None:
+    folders.deliver("a.json", {"claim_lifecycle_id": "CLM-1", "patient_id": None})
+    folders.deliver("b.json", {"claim_lifecycle_id": "CLM-2"})
+    folders.deliver("c.json", {"claim_lifecycle_id": "CLM-3", "patient_id": None})
+    assert [entry["claim_lifecycle_id"] for entry in folders.rejected] == ["CLM-1", "CLM-3"]
+    assert folders.claims["CLM-2"]["has_rejected_update"] is False
+
+
+def test_unreadable_claim_id_is_matched_by_record_id(folders: Folders) -> None:
+    folders.deliver("a.json", {"claim_lifecycle_id": ["not", "text"]})
+    folders.deliver("b.json", {})
+    assert folders.rejected == []
+
+
 def test_rejected_record_followed_by_a_valid_one_in_the_same_file(folders: Folders) -> None:
     folders.deliver("a.json", {"patient_id": None}, {})
     assert folders.claims[CLAIM]["has_rejected_update"] is False

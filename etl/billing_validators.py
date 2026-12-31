@@ -13,7 +13,18 @@ ICD10_FORMAT = re.compile(r"[A-Z][0-9][0-9A-Z](\.?[0-9A-Z]{1,4})?")
 
 
 class ClaimRecordValidator:
-    _IDENTITY_FIELDS = ("patient_id", "patient_name", "record_id", "claim_lifecycle_id", "claim_tracking_id")
+    _TEXT_FIELDS = (
+        "patient_id",
+        "patient_name",
+        "record_id",
+        "claim_lifecycle_id",
+        "claim_tracking_id",
+        "provider_id",
+        "provider_name",
+        "insurance_provider",
+        "department",
+        "service_description",
+    )
     _NUMERIC_FIELDS = (
         "charge_amount",
         "insurance_due",
@@ -43,7 +54,7 @@ class ClaimRecordValidator:
         elif source_schema == "schema_svp" and not row.get("claim_tracking_id"):
             errors.append("Missing required tracking ID: claim_tracking_id.")
 
-        for field in self._IDENTITY_FIELDS:
+        for field in self._TEXT_FIELDS:
             if isinstance(row.get(field), (dict, list)):
                 errors.append(f"Invalid field type: {field} (expected text or a number).")
 

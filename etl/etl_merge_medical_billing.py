@@ -23,7 +23,7 @@ def default_input_files(input_folder: Path) -> list[str]:
     )
 
 
-def _processed_path(source_path: Path) -> Path:
+def processed_path(source_path: Path) -> Path:
     """Return the archive name, numbered if a different file already has it."""
     path = source_path.with_name(f"{source_path.name}.processed")
     number = 1
@@ -38,12 +38,12 @@ def _mark_processed(source_paths: list[Path]) -> None:
     renamed: list[tuple[Path, Path]] = []
     try:
         for source_path in source_paths:
-            processed_path = _processed_path(source_path)
-            source_path.replace(processed_path)
-            renamed.append((source_path, processed_path))
+            archive_path = processed_path(source_path)
+            source_path.replace(archive_path)
+            renamed.append((source_path, archive_path))
     except OSError:
-        for source_path, processed_path in renamed:
-            processed_path.replace(source_path)
+        for source_path, archive_path in renamed:
+            archive_path.replace(source_path)
         raise
 
 
@@ -130,7 +130,7 @@ def build_consolidated(
                 "new_from_file": counts["new"],
                 "replaced_from_file": counts["replaced"],
                 "unchanged_from_file": counts["unchanged"],
-                "processed_file": None if keep_input else _processed_path(source_path).name,
+                "processed_file": None if keep_input else processed_path(source_path).name,
             }
         )
         logger.info("Read %s: %d valid, %d erroneous", filename, valid, counts["erroneous"])

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import main
+from etl.etl_merge_medical_billing import build_consolidated
 from tests.helpers import read, write_rmg_file
 from ui import server as ui_server
 
@@ -52,6 +53,10 @@ class Page:
         path = self.drafts / "draft.json"
         write_rmg_file(path, *entries)
         return path.read_bytes()
+
+    def file_contents(self) -> dict[str, bytes]:
+        folders = [folder for folder in (self.inputs, self.outputs) if folder.exists()]
+        return {path.name: path.read_bytes() for folder in folders for path in folder.iterdir()}
 
     def input_names(self) -> list[str]:
         return sorted(path.name for path in self.inputs.iterdir()) if self.inputs.exists() else []
@@ -130,6 +135,43 @@ def test_bad_file_changes_nothing_and_leaves_no_copy(page: Page) -> None:
     assert page.get("/api/results") == before
 
 
+@pytest.mark.parametrize(
+    "step",
+    ["etl.etl_merge_medical_billing._mark_processed", "etl.pipeline.build_patient_view", "etl.pipeline.build_billing_summary"],
+)
+def test_failure_after_saving_restores_the_earlier_results(page: Page, monkeypatch: pytest.MonkeyPatch, step: str) -> None:
+    def fail(*_: object) -> None:
+        raise PermissionError("The file is open in another program")
+
+    first = page.claims_file({})
+    page.send(("a.json", first))
+    before = page.file_contents()
+    with monkeypatch.context() as patch:
+        patch.setattr(step, fail)
+        # a.json is the same file again, so its earlier copy must survive.
+        status, _ = page.send(("a.json", first), ("b.json", page.claims_file({"claim_lifecycle_id": "CLM-2"})))
+    assert status == 400
+    assert page.file_contents() == before
+
+
+def test_failed_first_file_leaves_nothing_behind(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*_: object) -> None:
+        raise PermissionError("The file is open in another program")
+
+    monkeypatch.setattr("etl.pipeline.build_billing_summary", fail)
+    assert page.send(("a.json", page.claims_file({})))[0] == 400
+    assert page.file_contents() == {}
+    assert page.get("/api/results") == {"results": None}
+
+
+@pytest.mark.parametrize("second", ["claims.json", "Claims.JSON"])
+def test_two_files_with_one_name_are_refused(page: Page, second: str) -> None:
+    other = page.claims_file({"claim_lifecycle_id": "CLM-2"})
+    status, answer = page.send(("claims.json", page.claims_file({})), (second, other))
+    assert status == 400 and f"Two files are named {second}" in answer["error"]
+    assert page.input_names() == []
+
+
 def test_file_already_waiting_is_not_overwritten(page: Page) -> None:
     page.inputs.mkdir()
     (page.inputs / "b.json").write_text("mine", encoding="utf-8")
@@ -199,6 +241,41 @@ def test_results_from_the_command_line_are_shown(page: Page) -> None:
     assert main.main(["--input", str(page.inputs), "--output", str(page.outputs)]) == 0
     assert len(page.get("/api/results")["results"]["claims"]) == 1
     assert read(page.outputs / "medical_billing_summary.json")["totals"]["claims"] == 1
+
+
+def test_totals_match_the_claims_after_running_one_step(page: Page) -> None:
+    page.send(("a.json", page.claims_file({})))
+    write_rmg_file(page.inputs / "b.json", {"claim_lifecycle_id": "CLM-2"})
+    build_consolidated(page.inputs, page.outputs)
+    results = page.get("/api/results")["results"]
+    assert results["totals"]["claims"] == results["patients"][0]["total_claims"] == len(results["claims"]) == 2
+
+
+def test_claims_carry_what_identifies_their_patient(page: Page) -> None:
+    results = page.send(("a.json", page.claims_file({})))[1]["results"]
+    claim, patient = results["claims"][0], results["patients"][0]
+    for field in ("patient_id", "patient_name", "date_of_birth"):
+        assert claim[field] == patient[field]
+
+
+@pytest.fixture
+def opened(page: Page, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The addresses that serve() opens while the page already runs on the usual port."""
+    addresses: list[str] = []
+    monkeypatch.setattr(ui_server, "DEFAULT_PORT", page.port)
+    monkeypatch.setattr(ui_server.webbrowser, "open", addresses.append)
+    monkeypatch.setattr(ui_server.PageServer, "serve_forever", lambda _: None)
+    return addresses
+
+
+def test_starting_the_page_twice_opens_the_running_one(page: Page, opened: list[str]) -> None:
+    ui_server.serve(page.inputs, page.outputs)
+    assert opened == [page.origin]
+
+
+def test_page_for_other_folders_gets_its_own_address(page: Page, opened: list[str], tmp_path: Path) -> None:
+    ui_server.serve(tmp_path / "other", page.outputs)
+    assert len(opened) == 1 and opened != [page.origin]
 
 
 def test_ui_option_starts_the_page(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

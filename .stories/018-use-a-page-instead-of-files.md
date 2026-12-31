@@ -9,7 +9,10 @@ The page runs on the user's own computer with `python main.py --ui`, or by doubl
 ## Acceptance criteria
 
 - Given I drop files on the page, then their claims are added to the earlier ones and the page shows the claims, patients, payers, providers and rejected records.
-- Given one of the files cannot be read, then the page says why, the earlier results are unchanged, and no copy of the files is kept.
+- Given one of the files cannot be read, or the results cannot be saved, then the page says why, the earlier results are unchanged, and no copy of the files is kept.
+- Given two files with the same name, then neither is added and the page says why.
+- Given I select a patient, then I see only that patient's claims.
+- Given the page is already running for the same folders, then starting it again opens the running page.
 - Given I choose to see sample claims, then nothing is saved.
 - Given another computer or website, then it cannot read the results or add files.
 

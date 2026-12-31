@@ -62,7 +62,7 @@ python main.py --ui
 
 Drop files on the page or choose them. It adds their claims to the earlier ones, saves the results in `billing_output_files/`, and keeps a `.processed` copy of each file in `billing_input_files/`. If one file cannot be read, none of the files you added together are kept.
 
-The page runs on your computer and does not answer other computers. It loads nothing from the internet. To stop it, press Ctrl+C in the window that started it, or close that window.
+The page runs on your computer and does not answer other computers. It loads nothing from the internet. To stop it, press Ctrl+C in the window that started it, or close that window. If it is already running, starting it again opens the same page.
 
 The rest of this section covers the command line, which does the same work without the page.
 

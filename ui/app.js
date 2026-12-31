@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 let results = null;
 let showingSample = false;
 let view = "claims";
+let patient = null; // Set while the claims list shows one patient
 
 const asText = (value) => {
   if (value === null || value === undefined || value === "") return "Missing";
@@ -29,7 +30,7 @@ const views = {
   claims: {
     label: "Claims",
     tables: [{
-      rows: () => results.claims,
+      rows: () => (patient ? results.claims.filter((claim) => isFor(patient, claim)) : results.claims),
       columns: [
         ["Claim", { ...code("record_id"), extra: (row) => row.has_rejected_update && flag() }],
         ["Patient", text("patient_name")],
@@ -49,7 +50,7 @@ const views = {
     tables: [{
       rows: () => results.patients,
       columns: [
-        ["Patient", { value: (row) => asText(row.patient_name), open: (row) => showClaimsOf(row) }],
+        ["Patient", { value: (row) => asText(row.patient_name), open: (row) => openView("claims", row) }],
         ["Patient ID", code("patient_id")],
         ["Date of birth", code("date_of_birth")],
         ["Claims", number("total_claims")],
@@ -131,10 +132,17 @@ function table(columns, rows) {
   return scroll;
 }
 
-function showClaimsOf(patient) {
-  $("search").value = asText(patient.patient_id);
-  view = "claims";
+// The same three fields that the patient list is grouped by.
+function isFor(person, claim) {
+  return ["patient_id", "patient_name", "date_of_birth"].every((field) => claim[field] === person[field]);
+}
+
+function openView(name, onlyPatient = null) {
+  view = name;
+  patient = onlyPatient;
+  $("search").value = "";
   drawView();
+  $("views").querySelector('[aria-pressed="true"]').focus();
 }
 
 function drawView() {
@@ -143,12 +151,7 @@ function drawView() {
     const button = element("button", name in counts ? `${label} (${whole.format(counts[name])})` : label);
     button.type = "button";
     button.setAttribute("aria-pressed", String(name === view));
-    button.addEventListener("click", () => {
-      view = name;
-      $("search").value = "";
-      drawView();
-      $("views").querySelector('[aria-pressed="true"]').focus();
-    });
+    button.addEventListener("click", () => openView(name));
     return button;
   }));
   drawTables();
@@ -172,6 +175,7 @@ function drawTables() {
 
   if (cut) $("count").textContent = `Showing the first ${MAX_ROWS} of ${whole.format(found)}. Search to find the rest.`;
   else if (wanted) $("count").textContent = found ? `${plural(found, "match", "matches")} for "${wanted}"` : `Nothing matches "${wanted}".`;
+  else if (patient) $("count").textContent = `Only claims for ${asText(patient.patient_name)}. Select Claims to see them all.`;
   else $("count").textContent = found ? "" : view === "rejected" ? "No rejected records." : "Nothing to show yet.";
 }
 
@@ -194,6 +198,7 @@ function show(newResults, isSample) {
   $("about").open = !results;
   if (!results) return;
   view = "claims";
+  patient = null;
   $("search").value = "";
   drawTotals();
   drawView();

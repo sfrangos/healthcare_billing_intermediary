@@ -32,6 +32,14 @@ def _group(rows: list[dict[str, Any]], key: str, *labels: str) -> list[dict[str,
     return sorted(totals, key=lambda group: (-group["remaining"], str(group[key])))
 
 
+def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "totals": _totals(rows),
+        "by_payer": _group(rows, "insurance_provider"),
+        "by_provider": _group(rows, "provider_id", "provider_name"),
+    }
+
+
 def build_billing_summary(
     source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
     target: Path = OUTPUT_FOLDER / SUMMARY_NAME,
@@ -42,9 +50,7 @@ def build_billing_summary(
         {
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "source_file": source.name,
-            "totals": _totals(rows),
-            "by_payer": _group(rows, "insurance_provider"),
-            "by_provider": _group(rows, "provider_id", "provider_name"),
+            **summarize(rows),
         },
     )
     logger.info("Billing summary complete: %d claims", len(rows))

@@ -129,3 +129,12 @@ def test_service_date_must_not_be_before_birth() -> None:
     errors = DEFAULT_RECORD_VALIDATOR.validate({**sample_row(), "service_date": "1984-03-11"})
     assert len(errors) == 1 and "before date_of_birth" in errors[0], errors
     assert DEFAULT_RECORD_VALIDATOR.validate({**sample_row(), "service_date": "1984-03-12"}) == []
+
+
+@pytest.mark.parametrize(
+    "field", ["patient_id", "record_id", "provider_id", "provider_name", "insurance_provider", "department", "service_description"]
+)
+@pytest.mark.parametrize("value", [{"name": "Aetna"}, ["Aetna"]])
+def test_text_fields_must_not_hold_objects_or_lists(field: str, value: object) -> None:
+    errors = DEFAULT_RECORD_VALIDATOR.validate({**sample_row(), field: value})
+    assert errors == [f"Invalid field type: {field} (expected text or a number)."]

@@ -11,11 +11,17 @@ _LOAD_FIELDS = {"source_file", "load_order", "internal_billing_id", "record_vers
 
 
 def claim_key(row: Row) -> Key:
-    """Return the key that every version of a claim shares."""
+    """Return the key that every version of a claim shares: its claim ID, or its record if it has none."""
     for field in ("claim_lifecycle_id", "claim_tracking_id"):
-        if row.get(field):
-            return (field, str(row[field]))
-    return ("fallback", *(str(row.get(field)) for field in ("source_schema", "provider_id", "record_id")))
+        claim_id = row.get(field)
+        if claim_id and not isinstance(claim_id, (dict, list)):
+            return (field, str(claim_id))
+    return _record_key(row)
+
+
+def _record_key(row: Row) -> Key:
+    """Identify the provider's record. Providers may reuse these IDs, so a claim ID comes first."""
+    return ("record", *(str(row.get(field)) for field in ("source_schema", "provider_id", "record_id")))
 
 
 def internal_billing_id(row: Row) -> str:
@@ -23,19 +29,8 @@ def internal_billing_id(row: Row) -> str:
     return f"mbid_{digest}"
 
 
-def _record_key(row: Row) -> Key | None:
-    """Identify the provider's record, for rejected records that have no claim ID."""
-    if not row.get("record_id"):
-        return None
-    return ("record", *(str(row.get(field)) for field in ("source_schema", "provider_id", "record_id")))
-
-
 def _content(row: Row) -> str:
     return json.dumps({field: value for field, value in row.items() if field not in _LOAD_FIELDS}, sort_keys=True)
-
-
-def _keys(row: Row) -> set[Key]:
-    return {key for key in (claim_key(row), _record_key(row)) if key}
 
 
 class ClaimLedger:
@@ -82,29 +77,24 @@ class ClaimLedger:
 
     def add_rejected(self, entry: Row) -> None:
         """List a rejected record, and flag the claim it was meant to update."""
-        record = entry["record"]
         self._store_rejected(entry)
-
-        key = claim_key(record)
-        if key not in self._claims:
-            key = self._claim_by_record.get(_record_key(record) or key, key)
+        key = claim_key(entry["record"])
+        key = self._claim_by_record.get(key, key)
         if key in self._claims:
             self._claims[key]["has_rejected_update"] = True
 
     def _store(self, row: Row) -> None:
         # A replaced claim keeps its place in the output.
         self._claims[claim_key(row)] = row
-        record_key = _record_key(row)
-        if record_key:
-            self._claim_by_record[record_key] = claim_key(row)
+        if row.get("record_id"):
+            self._claim_by_record[_record_key(row)] = claim_key(row)
 
     def _store_rejected(self, entry: Row) -> None:
         content = _content(entry["record"])
         self._rejected.setdefault(content, entry)
-        for key in _keys(entry["record"]):
-            self._rejected_by_key[key].add(content)
+        self._rejected_by_key[claim_key(entry["record"])].add(content)
 
     def _clear_rejected(self, row: Row) -> None:
-        for key in _keys(row):
+        for key in (claim_key(row), _record_key(row)):
             for content in self._rejected_by_key.pop(key, ()):
                 self._rejected.pop(content, None)

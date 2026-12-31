@@ -8,12 +8,14 @@ import tempfile
 import threading
 import webbrowser
 from collections import Counter
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from etl.build_billing_summary import build_billing_summary
-from etl.build_patient_claims_view import build_patient_view
+from etl.build_billing_summary import summarize
+from etl.build_patient_claims_view import group_by_patient
+from etl.etl_merge_medical_billing import processed_path
 from etl.json_files import read_rows
 from etl.money import add_up
 from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SAMPLE_INPUT_FOLDER, SUMMARY_NAME
@@ -37,12 +39,14 @@ HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
 }
+RESULT_NAMES = (CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SUMMARY_NAME)
 UNSAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 CLAIM_FIELDS = (
     "record_id",
     "patient_id",
     "patient_name",
+    "date_of_birth",
     "service_date",
     "service_description",
     "insurance_provider",
@@ -75,17 +79,11 @@ def read_results(output_folder: Path) -> dict[str, Any] | None:
     if not consolidated_path.exists():
         return None
 
-    # Results made by running one step, or by an older version, can lack these two files.
-    patient_path, summary_path = output_folder / PATIENT_VIEW_NAME, output_folder / SUMMARY_NAME
-    if not patient_path.exists():
-        build_patient_view(consolidated_path, patient_path)
-    if not summary_path.exists():
-        build_billing_summary(consolidated_path, summary_path)
-
+    # The patient view and summary files can be older than the claims, so work both out again.
     claims = read_rows(consolidated_path, "consolidated_billing_entries")
     error_path = output_folder / ERROR_NAME
     rejected = read_rows(error_path, "erroneous_records") if error_path.exists() else []
-    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    summary = summarize(claims)
     return {
         "totals": {
             **summary["totals"],
@@ -93,7 +91,7 @@ def read_results(output_folder: Path) -> dict[str, Any] | None:
             "paid_by_patients": add_up(claims, "patient_paid"),
         },
         "claims": [_pick(claim, CLAIM_FIELDS) for claim in claims],
-        "patients": [_pick(patient, PATIENT_FIELDS) for patient in read_rows(patient_path, "patients")],
+        "patients": [_pick(patient, PATIENT_FIELDS) for patient in group_by_patient(claims)],
         "by_payer": summary["by_payer"],
         "by_provider": summary["by_provider"],
         "rejected": [
@@ -118,20 +116,42 @@ def sample_results() -> dict[str, Any] | None:
 def _uploaded_files(body: bytes) -> dict[str, bytes]:
     try:
         entries = json.loads(body)["files"]
-        files = {entry["name"]: base64.b64decode(entry["content"], validate=True) for entry in entries}
+        uploads = [(entry["name"], base64.b64decode(entry["content"], validate=True)) for entry in entries]
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError("The files could not be read. Choose them again.") from exc
-    if not files:
+    if not uploads:
         raise ValueError("Choose at least one file.")
-    for name in files:
+    files: dict[str, bytes] = {}
+    names: set[str] = set()
+    for name, content in uploads:
         if not isinstance(name, str) or UNSAFE_NAME.search(name) or Path(name).suffix.lower() != ".json":
             raise ValueError(f"{name!r} cannot be added. The file name must end in .json.")
+        # Windows treats names that differ only in case as the same file.
+        if name.casefold() in names:
+            raise ValueError(f"Two files are named {name}. Rename one, or add them one at a time.")
+        names.add(name.casefold())
+        files[name] = content
     return files
 
 
+def _read_all(paths: list[Path]) -> dict[Path, bytes | None]:
+    return {path: path.read_bytes() if path.exists() else None for path in paths}
+
+
+def _restore(earlier: dict[Path, bytes | None]) -> None:
+    """Put back the files that changed, and remove the ones that did not exist."""
+    current = _read_all(list(earlier))
+    for path, content in earlier.items():
+        if content is None:
+            path.unlink(missing_ok=True)
+        elif content != current[path]:
+            path.write_bytes(content)
+
+
 def add_files(files: dict[str, bytes], input_folder: Path, output_folder: Path) -> dict[str, int]:
-    """Save the files, process them, and return the counts. If anything fails, no copy is left behind."""
+    """Save the files, process them, and return the counts. If anything fails, both folders are as before."""
     input_folder.mkdir(parents=True, exist_ok=True)
+    earlier = _read_all([output_folder / name for name in RESULT_NAMES])
     saved: list[Path] = []
     try:
         for name, content in files.items():
@@ -144,10 +164,12 @@ def add_files(files: dict[str, bytes], input_folder: Path, output_folder: Path) 
                 raise ValueError(
                     f"{name} is already waiting in {input_folder.name}. Move or rename one of the two files."
                 ) from exc
+        earlier |= _read_all([processed_path(path) for path in saved])
         run_pipeline(input_folder, output_folder, sorted(files))
     except Exception:
         for path in saved:
             path.unlink(missing_ok=True)
+        _restore(earlier)
         raise
 
     summary = json.loads((output_folder / CONSOLIDATED_NAME).read_text(encoding="utf-8"))["etl_summary"]
@@ -167,6 +189,7 @@ class PageServer(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), PageHandler)
         self.input_folder = input_folder
         self.output_folder = output_folder
+        self.folders = {"input": str(input_folder.resolve()), "output": str(output_folder.resolve())}
         self.lock = threading.Lock()
 
 
@@ -184,6 +207,8 @@ class PageHandler(BaseHTTPRequestHandler):
             self._send(200, Path(__file__).with_name(name).read_bytes(), content_type)
         elif self.path == "/api/results":
             self._answer(lambda: {"results": read_results(self.server.output_folder)})
+        elif self.path == "/api/folders":
+            self._send_json(200, self.server.folders)
         elif self.path == "/api/sample":
             self._answer(lambda: {"results": sample_results()})
         else:
@@ -246,7 +271,7 @@ class PageHandler(BaseHTTPRequestHandler):
         """Leave requests out of the log. Errors are still logged."""
 
 
-def create_server(input_folder: Path, output_folder: Path, port: int = DEFAULT_PORT) -> PageServer:
+def create_server(input_folder: Path, output_folder: Path, port: int) -> PageServer:
     try:
         return PageServer(port, input_folder, output_folder)
     except OSError:
@@ -254,9 +279,30 @@ def create_server(input_folder: Path, output_folder: Path, port: int = DEFAULT_P
         return PageServer(0, input_folder, output_folder)
 
 
+def _folders_served_at(port: int) -> Any:
+    """Return the folders of a billing page that already runs on this port, or None."""
+    connection = HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        connection.request("GET", "/api/folders")
+        return json.loads(connection.getresponse().read())
+    except (OSError, HTTPException, ValueError):
+        return None
+    finally:
+        connection.close()
+
+
 def serve(input_folder: Path, output_folder: Path) -> None:
-    server = create_server(input_folder, output_folder)
-    address = f"http://127.0.0.1:{server.server_address[1]}"
+    server = create_server(input_folder, output_folder, DEFAULT_PORT)
+    port = server.server_address[1]
+    # Two pages that write to the same folders could overwrite each other's claims, so open the running one.
+    if port != DEFAULT_PORT and _folders_served_at(DEFAULT_PORT) == server.folders:
+        server.server_close()
+        address = f"http://127.0.0.1:{DEFAULT_PORT}"
+        print(f"The billing page is already open at {address}", flush=True)
+        webbrowser.open(address)
+        return
+
+    address = f"http://127.0.0.1:{port}"
     print(f"The billing page is open at {address}\nTo stop it, press Ctrl+C or close this window.", flush=True)
     webbrowser.open(address)
     try:

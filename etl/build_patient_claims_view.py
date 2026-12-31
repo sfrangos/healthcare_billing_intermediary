@@ -18,13 +18,8 @@ def _patient_key(row: dict[str, Any]) -> tuple[Any, Any, Any]:
     return (pid, row.get("patient_name"), row.get("date_of_birth"))
 
 
-def build_patient_view(
-    source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
-    target: Path = OUTPUT_FOLDER / PATIENT_VIEW_NAME,
-) -> Path:
-    logger.info("Building patient view from %s", source.name)
-    rows = read_rows(source, "consolidated_billing_entries")
-
+def group_by_patient(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return each patient with their claims and totals, sorted by name."""
     claims_by_patient: dict[tuple[Any, Any, Any], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         claims_by_patient[_patient_key(row)].append(
@@ -68,15 +63,22 @@ def build_patient_view(
             }
         )
 
+    return sorted(patients, key=lambda p: (str(p["patient_name"] or ""), str(p["patient_id"] or "")))
+
+
+def build_patient_view(
+    source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
+    target: Path = OUTPUT_FOLDER / PATIENT_VIEW_NAME,
+) -> Path:
+    logger.info("Building patient view from %s", source.name)
+    rows = read_rows(source, "consolidated_billing_entries")
+    patients = group_by_patient(rows)
     output = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_file": source.name,
         "total_patients": len(patients),
         "total_claims": len(rows),
-        "patients": sorted(
-            patients,
-            key=lambda p: (str(p["patient_name"] or ""), str(p["patient_id"] or "")),
-        ),
+        "patients": patients,
     }
 
     write_json(target, output)
