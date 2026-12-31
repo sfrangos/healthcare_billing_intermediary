@@ -13,7 +13,8 @@ The page runs on the user's own computer with `python main.py --ui`, or by doubl
 - Given two files with the same name, then neither is added and the page says why.
 - Given I select a patient, then I see only that patient's claims.
 - Given the page is already running for the same folders, then starting it again opens the running page.
-- Given I choose to see sample claims, then nothing is saved.
+- Given I have no billing file, then I can attach a sample one to try the page, and nothing is saved.
+- Given I want to see what a billing file looks like, then I can download the sample one.
 - Given another computer or website, then it cannot read the results or add files.
 
 ## Not included
@@ -23,5 +24,5 @@ The page cannot remove a file after it is added. To start over, use `--rebuild` 
 ## Code
 
 - `ui/server.py`, `ui/index.html`, `ui/app.js`, `ui/style.css`
-- `etl/pipeline.py`
+- `etl/pipeline.py`, `sample_data/sample_billing_file.json`
 - Tests: `tests/test_ui.py`

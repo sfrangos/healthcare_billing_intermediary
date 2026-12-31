@@ -18,17 +18,19 @@ from etl.build_patient_claims_view import group_by_patient
 from etl.etl_merge_medical_billing import processed_path
 from etl.json_files import read_rows
 from etl.money import add_up
-from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SAMPLE_INPUT_FOLDER, SUMMARY_NAME
+from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SAMPLE_BILLING_FILE, SUMMARY_NAME
 from etl.pipeline import run_pipeline
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_PORT = 8765
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+UI_FOLDER = Path(__file__).parent
 PAGE_FILES = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/": (UI_FOLDER / "index.html", "text/html; charset=utf-8"),
+    "/app.js": (UI_FOLDER / "app.js", "text/javascript; charset=utf-8"),
+    "/style.css": (UI_FOLDER / "style.css", "text/css; charset=utf-8"),
+    "/sample_billing_file.json": (SAMPLE_BILLING_FILE, "application/json; charset=utf-8"),
 }
 HEADERS = {
     "Cache-Control": "no-store",
@@ -107,9 +109,9 @@ def read_results(output_folder: Path) -> dict[str, Any] | None:
 
 
 def sample_results() -> dict[str, Any] | None:
-    """Process the made-up claims in a temporary folder, so nothing is saved."""
+    """Process the sample billing file in a temporary folder, so its made-up claims never join the real ones."""
     with tempfile.TemporaryDirectory() as folder:
-        run_pipeline(SAMPLE_INPUT_FOLDER, Path(folder), rebuild=True, keep_input=True)
+        run_pipeline(SAMPLE_BILLING_FILE.parent, Path(folder), [SAMPLE_BILLING_FILE.name], keep_input=True)
         return read_results(Path(folder))
 
 
@@ -203,8 +205,8 @@ class PageHandler(BaseHTTPRequestHandler):
         if not self._is_local():
             self._send_json(403, {"error": "Open this page from the computer it runs on."})
         elif self.path in PAGE_FILES:
-            name, content_type = PAGE_FILES[self.path]
-            self._send(200, Path(__file__).with_name(name).read_bytes(), content_type)
+            path, content_type = PAGE_FILES[self.path]
+            self._send(200, path.read_bytes(), content_type)
         elif self.path == "/api/results":
             self._answer(lambda: {"results": read_results(self.server.output_folder)})
         elif self.path == "/api/folders":

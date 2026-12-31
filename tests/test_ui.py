@@ -223,9 +223,18 @@ def test_oversized_upload_is_refused(page: Page, monkeypatch: pytest.MonkeyPatch
 
 def test_sample_changes_no_files(page: Page) -> None:
     results = page.get("/api/sample")["results"]
-    assert (len(results["claims"]), len(results["patients"]), len(results["rejected"])) == (86, 74, 16)
+    assert (len(results["claims"]), len(results["patients"]), len(results["rejected"])) == (12, 10, 2)
+    assert min(results["totals"].values()) > 0
     assert not page.inputs.exists() and not page.outputs.exists()
     assert page.get("/api/results") == {"results": None}
+
+
+def test_downloaded_sample_can_be_added(page: Page) -> None:
+    status, text, headers = page.request("GET", "/sample_billing_file.json")
+    assert status == 200 and headers["Content-Type"].startswith("application/json")
+    status, answer = page.send(("sample_billing_file.json", text.encode()))
+    assert status == 200, answer
+    assert answer["results"] == page.get("/api/sample")["results"]
 
 
 def test_damaged_results_are_reported(page: Page) -> None:

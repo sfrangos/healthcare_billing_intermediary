@@ -193,7 +193,7 @@ function drawTotals() {
 function show(newResults, isSample) {
   results = newResults;
   showingSample = isSample;
-  $("sample").textContent = isSample ? "Hide sample claims" : "Show sample claims";
+  $("sample").textContent = isSample ? "Remove sample billing file" : "Attach sample billing file";
   $("results").hidden = !results;
   $("about").open = !results;
   if (!results) return;
@@ -275,9 +275,10 @@ $("files").addEventListener("change", () => {
 });
 $("sample").addEventListener("click", () => {
   if (showingSample) return whileBusy("Loading your claims…", loadOwn);
-  whileBusy("Loading sample claims…", async () => {
+  whileBusy("Checking the sample billing file…", async () => {
     show((await ask("api/sample")).results, true);
-    return "These are made-up claims. Nothing was saved.";
+    const { claims, rejected } = results;
+    return `Attached the sample billing file: ${plural(claims.length, "claim")}, ${plural(rejected.length, "record")} rejected. They are made up, and nothing was saved.`;
   });
 });
 $("search").addEventListener("input", drawTables);

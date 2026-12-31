@@ -27,7 +27,7 @@ h2 { margin: 1.5rem 0 .5rem; font-size: 1.125rem; font-weight: 600; }
 h3 { margin: 1.5rem 0 .5rem; font-size: 1rem; font-weight: 600; }
 .mission { margin: .25rem 0 1.25rem; color: var(--quiet); }
 
-button, input {
+button, .button, input {
   font: inherit;
   color: inherit;
   padding: .45rem .9rem;
@@ -36,7 +36,8 @@ button, input {
   background: var(--sheet);
 }
 button { cursor: pointer; }
-button:hover { border-color: var(--ink); }
+.button { text-decoration: none; }
+button:hover, .button:hover { border-color: var(--ink); }
 button:disabled { cursor: wait; opacity: .6; }
 button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
 button.link { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
@@ -54,7 +55,7 @@ button.link { padding: 0; border: 0; background: none; text-align: left; text-de
 }
 .drop.over { border-color: var(--insurers); background: #e4f0f5; }
 .drop p { margin: 0; }
-.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 
 #message { margin: 1rem 0 0; padding-left: .75rem; border-left: 4px solid var(--insurers); }
 #message.problem { border-color: var(--problem); color: var(--problem); }

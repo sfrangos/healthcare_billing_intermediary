@@ -21,7 +21,7 @@ You need Python 3.10 or newer. On Windows, double-click `open_billing_page.bat`.
 python main.py --ui
 ```
 
-A page opens in your browser. Drop your billing files on it to see the claims, what each patient and payer owes, and the rejected records. To look around first, choose **Show sample claims**. The sample claims are made up, and showing them saves nothing.
+A page opens in your browser. Drop your billing files on it to see the claims, what each patient and payer owes, and the rejected records. If you have no billing file handy, press **Attach sample billing file** to try the page with made-up claims. This saves nothing. Press **Download sample billing file** to see what a billing file looks like.
 
 ## How to Run
 
@@ -320,7 +320,7 @@ healthcare_billing_intermediary/
 ├── tests/                               Tests
 ├── .github/workflows/tests.yml          Runs the tests on GitHub
 ├── .stories/                            User stories and acceptance criteria
-├── sample_data/                         Made-up claims and their results
+├── sample_data/                         Made-up claims, their results and the page's sample file
 ├── billing_input_files/                 Your input files, ignored by Git
 └── billing_output_files/                Your results, ignored by Git
 ```

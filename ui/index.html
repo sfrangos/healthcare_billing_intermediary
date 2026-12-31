@@ -17,7 +17,9 @@
       <p><strong>Drop billing files here</strong> to check them and add their claims.</p>
       <div class="actions">
         <button type="button" id="choose" class="primary">Choose files</button>
-        <button type="button" id="sample">Show sample claims</button>
+        <span>or</span>
+        <button type="button" id="sample">Attach sample billing file</button>
+        <a class="button" href="sample_billing_file.json" download>Download sample billing file</a>
       </div>
       <input type="file" id="files" accept=".json" multiple hidden>
     </section>
@@ -61,7 +63,7 @@
       <h2>How to use it</h2>
       <div class="columns">
         <ol>
-          <li><strong>Get your claim files.</strong> They must be .json files in one of the two formats described in the project's README. To look around without any, press Show sample claims.</li>
+          <li><strong>Get your claim files.</strong> They must be .json files in one of the two formats described in the project's README. If you have none handy, press Attach sample billing file to try the page with made-up claims. Nothing is saved. To see what a billing file looks like, press Download sample billing file.</li>
           <li><strong>Add them.</strong> Drop the files on the box above, or press Choose files.</li>
           <li><strong>Read the bar.</strong> It splits everything charged into what insurers paid, what patients paid and what is still owed.</li>
           <li><strong>Open Rejected.</strong> Each record lists what is wrong with it. Have it corrected, then add the new file. The record leaves the list once a correct version arrives.</li>
