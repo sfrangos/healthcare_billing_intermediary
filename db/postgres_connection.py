@@ -1,4 +1,5 @@
 import os
+import sys
 from contextlib import contextmanager
 from ipaddress import ip_address
 from typing import Any, Generator
@@ -18,17 +19,7 @@ except ImportError:
 
 
 def build_connection_kwargs() -> dict:
-    """
-    Build PostgreSQL connection settings from environment variables.
-
-    Supported environment variables:
-      - PGHOST (default: localhost)
-      - PGPORT (default: 5432)
-      - PGDATABASE (default: postgres)
-      - PGUSER (default: postgres)
-      - PGPASSWORD (default: empty string)
-      - PGSSLMODE (verify-full for remote connections)
-    """
+    """Require verified TLS unless the connection is explicitly local."""
     kwargs = {
         "host": os.getenv("PGHOST", "localhost"),
         "port": int(os.getenv("PGPORT", "5432")),
@@ -45,7 +36,7 @@ def build_connection_kwargs() -> dict:
             local = local and ip_address(address).is_loopback
         except ValueError:
             local = False
-    if not local:
+    if not local or os.getenv("PGSERVICE"):
         if sslmode and sslmode != "verify-full":
             raise ValueError("Remote PostgreSQL connections require PGSSLMODE=verify-full.")
         sslmode = "verify-full"
@@ -78,7 +69,15 @@ def test_connection() -> str | None:
             return row[0] if row else None
 
 
-if __name__ == "__main__":
-    version = test_connection()
+def main() -> int:
+    try:
+        test_connection()
+    except (OSError, ValueError, psycopg.Error):
+        print("Connection failed. Check PostgreSQL settings and TLS.", file=sys.stderr)
+        return 1
     print("Connected to PostgreSQL successfully.")
-    print(f"Server version: {version}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

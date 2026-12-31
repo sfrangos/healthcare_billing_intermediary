@@ -1,4 +1,3 @@
-import argparse
 import hashlib
 import json
 import sys
@@ -6,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from db.postgres_connection import postgres_connection, psycopg
+from etl.diagnostics import BillingParser
 from etl.json_files import read_rows
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage
 
@@ -92,7 +92,7 @@ def load_claims(consolidated_path: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME) -> 
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Load the consolidated claims into PostgreSQL.")
+    parser = BillingParser("Load the consolidated claims into PostgreSQL.")
     parser.add_argument("file", type=Path, nargs="?", default=OUTPUT_FOLDER / CONSOLIDATED_NAME)
     try:
         print(f"Loaded claims: {load_claims(parser.parse_args(arguments).file)}")

@@ -1,4 +1,5 @@
 import os
+import stat
 from pathlib import Path
 
 from etl.diagnostics import BillingError
@@ -16,6 +17,16 @@ CONSOLIDATED_NAME = "medical_billing_consolidated.json"
 ERROR_NAME = "medical_billing_erroneous.json"
 PATIENT_VIEW_NAME = "medical_billing_patient_view.json"
 SUMMARY_NAME = "medical_billing_summary.json"
+
+
+def require_regular_file(path: Path) -> None:
+    """A missing destination is fine. Never follow a link to compare or back up data."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
+        raise BillingError("Billing files must be regular files without links.")
 
 
 def check_storage(folder: Path) -> None:
@@ -40,6 +51,20 @@ def check_legacy_folders() -> None:
         folder = BASE_DIR / name
         if folder.is_dir() and any(p.name != ".gitkeep" for p in folder.iterdir()):
             raise BillingError("Earlier billing files still exist in the project. Follow the migration steps in PRIVACY.md.")
+
+
+def check_live_folders(input_folder: Path, output_folder: Path) -> None:
+    source, destination = input_folder.resolve(), output_folder.resolve()
+    if source == destination:
+        raise BillingError("Input and output must be different folders")
+    default_input = source == INPUT_FOLDER.resolve()
+    default_output = destination == OUTPUT_FOLDER.resolve()
+    if default_input != default_output:
+        raise BillingError("Use both custom folders together to keep datasets separate.")
+    if default_input:
+        check_legacy_folders()
+    check_storage(input_folder)
+    check_storage(output_folder)
 
 
 def private_folder(folder: Path) -> None:

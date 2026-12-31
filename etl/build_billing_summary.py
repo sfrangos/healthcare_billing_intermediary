@@ -5,11 +5,10 @@ from pathlib import Path
 from typing import Any
 
 from etl.billing_validators import missing_id
-from etl.diagnostics import run_step
 from etl.json_files import read_rows, write_json
 from etl.money import add_up
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, SUMMARY_NAME
-from etl.run_files import lock_folder
+from etl.run_files import run_report
 
 logger = logging.getLogger(__name__)
 
@@ -65,4 +64,4 @@ def build_billing_summary(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    raise SystemExit(run_step(build_billing_summary, lock_folder(OUTPUT_FOLDER)))
+    raise SystemExit(run_report(build_billing_summary))

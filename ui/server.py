@@ -17,14 +17,17 @@ from typing import Any
 
 from etl.build_billing_summary import summarize
 from etl.build_patient_claims_view import group_by_patient
+from etl.diagnostics import BillingError, UploadError
 from etl.etl_merge_medical_billing import read_ledger, staged_consolidation
 from etl.money import add_up
-from etl.paths import CONSOLIDATED_NAME, DATA_ROOT, SAMPLE_BILLING_FILE, check_storage, private_folder
+from etl.paths import CONSOLIDATED_NAME, DATA_ROOT, SAMPLE_BILLING_FILE, check_live_folders, check_storage, private_folder
 from etl.pipeline import build_reports, run_pipeline
+from etl.samples import read_sample
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_PORT = 8765
+LAUNCH_SECONDS = 60
 SESSION_SECONDS = 15 * 60
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 UI_FOLDER = Path(__file__).parent
@@ -32,7 +35,6 @@ PAGE_FILES = {
     "/": (UI_FOLDER / "index.html", "text/html; charset=utf-8"),
     "/app.js": (UI_FOLDER / "app.js", "text/javascript; charset=utf-8"),
     "/style.css": (UI_FOLDER / "style.css", "text/css; charset=utf-8"),
-    "/sample_billing_file.json": (SAMPLE_BILLING_FILE, "application/json; charset=utf-8"),
 }
 HEADERS = {
     "Cache-Control": "no-store",
@@ -135,19 +137,19 @@ def _uploaded_files(body: bytes) -> dict[str, bytes]:
         entries = json.loads(body)["files"]
         uploads = [(entry["name"], base64.b64decode(entry["content"], validate=True)) for entry in entries]
     except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError("The files could not be read. Choose them again.") from exc
+        raise UploadError("The files could not be read. Choose them again.") from exc
     if not uploads:
-        raise ValueError("Choose at least one file.")
+        raise UploadError("Choose at least one file.")
     files: dict[str, bytes] = {}
     names: set[str] = set()
     for name, content in uploads:
         if not isinstance(name, str) or UNSAFE_NAME.search(name) or DEVICE_NAME.match(name):
-            raise ValueError("Choose a valid file name without a folder or reserved device name.")
+            raise UploadError("Choose a valid file name without a folder or reserved device name.")
         if Path(name).suffix.lower() != ".json":
-            raise ValueError(f"{name!r} cannot be added. The file name must end in .json.")
+            raise UploadError(f"{name!r} cannot be added. The file name must end in .json.")
         # Windows treats names that differ only in case as the same file.
         if name.casefold() in names:
-            raise ValueError(f"Two files are named {name}. Rename one, or add them one at a time.")
+            raise UploadError(f"Two files are named {name}. Rename one, or add them one at a time.")
         names.add(name.casefold())
         files[name] = content
     return files
@@ -178,22 +180,45 @@ class PageServer(ThreadingHTTPServer):
         self.output_folder = output_folder
         self.folders = {"input": str(input_folder.resolve()), "output": str(output_folder.resolve())}
         self.lock = threading.RLock()
-        self.token = secrets.token_urlsafe(32)
-        self.expires = time.monotonic() + SESSION_SECONDS
+        self.ticket = ""
+        self.token = ""
+        self.expires = 0.0
+
+    def begin_launch(self) -> str:
+        with self.lock:
+            self.token = ""
+            self.ticket = secrets.token_urlsafe(32)
+            self.expires = time.monotonic() + LAUNCH_SECONDS
+            return self.ticket
 
     def open_browser(self) -> None:
-        self.token = secrets.token_urlsafe(32)
-        self.expires = time.monotonic() + SESSION_SECONDS
         address = f"http://127.0.0.1:{self.server_port}/"
-        if webbrowser.open(f"{address}#{self.token}") is False:
+        if webbrowser.open(f"{address}#{self.begin_launch()}") is False:
             print("Could not open the default browser. Check the browser settings and launch again.")
 
-    def authorized(self, header: str, *, revoke: bool = False) -> bool:
+    def _matches(self, header: str, secret: str) -> bool:
+        return (
+            bool(secret) and time.monotonic() < self.expires and header.isascii()
+            and secrets.compare_digest(header, f"Bearer {secret}")
+        )
+
+    def exchange(self, header: str) -> str | None:
         with self.lock:
-            expected = f"Bearer {self.token}"
-            if time.monotonic() >= self.expires or not header.isascii() or not secrets.compare_digest(header, expected):
+            if not self._matches(header, self.ticket):
+                return None
+            self.ticket = ""
+            self.token = secrets.token_urlsafe(32)
+            self.expires = time.monotonic() + SESSION_SECONDS
+            return self.token
+
+    def authorized(self, header: str, *, renew: bool = False, revoke: bool = False) -> bool:
+        with self.lock:
+            if not self._matches(header, self.token):
                 return False
-            self.expires = 0 if revoke else time.monotonic() + SESSION_SECONDS
+            if revoke:
+                self.token = ""
+            elif renew:
+                self.expires = time.monotonic() + SESSION_SECONDS
             return True
 
     def reopen(self, nonce: str) -> bool:
@@ -228,14 +253,21 @@ class PageHandler(BaseHTTPRequestHandler):
         elif self.path in PAGE_FILES:
             path, content_type = PAGE_FILES[self.path]
             self._send(200, path.read_bytes(), content_type)
+        elif self.path == "/sample_billing_file.json":
+            try:
+                data = read_sample(SAMPLE_BILLING_FILE)
+            except (OSError, BillingError):
+                self._send_json(404, {"error": "The original sample file is unavailable."})
+            else:
+                self._send(200, data, "application/json; charset=utf-8")
         elif self.path == "/api/results":
             self._answer(lambda: {"results": read_results(self.server.output_folder)})
-        elif self.path.startswith("/api/") and not self._authorized():
-            self._send_json(403, {"error": "Session locked. Launch the billing page again."})
-        elif self.path == "/api/session":
-            self._send_json(200, {"active": True})
         elif self.path == "/api/sample":
             self._answer(lambda: {"results": sample_results()})
+        elif self.path == "/api/session":
+            self._answer(lambda: {"active": True}, renew=self.headers.get("X-Billing-Active") == "1")
+        elif self.path.startswith("/api/") and not self._authorized():
+            self._send_json(403, {"error": "Session locked. Launch the billing page again."})
         else:
             self._send_json(404, {"error": "Not found."})
 
@@ -253,6 +285,12 @@ class PageHandler(BaseHTTPRequestHandler):
         # Browsers name the page a request came from. This keeps other websites from adding files.
         if not self._is_local() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
             self._refuse(403, "Files can only be added from this page.", size)
+        elif self.path == "/api/launch" and size == 0:
+            token = self.server.exchange(self.headers.get("Authorization", ""))
+            if token:
+                self._send_json(200, {"token": token})
+            else:
+                self._send_json(403, {"error": "Launch expired. Start the billing page again."})
         elif not self._authorized(revoke=self.path == "/api/lock" and size == 0):
             self._refuse(403, "Session locked. Launch the billing page again.", size)
         elif self.path == "/api/lock" and size == 0:
@@ -275,25 +313,25 @@ class PageHandler(BaseHTTPRequestHandler):
         folders = self.server.input_folder, self.server.output_folder
         return add_files(_uploaded_files(body), *folders)
 
-    def _authorized(self, *, revoke: bool = False) -> bool:
-        return self.server.authorized(self.headers.get("Authorization", ""), revoke=revoke)
+    def _authorized(self, *, renew: bool = False, revoke: bool = False) -> bool:
+        return self.server.authorized(self.headers.get("Authorization", ""), renew=renew, revoke=revoke)
 
     def _is_local(self) -> bool:
         """Refuse other host names, so a website cannot point its own name at this page and read it."""
         port = self.server.server_address[1]
         return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
 
-    def _answer(self, action: Any) -> None:
+    def _answer(self, action: Any, *, renew: bool = True) -> None:
         """Run one action at a time and send its result or its error."""
         try:
             with self.server.lock:
-                if not self._authorized():
+                if not self._authorized(renew=renew):
                     self._send_json(403, {"error": "Session locked. Launch the billing page again."})
                     return
                 answer = action()
         except OSError:
             self._send_json(400, {"error": "Cannot access billing files. Check storage and permissions."})
-        except ValueError as exc:
+        except (BillingError, UploadError) as exc:
             self._send_json(400, {"error": str(exc)})
         except Exception:
             logger.error("The page could not finish a request")
@@ -316,8 +354,7 @@ class PageHandler(BaseHTTPRequestHandler):
 
 
 def create_server(input_folder: Path, output_folder: Path, port: int) -> PageServer:
-    check_storage(input_folder)
-    check_storage(output_folder)
+    check_live_folders(input_folder, output_folder)
     try:
         return PageServer(port, input_folder, output_folder)
     except OSError:

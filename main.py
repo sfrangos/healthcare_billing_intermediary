@@ -3,7 +3,7 @@ import logging
 import sys
 from pathlib import Path
 
-from etl.diagnostics import report_error
+from etl.diagnostics import BillingParser, report_error
 from etl.paths import (
     INPUT_FOLDER, OUTPUT_FOLDER, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage,
 )
@@ -13,8 +13,8 @@ from ui import server
 
 
 def parse_arguments(arguments: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Combine medical billing files into one list of claims, a patient view and a summary."
+    parser = BillingParser(
+        "Combine medical billing files into one list of claims, a patient view and a summary."
     )
     parser.add_argument("--input", type=Path, help=f"folder with the .json files to read (default: {INPUT_FOLDER.name})")
     parser.add_argument("--output", type=Path, help=f"folder for the results (default: {OUTPUT_FOLDER.name})")
@@ -27,11 +27,13 @@ def parse_arguments(arguments: list[str] | None) -> argparse.Namespace:
     if options.retention_report is not None and (
         options.retention_report <= 0 or options.sample or options.ui or options.rebuild or options.dry_run or options.output
     ):
-        parser.error("--retention-report needs positive days and only accepts --input")
+        parser.exit(2, "--retention-report needs positive days and only accepts --input\n")
+    if options.retention_report is None and bool(options.input) != bool(options.output):
+        parser.exit(2, "Use --input and --output together for custom billing folders.\n")
     if options.sample and (options.input or options.output):
-        parser.error("--sample cannot be used with --input or --output")
+        parser.exit(2, "--sample cannot be used with --input or --output\n")
     if options.ui and (options.sample or options.dry_run or options.rebuild):
-        parser.error("--ui can only be used with --input and --output")
+        parser.exit(2, "--ui can only be used with --input and --output\n")
     return options
 
 
@@ -47,8 +49,6 @@ def main(arguments: list[str] | None = None) -> int:
             total, due = archive_counts(folder, options.retention_report)
             print(f"Processed files: {total}. Modified at least {options.retention_report} days ago: {due}. No changes made.")
         elif options.ui:
-            if not options.input or not options.output:
-                check_legacy_folders()
             server.serve(options.input or INPUT_FOLDER, options.output or OUTPUT_FOLDER)
         elif options.sample:
             run_pipeline(

@@ -76,6 +76,8 @@ python main.py --sample
 
 This reads the files in `sample_data/input/` and writes the results to `sample_data/output/`. The log ends with 86 consolidated records, 16 erroneous records and 74 patients.
 
+The sample run checks the six bundled JSON inputs before publishing results. Extra, missing or changed files stop the run. The page also verifies its sample before serving it. See [the sample handling rules](PRIVACY.md#storage-and-migration) before changing a fixture.
+
 ### 5. Run your own files
 
 1. Read [Patient data](#patient-data) first if the files hold real claims.
@@ -98,6 +100,8 @@ The pipeline stages all four outputs and keeps backups while it archives the inp
 To start over, remove the `.processed` suffix from every file you want included and run `python main.py --rebuild`. **This replaces all earlier results with the claims in those files.**
 
 ### Options
+
+For custom folders, supply both `--input` and `--output`, including with `--ui`. Only the read-only retention report accepts `--input` alone.
 
 | Option | What it does |
 |---|---|
@@ -277,7 +281,7 @@ Totals for all claims, for each payer and for each provider, with the most money
 
 ## Patient Data
 
-Read [Patient data handling rules](PRIVACY.md) before importing records. The pipeline keeps live files outside the checkout and rejects recognized Git and OneDrive locations. The Git ignore rules also cover accidental JSON copies outside the sample directory.
+Read [Patient data handling rules](PRIVACY.md) before importing records. The pipeline keeps live files outside the checkout and rejects recognized Git and OneDrive locations. Git ignores new JSON copies even in the sample input and output directories. Changes to tracked files remain visible to Git.
 
 Files contain identifiable details in readable form. Use approved encrypted storage, restrict OS and database access, and document retention and disposal before any real import. The application does not provide disk encryption or enforce a legal retention period.
 
@@ -312,13 +316,16 @@ healthcare_billing_intermediary/
 │   ├── build_billing_summary.py         Totals by payer and provider
 │   ├── json_files.py                    Reads and writes the output files
 │   ├── run_files.py                     Folder locks, upload cleanup and output backups
+│   ├── samples.py                       Verifies synthetic sample files
+│   ├── diagnostics.py                   Redacts command-line errors
+│   ├── retention.py                     Counts processed archives by age
 │   ├── money.py                         Adds up amounts
 │   └── paths.py                         Folder and file names
 ├── db/                                  PostgreSQL scripts
 │   ├── schema.sql                       Table definitions
 │   ├── setup_database.py                Creates the tables
 │   ├── load_claims.py                   Loads the consolidated claims
-│   ├── query_patients.py                Prints the patients table
+│   ├── query_patients.py                Counts patients or displays details on request
 │   └── postgres_connection.py           Connection settings
 ├── tests/                               Tests
 ├── .github/workflows/tests.yml          Runs the tests on GitHub
@@ -480,7 +487,7 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
 | `PGDATABASE` | `postgres` |
 | `PGUSER` | `postgres` |
 | `PGPASSWORD` | *(empty)* |
-| `PGSSLMODE` | `verify-full` required for remote servers |
+| `PGSSLMODE` | `verify-full` required for remote servers and when using `PGSERVICE` |
 
 1. Check the connection:
 

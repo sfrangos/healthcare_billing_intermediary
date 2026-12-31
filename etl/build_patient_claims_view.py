@@ -4,11 +4,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from etl.diagnostics import run_step
 from etl.json_files import read_rows, write_json
 from etl.money import add_up
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, PATIENT_VIEW_NAME
-from etl.run_files import lock_folder
+from etl.run_files import run_report
 
 logger = logging.getLogger(__name__)
 
@@ -89,4 +88,4 @@ def build_patient_view(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    raise SystemExit(run_step(build_patient_view, lock_folder(OUTPUT_FOLDER)))
+    raise SystemExit(run_report(build_patient_view))

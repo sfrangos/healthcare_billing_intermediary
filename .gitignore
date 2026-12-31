@@ -18,8 +18,7 @@ venv/
 
 # Protect accidental copies and the old default folders.
 *.[jJ][sS][oO][nN]
-!/sample_data/**/*.json
-!/sample_data/*.json
+!/sample_data/sample_billing_file.json
 .healthcare_billing_intermediary/
 /billing_input_files/*
 /billing_output_files/*

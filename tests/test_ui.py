@@ -28,12 +28,18 @@ class Page:
         self.server = ui_server.create_server(self.inputs, self.outputs, port=0)
         self.port = self.server.server_address[1]
         self.origin = f"http://127.0.0.1:{self.port}"
+        self.token = ""
+
+    def exchange(self, ticket: str) -> None:
+        status, body, _ = self.request("POST", "/api/launch", "", Origin=self.origin, Authorization=f"Bearer {ticket}")
+        assert status == 200
+        self.token = json.loads(body)["token"]
 
     def request(self, method: str, path: str, body: str | None = None, **headers: str) -> tuple[int, str, dict]:
         # Security software can hold up the first connections of a new program for several seconds.
         connection = HTTPConnection("127.0.0.1", self.port, timeout=45)
         try:
-            headers.setdefault("Authorization", f"Bearer {self.server.token}")
+            headers.setdefault("Authorization", f"Bearer {self.token}")
             connection.request(method, path, body, {name.replace("_", "-"): value for name, value in headers.items()})
             response = connection.getresponse()
             return response.status, response.read().decode("utf-8"), dict(response.getheaders())
@@ -68,10 +74,13 @@ def page(tmp_path: Path) -> Iterator[Page]:
     page = Page(tmp_path)
     thread = threading.Thread(target=page.server.serve_forever, kwargs={"poll_interval": 0.01})
     thread.start()
-    yield page
-    page.server.shutdown()
-    page.server.server_close()
-    thread.join()
+    try:
+        page.exchange(page.server.begin_launch())
+        yield page
+    finally:
+        page.server.shutdown()
+        page.server.server_close()
+        thread.join()
 
 
 def test_page_and_its_files_are_served(page: Page) -> None:
@@ -281,7 +290,9 @@ def opened(page: Page, monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 def test_starting_the_page_twice_opens_the_running_one(page: Page, opened: list[str]) -> None:
     ui_server.serve(page.inputs, page.outputs)
-    assert opened == [f"{page.origin}/#{page.server.token}"]
+    assert opened == [f"{page.origin}/#{page.server.ticket}"]
+    page.exchange(page.server.ticket)
+    assert page.get("/api/results") == {"results": None}
     assert not list(page.drafts.glob(".reopen-*"))
 
 
@@ -347,15 +358,18 @@ def test_session_required_for_results_and_uploads(page: Page, auth: str) -> None
 def test_public_assets_and_launch_output_do_not_expose_credentials(
     page: Page, opened: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    previous = page.server.token
+    previous = page.token
     ui_server.serve(page.inputs, page.outputs)
-    assert page.server.token != previous
+    ticket = page.server.ticket
+    page.exchange(ticket)
+    assert page.token != previous
     assert page.request("GET", "/api/results", Authorization=f"Bearer {previous}")[0] == 403
     assert page.request("GET", "/api/folders")[0] == 404
     captured = capsys.readouterr()
     for path in ("/", "/app.js", "/style.css"):
         _, body, _ = page.request("GET", path, Authorization="")
-        assert page.server.token not in body + captured.out + captured.err
+        for secret in (previous, ticket, page.token):
+            assert secret not in body + captured.out + captured.err
 
 
 def test_expired_or_locked_session_cannot_be_reused(page: Page) -> None:
@@ -375,12 +389,59 @@ def test_reopen_requires_local_launcher(page: Page, opened: list[str]) -> None:
     assert status == 403 and opened == []
 
 
-def test_unexpected_failure_does_not_log_patient_data(
-    page: Page, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("error", [RuntimeError, ValueError])
+def test_unexpected_failure_does_not_disclose_patient_data(
+    page: Page, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, error: type[Exception]
 ) -> None:
     def fail(path: Path) -> None:
-        raise RuntimeError("James Carter 1984-03-12")
+        raise error("James Carter 1984-03-12")
 
     monkeypatch.setattr(ui_server, "read_results", fail)
     status, body, _ = page.request("GET", "/api/results")
     assert status == 500 and "James Carter" not in body + caplog.text
+
+
+def test_launch_ticket_is_single_use_and_cannot_read_data(page: Page) -> None:
+    ticket = page.server.begin_launch()
+    header = f"Bearer {ticket}"
+    assert page.request("GET", "/api/results", Authorization=header)[0] == 403
+    assert page.request("POST", "/api/launch", "", Authorization=header)[0] == 403
+    page.exchange(ticket)
+    assert page.token != ticket
+    assert page.request("POST", "/api/launch", "", Origin=page.origin, Authorization=header)[0] == 403
+    assert page.get("/api/session") == {"active": True}
+
+
+def test_expired_launch_ticket_is_refused(page: Page) -> None:
+    ticket = page.server.begin_launch()
+    page.server.expires = 0
+    status, body, _ = page.request("POST", "/api/launch", "", Origin=page.origin, Authorization=f"Bearer {ticket}")
+    assert status == 403 and ticket not in body
+
+
+def test_polling_does_not_extend_idle_expiry_or_restore_revoked_session(page: Page) -> None:
+    page.server.expires -= 60
+    expiry = page.server.expires
+    assert page.get("/api/session") == {"active": True}
+    assert page.server.expires == expiry
+    assert page.request("GET", "/api/session", X_Billing_Active="1")[0] == 200
+    assert page.server.expires > expiry
+    page.server.begin_launch()
+    assert page.request("GET", "/api/session", X_Billing_Active="1")[0] == 403
+
+
+def test_replaced_download_is_never_served(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
+    replacement = page.drafts / "sample_billing_file.json"
+    replacement.write_bytes(b"synthetic-private-marker")
+    monkeypatch.setattr(ui_server, "SAMPLE_BILLING_FILE", replacement)
+    status, body, _ = page.request("GET", "/sample_billing_file.json", Authorization="")
+    assert status == 404 and "synthetic-private-marker" not in body
+
+
+def test_linked_download_is_refused_even_with_correct_contents(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
+    original = page.drafts / "original"
+    original.write_bytes(ui_server.SAMPLE_BILLING_FILE.read_bytes())
+    linked = page.drafts / "sample_billing_file.json"
+    linked.hardlink_to(original)
+    monkeypatch.setattr(ui_server, "SAMPLE_BILLING_FILE", linked)
+    assert page.request("GET", "/sample_billing_file.json", Authorization="")[0] == 404

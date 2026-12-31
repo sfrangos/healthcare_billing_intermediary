@@ -15,9 +15,11 @@ from etl.diagnostics import BillingError, run_step
 from etl.json_files import read_payload, write_json
 from etl.paths import (
     CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER, PATIENT_VIEW_NAME, SUMMARY_NAME,
-    SAMPLE_BILLING_FILE, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage, private_folder,
+    SAMPLE_BILLING_FILE, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_live_folders, check_storage,
+    private_folder, require_regular_file,
 )
 from etl.run_files import lock_folder, publish, save_uploads
+from etl.samples import SAMPLE_INPUT_NAMES
 
 logger = logging.getLogger(__name__)
 
@@ -36,10 +38,12 @@ def processed_path(source_path: Path) -> Path:
     """Return the archive name, numbered if a different file already has it."""
     path = source_path.with_name(f"{source_path.name}.processed")
     number = 1
-    while path.exists() and path.read_bytes() != source_path.read_bytes():
+    while True:
+        require_regular_file(path)
+        if not path.exists() or path.read_bytes() == source_path.read_bytes():
+            return path
         path = source_path.with_name(f"{source_path.name}.{number}.processed")
         number += 1
-    return path
 
 
 def _mark_processed(source_paths: list[Path]) -> None:
@@ -77,18 +81,18 @@ def read_ledger(folder: Path) -> ClaimLedger | None:
         return None
     try:
         if not consolidated.exists() or not errors.exists():
-            raise ValueError(f"both {CONSOLIDATED_NAME} and {ERROR_NAME} are required")
+            raise BillingError(f"both {CONSOLIDATED_NAME} and {ERROR_NAME} are required")
         data = read_payload(consolidated, "consolidated_billing_entries")
         rejected_data = read_payload(errors, "erroneous_records")
         if data.get("generated_at_utc") != rejected_data.get("generated_at_utc"):
-            raise ValueError("the claims and rejections are from different runs")
+            raise BillingError("the claims and rejections are from different runs")
         claims = data["consolidated_billing_entries"]
         rejected = rejected_data["erroneous_records"]
         summary = data.get("etl_summary", {})
         if not isinstance(summary, dict) or summary.get("total_records_loaded", len(claims)) != len(claims):
-            raise ValueError(f"{consolidated.name} has an inconsistent record count")
+            raise BillingError(f"{consolidated.name} has an inconsistent record count")
         if rejected_data.get("total_erroneous_records", len(rejected)) != len(rejected):
-            raise ValueError(f"{errors.name} has an inconsistent record count")
+            raise BillingError(f"{errors.name} has an inconsistent record count")
         seen = set()
         for row in claims:
             key = claim_key(row)
@@ -99,7 +103,7 @@ def read_ledger(folder: Path) -> ClaimLedger | None:
                 or not isinstance(row.get("has_rejected_update", False), bool)
                 or DEFAULT_RECORD_VALIDATOR.validate(row)
             ):
-                raise ValueError(f"{consolidated.name} contains a duplicate or invalid claim")
+                raise BillingError(f"{consolidated.name} contains a duplicate or invalid claim")
             seen.add(key)
         for entry in rejected:
             reasons = entry.get("errors")
@@ -110,12 +114,13 @@ def read_ledger(folder: Path) -> ClaimLedger | None:
                 or not isinstance(reasons, list) or not reasons
                 or not all(isinstance(reason, str) for reason in reasons)
             ):
-                raise ValueError(f"{errors.name} has an invalid rejection")
-    except ValueError as exc:
+                raise BillingError(f"{errors.name} has an invalid rejection")
+        return ClaimLedger(claims, rejected)
+    except (ValueError, RecursionError) as exc:
+        reason = str(exc) if isinstance(exc, BillingError) else f"check {CONSOLIDATED_NAME} and {ERROR_NAME}"
         raise BillingError(
-            f"Cannot add to the earlier results: {exc}. Restore the file, or use --rebuild to start over."
+            f"Cannot add to the earlier results: {reason}. Restore the file, or use --rebuild to start over."
         ) from exc
-    return ClaimLedger(claims, rejected)
 
 
 def build_consolidated(
@@ -146,23 +151,24 @@ def staged_consolidation(
     uploads: dict[str, bytes] | None = None,
 ) -> Iterator[Path | None]:
     """Publish the ledger and any reports built by the caller as one batch."""
-    if input_folder.resolve() == output_folder.resolve():
-        raise BillingError("Input and output must be different folders")
-    if input_folder == INPUT_FOLDER or output_folder == OUTPUT_FOLDER:
-        check_legacy_folders()
     sample = keep_input and uploads is None and (
         input_folder == SAMPLE_INPUT_FOLDER
         or (input_folder == SAMPLE_BILLING_FILE.parent and input_files == [SAMPLE_BILLING_FILE.name])
     )
-    if sample and input_folder.resolve() != input_folder:
+    if sample and (
+        input_folder.resolve() != input_folder
+        or (output_folder == SAMPLE_OUTPUT_FOLDER and output_folder.resolve() != output_folder)
+    ):
         raise BillingError("Sample folders must not be symbolic links.")
-    if not sample:
-        check_storage(input_folder)
     sample_rebuild = (
         sample and rebuild and input_folder == SAMPLE_INPUT_FOLDER
-        and output_folder == SAMPLE_OUTPUT_FOLDER and output_folder.resolve() == SAMPLE_OUTPUT_FOLDER
+        and output_folder == SAMPLE_OUTPUT_FOLDER
     )
-    if not sample_rebuild:
+    if not sample:
+        check_live_folders(input_folder, output_folder)
+    elif not sample_rebuild:
+        if output_folder.resolve() in (input_folder, OUTPUT_FOLDER.resolve()):
+            raise BillingError("Use a separate output folder for synthetic samples.")
         check_storage(output_folder)
     with ExitStack() as stack:
         if uploads is not None:
@@ -179,6 +185,8 @@ def staged_consolidation(
             stack.enter_context(lock_folder(output_folder))
 
         files = default_input_files(input_folder) if input_files is None else input_files
+        if sample and input_folder == SAMPLE_INPUT_FOLDER and set(files) != SAMPLE_INPUT_NAMES:
+            raise BillingError("The sample input folder must contain exactly the bundled synthetic files.")
         if not files:
             raise BillingError("No JSON input files found")
         if any(Path(name).name != name or Path(name).suffix.lower() != ".json" for name in files):
@@ -191,10 +199,17 @@ def staged_consolidation(
         prior = None if rebuild else read_ledger(output_folder)
         stage = None
         if not dry_run:
-            stage = Path(stack.enter_context(TemporaryDirectory(dir=output_folder, prefix=".billing-stage-")))
+            stage_parent = None if sample_rebuild else output_folder
+            stage = Path(stack.enter_context(TemporaryDirectory(dir=stage_parent, prefix=".billing-stage-")))
         _consolidate(input_folder, files, prior or ClaimLedger([], []), stage, rebuild, keep_input)
         yield stage
         if stage is not None:
+            if sample_rebuild:
+                # Publish on the destination volume even when the system temp folder is on another drive.
+                local = Path(stack.enter_context(TemporaryDirectory(dir=output_folder, prefix=".billing-stage-")))
+                for report in stage.iterdir():
+                    shutil.copy2(report, local)
+                stage = local
             with publish(stage, output_folder):
                 if not keep_input:
                     _mark_processed([input_folder / filename for filename in files])
@@ -210,8 +225,7 @@ def _consolidate(
     totals: Counter[str] = Counter()
     for load_order, filename in enumerate(files, start=1):
         source_path = input_folder / filename
-        if source_path.is_symlink():
-            raise BillingError("Input files must be regular files, not symbolic links.")
+        require_regular_file(source_path)
         if not source_path.exists():
             raise FileNotFoundError(f"Input file not found: {source_path}")
 

@@ -4,7 +4,8 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
-from etl.diagnostics import InputFileError
+from etl.diagnostics import BillingError, InputFileError
+from etl.samples import read_input
 
 
 def _parse_float(token: str) -> float | str:
@@ -125,9 +126,11 @@ class ClaimNormalizerRegistry:
     def normalize_file_rows(self, source_path: Path, load_order: int) -> list[dict[str, Any]]:
         try:
             data = json.loads(
-                source_path.read_text(encoding="utf-8-sig"),
+                read_input(source_path),
                 parse_constant=str, parse_float=_parse_float, object_pairs_hook=_unique_fields,
             )
+        except BillingError:
+            raise
         except (ValueError, RecursionError) as exc:
             raise InputFileError("Malformed JSON", source_path.name, load_order) from exc
         matches = [n for n in self.normalizers if n.can_handle(data)] if isinstance(data, dict) else []

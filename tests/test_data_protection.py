@@ -2,14 +2,18 @@ import logging
 import os
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 import main
+from db import load_claims, postgres_connection, query_patients, setup_database
 from db.postgres_connection import build_connection_kwargs
-from etl import paths
+from etl import etl_merge_medical_billing as merge
+from etl import paths, run_files, samples
 from etl.paths import BASE_DIR, check_storage
+from etl.retention import ARCHIVE, archive_counts
 from tests.helpers import write_rmg_file
 from ui.server import add_files
 
@@ -40,7 +44,9 @@ def test_git_ignores_real_data(path: str) -> None:
 
 def test_git_keeps_the_folders_and_samples() -> None:
     assert not is_ignored("billing_input_files/.gitkeep")
-    assert not is_ignored("sample_data/input/claims.json")
+    assert not is_ignored("sample_data/sample_billing_file.json")
+    assert is_ignored("sample_data/input/claims.json")
+    assert is_ignored("sample_data/output/private.json")
 
 
 def test_default_storage_is_outside_checkout() -> None:
@@ -144,3 +150,126 @@ def test_remote_database_requires_verified_tls(
         monkeypatch.setenv("PGSSLMODE", mode)
         with pytest.raises(ValueError, match="verify-full"):
             build_connection_kwargs()
+
+
+@pytest.mark.parametrize("change", ["extra", "modified", "missing"])
+def test_only_bundled_inputs_can_rebuild_tracked_samples(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    inputs = tmp_path / "input"
+    inputs.mkdir()
+    for original in paths.SAMPLE_INPUT_FOLDER.glob("*.json"):
+        (inputs / original.name).write_bytes(original.read_bytes())
+    for module in (main, merge, samples):
+        monkeypatch.setattr(module, "SAMPLE_INPUT_FOLDER", inputs)
+    output = tmp_path / "output"
+    for module in (main, merge):
+        monkeypatch.setattr(module, "SAMPLE_OUTPUT_FOLDER", output)
+    assert main.main(["--sample"]) == 0
+    previous = {p.name: p.read_bytes() for p in output.iterdir()}
+    first = next(inputs.glob("*.json"))
+    if change == "missing":
+        first.unlink()
+    else:
+        write_rmg_file(inputs / "extra.json" if change == "extra" else first, {})
+    assert main.main(["--sample"]) == 1
+    assert {p.name: p.read_bytes() for p in output.iterdir()} == previous
+
+
+@pytest.mark.parametrize("flag", ["--input", "--output"])
+@pytest.mark.parametrize("mode", [[], ["--ui"], ["--rebuild"]])
+def test_custom_folders_must_be_paired(tmp_path: Path, flag: str, mode: list[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main.main([*mode, flag, str(tmp_path)])
+    assert exc.value.code == 2
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("kind", ["archive", "report"])
+def test_linked_targets_leave_files_untouched(tmp_path: Path, kind: str) -> None:
+    inputs, outputs = tmp_path / "in", tmp_path / "out"
+    inputs.mkdir()
+    outputs.mkdir()
+    source, other = inputs / "claims.json", tmp_path / "other"
+    write_rmg_file(source, {})
+    original = source.read_bytes()
+    other.write_bytes(original)
+    target = inputs / "claims.json.processed" if kind == "archive" else outputs / paths.SUMMARY_NAME
+    target.hardlink_to(other)
+    with pytest.raises(ValueError, match="links"):
+        main.run_pipeline(inputs, outputs, rebuild=True)
+    assert target.samefile(other)
+    assert other.read_bytes() == source.read_bytes() == original
+    assert list(outputs.iterdir()) == ([target] if kind == "report" else [])
+
+
+@pytest.mark.parametrize("command", [main.main, query_patients.main, load_claims.main])
+def test_bad_arguments_are_redacted(
+    command: Callable[[list[str]], int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    secret = "private-patient-id"
+    with pytest.raises(SystemExit):
+        command(["--retention-report", secret])
+    assert secret not in capsys.readouterr().err
+
+
+def test_show_details_cannot_be_abbreviated() -> None:
+    with pytest.raises(SystemExit):
+        query_patients.main(["--show"])
+
+
+@pytest.mark.parametrize("command", [postgres_connection.main, setup_database.main])
+def test_invalid_db_configuration_does_not_echo_values(
+    command: Callable[[], int], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PGPORT", "synthetic-private-value")
+    assert command() == 1
+    captured = capsys.readouterr()
+    assert "synthetic-private-value" not in captured.out + captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_reports_check_migration_before_locking(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paths, "BASE_DIR", tmp_path)
+    legacy = tmp_path / paths.INPUT_FOLDER.name
+    legacy.mkdir()
+    (legacy / "pending.json").touch()
+    monkeypatch.setattr(run_files, "lock_folder", lambda _: pytest.fail("lock taken before validation"))
+    assert run_files.run_report(lambda: pytest.fail("report started")) == 1
+
+
+def test_retention_handles_very_large_thresholds_and_multiline_names(tmp_path: Path) -> None:
+    assert ARCHIVE.fullmatch("first\nlast.json.processed")
+    (tmp_path / "claims.json.processed").touch()
+    assert archive_counts(tmp_path, 10**310) == (1, 0)
+
+
+def test_connection_service_settings_do_not_downgrade_tls(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PGSERVICE", "billing")
+    monkeypatch.setenv("PGHOST", "localhost")
+    monkeypatch.delenv("PGSSLMODE", raising=False)
+    assert build_connection_kwargs()["sslmode"] == "verify-full"
+
+
+def test_sample_run_cannot_update_the_default_ledger(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(merge, "OUTPUT_FOLDER", tmp_path)
+    with pytest.raises(ValueError, match="separate output"):
+        main.run_pipeline(paths.SAMPLE_INPUT_FOLDER, tmp_path, keep_input=True)
+
+
+def test_unexpected_ledger_errors_are_redacted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def invalid_report(*args: object) -> None:
+        raise ValueError("synthetic-private-value")
+
+    inputs, outputs = tmp_path / "input", tmp_path / "output"
+    inputs.mkdir()
+    outputs.mkdir()
+    write_rmg_file(inputs / "claims.json", {})
+    for name in (paths.CONSOLIDATED_NAME, paths.ERROR_NAME):
+        (outputs / name).touch()
+    monkeypatch.setattr(merge, "read_payload", invalid_report)
+    assert main.main(["--input", str(inputs), "--output", str(outputs)]) == 1
+    message = capsys.readouterr().err
+    assert "synthetic-private-value" not in message and "--rebuild" in message

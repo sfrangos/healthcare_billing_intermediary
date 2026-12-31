@@ -1,7 +1,8 @@
-let session = location.hash.slice(1);
-history.replaceState(null, "", location.pathname);
+let session = "";
+const IDLE_MS = 15 * 60_000;
 let lastActivity = Date.now();
 let lastContact = lastActivity;
+let checking = false;
 
 const PAGE_SIZE = 200;
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -242,6 +243,7 @@ function lockPage() {
   results = patient = null;
   $("files").value = "";
   $("results").replaceChildren();
+  document.body.hidden = false;
   $("results").hidden = $("drop").hidden = $("lock").hidden = true;
   $("about").hidden = true;
   say("Page locked. Start the billing page again to open a new session.");
@@ -252,13 +254,13 @@ function lockPage() {
   }
 }
 
-async function ask(path, body) {
+async function ask(path, body, headers = {}) {
   let response;
   if (!session) throw new Error("Session locked.");
   try {
     response = await fetch(path, {
       method: body ? "POST" : "GET",
-      headers: { Authorization: `Bearer ${session}` },
+      headers: { Authorization: `Bearer ${session}`, ...headers },
       body: body && JSON.stringify(body),
       redirect: "error",
     });
@@ -268,7 +270,7 @@ async function ask(path, body) {
   if (response.status === 403) lockPage();
   const answer = await response.json();
   if (!session) throw new Error("Session locked.");
-  lastContact = Date.now();
+  if (path !== "api/session") lastContact = Date.now();
   if (!response.ok) throw new Error(answer.error);
   return answer;
 }
@@ -349,28 +351,53 @@ addEventListener("drop", (event) => {
   addFiles([...event.dataTransfer.files]);
 });
 
-function checkSession() {
+async function checkSession() {
   if (!session) return;
   const now = Date.now();
-  if (now - lastActivity >= 15 * 60_000) return lockPage();
-  if (lastActivity > lastContact && now - lastContact >= 60_000) {
-    ask("api/session").catch(lockPage);
+  if (now - lastActivity >= IDLE_MS) return lockPage();
+  if (checking || document.hidden) return;
+  checking = true;
+  const active = lastActivity > lastContact;
+  if (active) lastContact = lastActivity;
+  try {
+    await ask("api/session", undefined, active ? { "X-Billing-Active": "1" } : {});
+    document.body.hidden = document.hidden;
+  } catch {
+    lockPage();
+  } finally {
+    checking = false;
   }
 }
 
-if (/^[A-Za-z0-9_-]{43}$/.test(session)) {
+async function launch() {
+  const ticket = location.hash.slice(1);
+  history.replaceState(null, "", location.pathname);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) return lockPage();
+  try {
+    const response = await fetch("api/launch", {
+      method: "POST", headers: { Authorization: `Bearer ${ticket}` }, redirect: "error",
+    });
+    if (!response.ok) return lockPage();
+    session = (await response.json()).token;
+  } catch {
+    return lockPage();
+  }
   $("lock").addEventListener("click", lockPage);
   addEventListener("pagehide", lockPage);
   for (const name of ["keydown", "pointerdown", "scroll"]) {
     addEventListener(name, () => {
-      if (Date.now() - lastActivity >= 15 * 60_000) lockPage();
+      if (!session) return;
+      if (Date.now() - lastActivity >= IDLE_MS) return lockPage();
       lastActivity = Date.now();
     });
   }
-  document.addEventListener("visibilitychange", checkSession);
+  document.addEventListener("visibilitychange", () => {
+    if (!session) return;
+    document.body.hidden = true;
+    checkSession();
+  });
   setInterval(checkSession, 10_000);
   whileBusy("Loading your claims…", loadOwn);
-} else {
-  session = "";
-  lockPage();
 }
+
+launch();

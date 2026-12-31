@@ -1,7 +1,7 @@
-import argparse
 import sys
 
 from db.postgres_connection import postgres_connection, psycopg
+from etl.diagnostics import BillingParser
 
 
 def print_all_patients() -> None:
@@ -20,7 +20,7 @@ def print_all_patients() -> None:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Count patients in PostgreSQL.")
+    parser = BillingParser("Count patients in PostgreSQL.")
     parser.add_argument("--show-details", action="store_true", help="print identifiable records to this terminal")
     options = parser.parse_args(arguments)
     try:
