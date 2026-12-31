@@ -1,6 +1,7 @@
 """Package only the reviewed runtime files from the tested commit."""
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -26,7 +27,7 @@ def package(output: Path) -> Path:
     archive = output / f"billing-{commit}.zip"
     subprocess.run(
         ["git", "-c", "core.autocrlf=false", "archive", "--format=zip", "-o", archive, commit, "--", *FILES],
-        check=True,
+        env=dict(os.environ, TZ="UTC"), check=True,
     )
     with ZipFile(archive) as bundle:
         if bundle.comment.decode() != commit or {i.filename for i in bundle.infolist() if not i.is_dir()} != set(FILES):

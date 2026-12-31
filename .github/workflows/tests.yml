@@ -85,6 +85,15 @@ jobs:
       - name: Exercise the release on Windows
         shell: pwsh
         run: |
+          $env:TZ = 'EST5'
+          $repeat = Join-Path $env:RUNNER_TEMP repeat
+          python ops/package.py $repeat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = "billing-$env:GITHUB_SHA.zip"
+          if ((Get-FileHash "$repeat/$zip").Hash -ne (Get-FileHash "dist/$zip").Hash) {
+            throw 'Release changed across time zones'
+          }
+          Remove-Item Env:TZ
           $releases = Join-Path $env:RUNNER_TEMP releases
           New-Item -ItemType Directory -Path $releases
           $digest = Get-Content "dist/billing-$env:GITHUB_SHA.sha256"
