@@ -1,3 +1,8 @@
+let session = location.hash.slice(1);
+history.replaceState(null, "", location.pathname);
+let lastActivity = Date.now();
+let lastContact = lastActivity;
+
 const PAGE_SIZE = 200;
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const whole = new Intl.NumberFormat("en-US");
@@ -231,26 +236,52 @@ function say(message, isProblem = false) {
   $("message").hidden = !message;
 }
 
+function lockPage() {
+  const token = session;
+  session = "";
+  results = patient = null;
+  $("files").value = "";
+  $("results").replaceChildren();
+  $("results").hidden = $("drop").hidden = $("lock").hidden = true;
+  $("about").hidden = true;
+  say("Page locked. Start the billing page again to open a new session.");
+  if (token) {
+    fetch("api/lock", {
+      method: "POST", headers: { Authorization: `Bearer ${token}` }, keepalive: true, redirect: "error",
+    }).catch(() => {});
+  }
+}
+
 async function ask(path, body) {
   let response;
+  if (!session) throw new Error("Session locked.");
   try {
-    response = await fetch(path, body && { method: "POST", body: JSON.stringify(body) });
+    response = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${session}` },
+      body: body && JSON.stringify(body),
+      redirect: "error",
+    });
   } catch {
-    throw new Error("The billing page has stopped. Start it again, then reload this page.");
+    throw new Error("The billing page has stopped. Launch it again to start a new session.");
   }
+  if (response.status === 403) lockPage();
   const answer = await response.json();
+  if (!session) throw new Error("Session locked.");
+  lastContact = Date.now();
   if (!response.ok) throw new Error(answer.error);
   return answer;
 }
 
 async function whileBusy(message, action) {
-  if ($("choose").disabled) return;
+  if (!session || $("choose").disabled) return;
   $("choose").disabled = $("sample").disabled = true;
   say(message);
   try {
-    say(await action());
+    const result = await action();
+    if (session) say(result);
   } catch (error) {
-    say(error.message, true);
+    if (session) say(error.message, true);
   } finally {
     $("choose").disabled = $("sample").disabled = false;
   }
@@ -318,4 +349,28 @@ addEventListener("drop", (event) => {
   addFiles([...event.dataTransfer.files]);
 });
 
-whileBusy("Loading your claims…", loadOwn);
+function checkSession() {
+  if (!session) return;
+  const now = Date.now();
+  if (now - lastActivity >= 15 * 60_000) return lockPage();
+  if (lastActivity > lastContact && now - lastContact >= 60_000) {
+    ask("api/session").catch(lockPage);
+  }
+}
+
+if (/^[A-Za-z0-9_-]{43}$/.test(session)) {
+  $("lock").addEventListener("click", lockPage);
+  addEventListener("pagehide", lockPage);
+  for (const name of ["keydown", "pointerdown", "scroll"]) {
+    addEventListener(name, () => {
+      if (Date.now() - lastActivity >= 15 * 60_000) lockPage();
+      lastActivity = Date.now();
+    });
+  }
+  document.addEventListener("visibilitychange", checkSession);
+  setInterval(checkSession, 10_000);
+  whileBusy("Loading your claims…", loadOwn);
+} else {
+  session = "";
+  lockPage();
+}

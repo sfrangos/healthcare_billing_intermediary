@@ -7,7 +7,7 @@ from typing import Any
 
 from db.postgres_connection import postgres_connection, psycopg
 from etl.json_files import read_rows
-from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER
+from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage
 
 PATIENT_COLUMNS = ("patient_key", "patient_id", "patient_name", "date_of_birth")
 CLAIM_COLUMNS = (
@@ -70,6 +70,10 @@ def _database_row(row: dict[str, Any]) -> dict[str, Any]:
 
 def load_claims(consolidated_path: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME) -> int:
     """Add or update every consolidated claim in one transaction and return how many there were."""
+    if consolidated_path.parent == OUTPUT_FOLDER:
+        check_legacy_folders()
+    if consolidated_path.resolve() != SAMPLE_OUTPUT_FOLDER / CONSOLIDATED_NAME:
+        check_storage(consolidated_path.parent)
     rows = [_database_row(row) for row in read_rows(consolidated_path, "consolidated_billing_entries")]
     if not rows:
         return 0
@@ -97,8 +101,11 @@ def main(arguments: list[str] | None = None) -> int:
         field = f" in {column}" if column in PATIENT_COLUMNS + CLAIM_COLUMNS else ""
         print(f"Error, nothing was loaded: {type(exc).__name__}{field}", file=sys.stderr)
         return 1
-    except (OSError, ValueError) as exc:
-        print(f"Error, nothing was loaded: {exc}", file=sys.stderr)
+    except FileNotFoundError:
+        print("Error, nothing was loaded: consolidated file not found.", file=sys.stderr)
+        return 1
+    except (OSError, ValueError):
+        print("Error, nothing was loaded. Check the consolidated file and connection settings.", file=sys.stderr)
         return 1
     return 0
 

@@ -4,7 +4,7 @@
 
 As a billing analyst, I want one unreadable input file to leave everything else intact, so that a provider's mistake does not cost me the claims from other providers.
 
-The pipeline reads every input file before it changes anything. It then writes the output, and marks the files `.processed` last. If any file is malformed or has an unknown schema, the run stops and names that file.
+The pipeline reads every input file before it changes anything. It then writes the output, and marks the files `.processed` last. If any file is malformed or has an unknown schema, the run stops. The terminal identifies the file by its position in sorted order. The authorized page can show its name.
 
 ## Acceptance criteria
 

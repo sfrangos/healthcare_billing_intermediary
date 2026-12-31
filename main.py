@@ -3,8 +3,12 @@ import logging
 import sys
 from pathlib import Path
 
-from etl.paths import INPUT_FOLDER, OUTPUT_FOLDER, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER
+from etl.diagnostics import report_error
+from etl.paths import (
+    INPUT_FOLDER, OUTPUT_FOLDER, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage,
+)
 from etl.pipeline import run_pipeline
+from etl.retention import archive_counts
 from ui import server
 
 
@@ -18,7 +22,12 @@ def parse_arguments(arguments: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="show the counts without changing any file")
     parser.add_argument("--sample", action="store_true", help="run on the made-up claims in sample_data")
     parser.add_argument("--ui", action="store_true", help="open a page in your browser to add files and see the results")
+    parser.add_argument("--retention-report", type=int, metavar="DAYS", help="count old processed files without deleting them")
     options = parser.parse_args(arguments)
+    if options.retention_report is not None and (
+        options.retention_report <= 0 or options.sample or options.ui or options.rebuild or options.dry_run or options.output
+    ):
+        parser.error("--retention-report needs positive days and only accepts --input")
     if options.sample and (options.input or options.output):
         parser.error("--sample cannot be used with --input or --output")
     if options.ui and (options.sample or options.dry_run or options.rebuild):
@@ -30,7 +39,16 @@ def main(arguments: list[str] | None = None) -> int:
     options = parse_arguments(arguments)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
     try:
-        if options.ui:
+        if options.retention_report is not None:
+            folder = options.input or INPUT_FOLDER
+            if not options.input:
+                check_legacy_folders()
+            check_storage(folder)
+            total, due = archive_counts(folder, options.retention_report)
+            print(f"Processed files: {total}. Modified at least {options.retention_report} days ago: {due}. No changes made.")
+        elif options.ui:
+            if not options.input or not options.output:
+                check_legacy_folders()
             server.serve(options.input or INPUT_FOLDER, options.output or OUTPUT_FOLDER)
         elif options.sample:
             run_pipeline(
@@ -44,8 +62,7 @@ def main(arguments: list[str] | None = None) -> int:
                 dry_run=options.dry_run,
             )
     except (OSError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 1
+        return report_error(exc)
     return 0
 
 

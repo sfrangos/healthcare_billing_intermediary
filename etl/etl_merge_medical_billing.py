@@ -11,8 +11,12 @@ from typing import Any
 from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
 from etl.claim_ledger import ClaimLedger, claim_key, internal_billing_id
+from etl.diagnostics import BillingError, run_step
 from etl.json_files import read_payload, write_json
-from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER, PATIENT_VIEW_NAME, SUMMARY_NAME
+from etl.paths import (
+    CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER, PATIENT_VIEW_NAME, SUMMARY_NAME,
+    SAMPLE_BILLING_FILE, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage, private_folder,
+)
 from etl.run_files import lock_folder, publish, save_uploads
 
 logger = logging.getLogger(__name__)
@@ -20,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def default_input_files(input_folder: Path) -> list[str]:
     if not input_folder.is_dir():
-        raise ValueError(f"Input folder not found: {input_folder}")
+        raise BillingError("Input folder not found")
     return sorted(
         path.name
         for path in input_folder.iterdir()
@@ -108,7 +112,7 @@ def read_ledger(folder: Path) -> ClaimLedger | None:
             ):
                 raise ValueError(f"{errors.name} has an invalid rejection")
     except ValueError as exc:
-        raise ValueError(
+        raise BillingError(
             f"Cannot add to the earlier results: {exc}. Restore the file, or use --rebuild to start over."
         ) from exc
     return ClaimLedger(claims, rejected)
@@ -143,28 +147,44 @@ def staged_consolidation(
 ) -> Iterator[Path | None]:
     """Publish the ledger and any reports built by the caller as one batch."""
     if input_folder.resolve() == output_folder.resolve():
-        raise ValueError("Input and output must be different folders")
+        raise BillingError("Input and output must be different folders")
+    if input_folder == INPUT_FOLDER or output_folder == OUTPUT_FOLDER:
+        check_legacy_folders()
+    sample = keep_input and uploads is None and (
+        input_folder == SAMPLE_INPUT_FOLDER
+        or (input_folder == SAMPLE_BILLING_FILE.parent and input_files == [SAMPLE_BILLING_FILE.name])
+    )
+    if sample and input_folder.resolve() != input_folder:
+        raise BillingError("Sample folders must not be symbolic links.")
+    if not sample:
+        check_storage(input_folder)
+    sample_rebuild = (
+        sample and rebuild and input_folder == SAMPLE_INPUT_FOLDER
+        and output_folder == SAMPLE_OUTPUT_FOLDER and output_folder.resolve() == SAMPLE_OUTPUT_FOLDER
+    )
+    if not sample_rebuild:
+        check_storage(output_folder)
     with ExitStack() as stack:
         if uploads is not None:
             if dry_run or keep_input or input_files is not None:
-                raise ValueError("Uploads must be processed as a separate batch")
-            input_folder.mkdir(parents=True, exist_ok=True)
+                raise BillingError("Uploads must be processed as a separate batch")
+            private_folder(input_folder)
             input_files = sorted(uploads)
         if not input_folder.is_dir():
-            raise ValueError(f"Input folder not found: {input_folder}")
+            raise BillingError("Input folder not found")
         if not dry_run:
-            output_folder.mkdir(parents=True, exist_ok=True)
+            private_folder(output_folder)
             if not keep_input:
                 stack.enter_context(lock_folder(input_folder))
             stack.enter_context(lock_folder(output_folder))
 
         files = default_input_files(input_folder) if input_files is None else input_files
         if not files:
-            raise ValueError(f"No JSON input files found in: {input_folder}")
+            raise BillingError("No JSON input files found")
         if any(Path(name).name != name or Path(name).suffix.lower() != ".json" for name in files):
-            raise ValueError("Expected JSON file names in the input folder")
+            raise BillingError("Expected JSON file names in the input folder")
         if len(set(map(Path, files))) != len(files):
-            raise ValueError("Each input file must be listed only once")
+            raise BillingError("Each input file must be listed only once")
         if uploads is not None:
             stack.enter_context(save_uploads(input_folder, uploads))
 
@@ -190,6 +210,8 @@ def _consolidate(
     totals: Counter[str] = Counter()
     for load_order, filename in enumerate(files, start=1):
         source_path = input_folder / filename
+        if source_path.is_symlink():
+            raise BillingError("Input files must be regular files, not symbolic links.")
         if not source_path.exists():
             raise FileNotFoundError(f"Input file not found: {source_path}")
 
@@ -219,7 +241,7 @@ def _consolidate(
                 "processed_file": None if keep_input else processed_path(source_path).name,
             }
         )
-        logger.info("Read %s: %d valid, %d erroneous", filename, valid, counts["erroneous"])
+        logger.info("Input %d: %d valid, %d erroneous", load_order, valid, counts["erroneous"])
 
     flagged = sum(row["has_rejected_update"] for row in ledger.claims)
     if stage is not None:
@@ -262,4 +284,4 @@ def _consolidate(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    build_consolidated()
+    raise SystemExit(run_step(build_consolidated))

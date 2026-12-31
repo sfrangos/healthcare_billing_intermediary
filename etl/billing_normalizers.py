@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
+from etl.diagnostics import InputFileError
+
 
 def _parse_float(token: str) -> float | str:
     value = float(token)
@@ -127,17 +129,17 @@ class ClaimNormalizerRegistry:
                 parse_constant=str, parse_float=_parse_float, object_pairs_hook=_unique_fields,
             )
         except (ValueError, RecursionError) as exc:
-            raise ValueError(f"Malformed JSON in input file {source_path.name}: {exc}") from exc
+            raise InputFileError("Malformed JSON", source_path.name, load_order) from exc
         matches = [n for n in self.normalizers if n.can_handle(data)] if isinstance(data, dict) else []
         if not matches:
-            raise ValueError(f"Unsupported schema in input file: {source_path.name}")
+            raise InputFileError("Unsupported schema", source_path.name, load_order)
         if len(matches) > 1:
-            raise ValueError(f"Multiple schemas in input file: {source_path.name}")
+            raise InputFileError("Multiple schemas", source_path.name, load_order)
         normalizer = matches[0]
         entries = data[normalizer.entries_key]
         provider = data.get(normalizer.provider_key, {})
         if not isinstance(provider, dict) or not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
-            raise ValueError(f"Unexpected structure in input file: {source_path.name}")
+            raise InputFileError("Unexpected structure", source_path.name, load_order)
         return normalizer.normalize_rows(data, source_path.name, load_order)
 
 

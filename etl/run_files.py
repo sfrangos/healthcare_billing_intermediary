@@ -1,8 +1,11 @@
+import os
 import shutil
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from etl.diagnostics import BillingError
 
 
 @contextmanager
@@ -11,7 +14,7 @@ def lock_folder(folder: Path) -> Iterator[None]:
     try:
         lock.mkdir()
     except FileExistsError as exc:
-        raise ValueError(f"Another billing run is using {folder}. Check {lock.name} before retrying.") from exc
+        raise BillingError("Another billing run is using this folder. Check .billing-lock before retrying.") from exc
     try:
         yield
     finally:
@@ -42,7 +45,8 @@ def save_uploads(folder: Path, files: dict[str, bytes]) -> Iterator[None]:
         for name, content in files.items():
             path = folder / name
             try:
-                with path.open("xb") as file:
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+                with os.fdopen(fd, "wb") as file:
                     cleanup.callback(path.unlink, missing_ok=True)
                     file.write(content)
             except FileExistsError as exc:

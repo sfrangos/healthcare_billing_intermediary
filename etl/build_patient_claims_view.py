@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from etl.diagnostics import run_step
 from etl.json_files import read_rows, write_json
 from etl.money import add_up
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, PATIENT_VIEW_NAME
@@ -71,7 +72,6 @@ def build_patient_view(
     source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
     target: Path = OUTPUT_FOLDER / PATIENT_VIEW_NAME,
 ) -> Path:
-    logger.info("Building patient view from %s", source.name)
     rows = read_rows(source, "consolidated_billing_entries")
     patients = group_by_patient(rows)
     output = {
@@ -89,5 +89,4 @@ def build_patient_view(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    with lock_folder(OUTPUT_FOLDER):
-        build_patient_view()
+    raise SystemExit(run_step(build_patient_view, lock_folder(OUTPUT_FOLDER)))

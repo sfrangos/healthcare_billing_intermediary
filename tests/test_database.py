@@ -18,7 +18,7 @@ if os.getenv("BILLING_TEST_DB") != "1":
 
 from db.load_claims import load_claims, main  # noqa: E402
 from db.postgres_connection import postgres_connection  # noqa: E402
-from db.query_patients import print_all_patients  # noqa: E402
+from db.query_patients import main as query_main, print_all_patients  # noqa: E402
 from db.setup_database import create_tables  # noqa: E402
 from etl.claim_ledger import internal_billing_id  # noqa: E402
 
@@ -97,7 +97,8 @@ def test_load_error_does_not_show_patient_details(tmp_path: Path, capsys: pytest
 
 def test_load_reports_a_missing_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main([str(tmp_path / "missing.json")]) == 1
-    assert "missing.json" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "file not found" in err and "missing.json" not in err
 
 
 def test_setup_refuses_to_touch_existing_tables() -> None:
@@ -131,3 +132,12 @@ def test_invalid_date_is_not_echoed(tmp_path: Path, capsys: pytest.CaptureFixtur
     path = claims_file(tmp_path, {"date_of_birth": "private-patient-value"})
     assert main([str(path)]) == 1
     assert "private-patient-value" not in capsys.readouterr().err
+
+
+def test_query_requires_explicit_details(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    create_tables()
+    load_claims(claims_file(tmp_path, {}))
+    assert query_main([]) == 0
+    assert capsys.readouterr().out.strip() == "Total records: 1"
+    assert query_main(["--show-details"]) == 0
+    assert "James Carter" in capsys.readouterr().out

@@ -1,24 +1,24 @@
 # 014 Protect patient data
 
-**Status:** Built, needs a compliance review
+**Status** — Implemented and tested. Deployment approval remains with the privacy and security owners.
 
-As a compliance owner, I want real patient data kept out of Git and limited to the people who need it, so that a routine commit cannot expose it.
-
-Git ignores the input and output folders. Made-up claims are in `sample_data/`. The log and the database loader's errors leave out patient details.
+As a compliance owner, I want patient information kept out of Git and routine diagnostics, with access restricted to authorized operators and documented rules for every copy.
 
 ## Acceptance criteria
 
-- Given real files in the input or output folder, then Git ignores them. Sample files live in a separate folder.
-- Given a run, then the log contains no patient names, dates of birth or diagnoses.
-- Given real data will be used, then storage, access and retention rules are written down first.
+- Live folders default to a per-user location outside the checkout. The pipeline blocks known Git and OneDrive destinations. Legacy files stay in place for controlled migration.
+- Newly uploaded files and generated reports have owner-only permissions on POSIX. Operators verify existing permissions and Windows ACLs before real use.
+- Routine logs, CLI errors and the default patient query omit identifiers, filenames, paths and record contents.
+- Reading or adding results requires a valid browser session. The server binds to loopback and denies expired credentials. The page can be locked and clears idle sessions.
+- Remote PostgreSQL connections require server certificate and hostname verification.
+- [Patient data handling rules](../PRIVACY.md) cover storage, roles, access reviews, approved retention schedules, holds, disposal and incident response. An archive age report returns counts without deleting data.
 
-## Still to do
+## Deployment boundary
 
-The last criterion is not met. The storage, access and retention rules have to be written, and a privacy or compliance specialist should review them, before anyone uses real patient data.
+Use synthetic data until the organization documents its approvals, including encrypted storage, access auditing, retention periods and tested recovery. Those operational decisions cannot be made by repository tests.
 
-## Code
+## Code and checks
 
-- `.gitignore`
-- `etl/paths.py`
-- `db/load_claims.py`
-- Tests: `test_git_ignores_real_data`, `test_output_and_log_hold_no_paths_or_patient_details`, `test_load_error_does_not_show_patient_details`
+- `etl/paths.py`, `etl/run_files.py`, `etl/json_files.py`, `etl/diagnostics.py`, `etl/retention.py`, `main.py`
+- `ui/server.py`, `ui/app.js`, `db/postgres_connection.py`, `db/query_patients.py`, `db/load_claims.py`
+- `tests/test_data_protection.py`, `tests/test_ui.py`, `tests/test_database.py`, `tests/test_consolidation.py`

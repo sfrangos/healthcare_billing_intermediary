@@ -33,6 +33,7 @@ class Page:
         # Security software can hold up the first connections of a new program for several seconds.
         connection = HTTPConnection("127.0.0.1", self.port, timeout=45)
         try:
+            headers.setdefault("Authorization", f"Bearer {self.server.token}")
             connection.request(method, path, body, {name.replace("_", "-"): value for name, value in headers.items()})
             response = connection.getresponse()
             return response.status, response.read().decode("utf-8"), dict(response.getheaders())
@@ -272,6 +273,7 @@ def opened(page: Page, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The addresses that serve() opens while the page already runs on the usual port."""
     addresses: list[str] = []
     monkeypatch.setattr(ui_server, "DEFAULT_PORT", page.port)
+    monkeypatch.setattr(ui_server, "DATA_ROOT", page.drafts)
     monkeypatch.setattr(ui_server.webbrowser, "open", addresses.append)
     monkeypatch.setattr(ui_server.PageServer, "serve_forever", lambda _: None)
     return addresses
@@ -279,12 +281,13 @@ def opened(page: Page, monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 def test_starting_the_page_twice_opens_the_running_one(page: Page, opened: list[str]) -> None:
     ui_server.serve(page.inputs, page.outputs)
-    assert opened == [page.origin]
+    assert opened == [f"{page.origin}/#{page.server.token}"]
+    assert not list(page.drafts.glob(".reopen-*"))
 
 
 def test_page_for_other_folders_gets_its_own_address(page: Page, opened: list[str], tmp_path: Path) -> None:
     ui_server.serve(tmp_path / "other", page.outputs)
-    assert len(opened) == 1 and opened != [page.origin]
+    assert len(opened) == 1 and not opened[0].startswith(page.origin + "/")
 
 
 def test_ui_option_starts_the_page(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -326,3 +329,58 @@ def test_large_patient_ids_survive_browser_number_precision(page: Page) -> None:
     assert len({c["patient_index"] for c in results["claims"]}) == 3
     for claim in results["claims"]:
         assert results["patients"][claim["patient_index"]]["patient_id"] == claim["patient_id"]
+
+
+@pytest.mark.parametrize("auth", ["", "Bearer incorrect"])
+def test_session_required_for_results_and_uploads(page: Page, auth: str) -> None:
+    assert page.send(("a.json", page.claims_file({})))[0] == 200
+    before = page.file_contents()
+    for path in ("/api/results", "/api/session", "/api/sample", "/api/folders"):
+        status, body, headers = page.request("GET", path, Authorization=auth)
+        assert status == 403 and headers["Cache-Control"] == "no-store"
+        assert "James Carter" not in body and str(page.outputs) not in body
+    status, _, _ = page.request("POST", "/api/files", "{}", Origin=page.origin, Authorization=auth)
+    assert status == 403
+    assert page.file_contents() == before
+
+
+def test_public_assets_and_launch_output_do_not_expose_credentials(
+    page: Page, opened: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    previous = page.server.token
+    ui_server.serve(page.inputs, page.outputs)
+    assert page.server.token != previous
+    assert page.request("GET", "/api/results", Authorization=f"Bearer {previous}")[0] == 403
+    assert page.request("GET", "/api/folders")[0] == 404
+    captured = capsys.readouterr()
+    for path in ("/", "/app.js", "/style.css"):
+        _, body, _ = page.request("GET", path, Authorization="")
+        assert page.server.token not in body + captured.out + captured.err
+
+
+def test_expired_or_locked_session_cannot_be_reused(page: Page) -> None:
+    assert page.request("POST", "/api/lock", "", Origin=page.origin)[0] == 200
+    assert page.request("GET", "/api/results")[0] == 403
+    assert page.send(("bad.json", page.claims_file({})))[0] == 403
+    assert page.input_names() == []
+
+
+def test_inactive_session_expires(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ui_server.time, "monotonic", lambda: page.server.expires + 1)
+    assert page.request("GET", "/api/results")[0] == 403
+
+
+def test_reopen_requires_local_launcher(page: Page, opened: list[str]) -> None:
+    status, _, _ = page.request("POST", "/api/reopen", "", Authorization="", X_Billing_Launch="0" * 64)
+    assert status == 403 and opened == []
+
+
+def test_unexpected_failure_does_not_log_patient_data(
+    page: Page, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def fail(path: Path) -> None:
+        raise RuntimeError("James Carter 1984-03-12")
+
+    monkeypatch.setattr(ui_server, "read_results", fail)
+    status, body, _ = page.request("GET", "/api/results")
+    assert status == 500 and "James Carter" not in body + caplog.text

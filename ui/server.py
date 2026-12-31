@@ -4,8 +4,10 @@ import base64
 import json
 import logging
 import re
+import secrets
 import tempfile
 import threading
+import time
 import webbrowser
 from collections import Counter
 from http.client import HTTPConnection, HTTPException
@@ -17,12 +19,13 @@ from etl.build_billing_summary import summarize
 from etl.build_patient_claims_view import group_by_patient
 from etl.etl_merge_medical_billing import read_ledger, staged_consolidation
 from etl.money import add_up
-from etl.paths import CONSOLIDATED_NAME, SAMPLE_BILLING_FILE
+from etl.paths import CONSOLIDATED_NAME, DATA_ROOT, SAMPLE_BILLING_FILE, check_storage, private_folder
 from etl.pipeline import build_reports, run_pipeline
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_PORT = 8765
+SESSION_SECONDS = 15 * 60
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 UI_FOLDER = Path(__file__).parent
 PAGE_FILES = {
@@ -174,7 +177,43 @@ class PageServer(ThreadingHTTPServer):
         self.input_folder = input_folder
         self.output_folder = output_folder
         self.folders = {"input": str(input_folder.resolve()), "output": str(output_folder.resolve())}
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
+        self.token = secrets.token_urlsafe(32)
+        self.expires = time.monotonic() + SESSION_SECONDS
+
+    def open_browser(self) -> None:
+        self.token = secrets.token_urlsafe(32)
+        self.expires = time.monotonic() + SESSION_SECONDS
+        address = f"http://127.0.0.1:{self.server_port}/"
+        if webbrowser.open(f"{address}#{self.token}") is False:
+            print("Could not open the default browser. Check the browser settings and launch again.")
+
+    def authorized(self, header: str, *, revoke: bool = False) -> bool:
+        with self.lock:
+            expected = f"Bearer {self.token}"
+            if time.monotonic() >= self.expires or not header.isascii() or not secrets.compare_digest(header, expected):
+                return False
+            self.expires = 0 if revoke else time.monotonic() + SESSION_SECONDS
+            return True
+
+    def reopen(self, nonce: str) -> bool:
+        # A second launcher proves access to this user's private directory without sending paths over HTTP.
+        if not re.fullmatch(r"[0-9a-f]{64}", nonce):
+            return False
+        marker = DATA_ROOT / f".reopen-{nonce}"
+        try:
+            if marker.is_symlink() or time.time() - marker.stat().st_mtime > 15:
+                return False
+            if json.loads(marker.read_text(encoding="utf-8")) != self.folders:
+                return False
+            marker.unlink()
+        except (OSError, ValueError):
+            return False
+        self.open_browser()
+        return True
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        logger.error("Billing request failed")
 
 
 class PageHandler(BaseHTTPRequestHandler):
@@ -191,8 +230,10 @@ class PageHandler(BaseHTTPRequestHandler):
             self._send(200, path.read_bytes(), content_type)
         elif self.path == "/api/results":
             self._answer(lambda: {"results": read_results(self.server.output_folder)})
-        elif self.path == "/api/folders":
-            self._send_json(200, self.server.folders)
+        elif self.path.startswith("/api/") and not self._authorized():
+            self._send_json(403, {"error": "Session locked. Launch the billing page again."})
+        elif self.path == "/api/session":
+            self._send_json(200, {"active": True})
         elif self.path == "/api/sample":
             self._answer(lambda: {"results": sample_results()})
         else:
@@ -200,10 +241,22 @@ class PageHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         length = self.headers.get("Content-Length", "")
-        size = int(length) if length.isdecimal() else 0
+        if not length.isdecimal() or len(length) > 12:
+            self._send_json(400, {"error": "Invalid request length."})
+            return
+        size = int(length)
+        if self._is_local() and self.path == "/api/reopen" and size == 0:
+            with self.server.lock:
+                opened = self.server.reopen(self.headers.get("X-Billing-Launch", ""))
+            self._send_json(200 if opened else 403, {"opened": opened})
+            return
         # Browsers name the page a request came from. This keeps other websites from adding files.
         if not self._is_local() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
             self._refuse(403, "Files can only be added from this page.", size)
+        elif not self._authorized(revoke=self.path == "/api/lock" and size == 0):
+            self._refuse(403, "Session locked. Launch the billing page again.", size)
+        elif self.path == "/api/lock" and size == 0:
+            self._send_json(200, {"locked": True})
         elif self.path != "/api/files":
             self._refuse(404, "Not found.", size)
         elif size > MAX_UPLOAD_BYTES:
@@ -222,6 +275,9 @@ class PageHandler(BaseHTTPRequestHandler):
         folders = self.server.input_folder, self.server.output_folder
         return add_files(_uploaded_files(body), *folders)
 
+    def _authorized(self, *, revoke: bool = False) -> bool:
+        return self.server.authorized(self.headers.get("Authorization", ""), revoke=revoke)
+
     def _is_local(self) -> bool:
         """Refuse other host names, so a website cannot point its own name at this page and read it."""
         port = self.server.server_address[1]
@@ -231,12 +287,17 @@ class PageHandler(BaseHTTPRequestHandler):
         """Run one action at a time and send its result or its error."""
         try:
             with self.server.lock:
+                if not self._authorized():
+                    self._send_json(403, {"error": "Session locked. Launch the billing page again."})
+                    return
                 answer = action()
-        except (OSError, ValueError) as exc:
+        except OSError:
+            self._send_json(400, {"error": "Cannot access billing files. Check storage and permissions."})
+        except ValueError as exc:
             self._send_json(400, {"error": str(exc)})
         except Exception:
-            logger.exception("The page could not finish a request")
-            self._send_json(500, {"error": "Something went wrong. The window that started this page has the details."})
+            logger.error("The page could not finish a request")
+            self._send_json(500, {"error": "The billing request could not be completed."})
         else:
             self._send_json(200, answer)
 
@@ -250,11 +311,13 @@ class PageHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_request(self, *_: Any) -> None:
-        """Leave requests out of the log. Errors are still logged."""
+    def log_message(self, *_: Any) -> None:
+        """Request lines, including malformed ones, can contain sensitive text."""
 
 
 def create_server(input_folder: Path, output_folder: Path, port: int) -> PageServer:
+    check_storage(input_folder)
+    check_storage(output_folder)
     try:
         return PageServer(port, input_folder, output_folder)
     except OSError:
@@ -262,35 +325,33 @@ def create_server(input_folder: Path, output_folder: Path, port: int) -> PageSer
         return PageServer(0, input_folder, output_folder)
 
 
-def _folders_served_at(port: int) -> Any:
-    """Return the folders of a billing page that already runs on this port, or None."""
-    connection = HTTPConnection("127.0.0.1", port, timeout=10)
+def _reopen_running_page(folders: dict[str, str]) -> bool:
+    check_storage(DATA_ROOT)
+    private_folder(DATA_ROOT)
+    nonce = secrets.token_hex(32)
+    marker = DATA_ROOT / f".reopen-{nonce}"
+    connection = HTTPConnection("127.0.0.1", DEFAULT_PORT, timeout=10)
     try:
-        connection.request("GET", "/api/folders")
-        return json.loads(connection.getresponse().read())
-    except (OSError, HTTPException, ValueError):
-        return None
+        with marker.open("x", encoding="utf-8") as file:
+            json.dump(folders, file)
+        connection.request("POST", "/api/reopen", headers={"X-Billing-Launch": nonce})
+        response = connection.getresponse()
+        return response.status == 200 and not marker.exists()
+    except (OSError, HTTPException):
+        return False
     finally:
         connection.close()
+        marker.unlink(missing_ok=True)
 
 
 def serve(input_folder: Path, output_folder: Path) -> None:
-    server = create_server(input_folder, output_folder, DEFAULT_PORT)
-    port = server.server_address[1]
-    # Two pages that write to the same folders could overwrite each other's claims, so open the running one.
-    if port != DEFAULT_PORT and _folders_served_at(DEFAULT_PORT) == server.folders:
-        server.server_close()
-        address = f"http://127.0.0.1:{DEFAULT_PORT}"
-        print(f"The billing page is already open at {address}", flush=True)
-        webbrowser.open(address)
-        return
-
-    address = f"http://127.0.0.1:{port}"
-    print(f"The billing page is open at {address}\nTo stop it, press Ctrl+C or close this window.", flush=True)
-    webbrowser.open(address)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("Stopped.")
-    finally:
-        server.server_close()
+    with create_server(input_folder, output_folder, DEFAULT_PORT) as server:
+        if server.server_port != DEFAULT_PORT and _reopen_running_page(server.folders):
+            print("Reopened the running billing page.", flush=True)
+            return
+        print("Opening the billing page. Press Ctrl+C to stop it.", flush=True)
+        server.open_browser()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("Stopped.")

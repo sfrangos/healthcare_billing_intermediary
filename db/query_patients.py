@@ -1,10 +1,13 @@
-from db.postgres_connection import postgres_connection
+import argparse
+import sys
+
+from db.postgres_connection import postgres_connection, psycopg
 
 
 def print_all_patients() -> None:
     with postgres_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM patients;")
+            cur.execute("SELECT patient_key, patient_id, patient_name, date_of_birth FROM patients;")
             rows = cur.fetchall()
 
     if not rows:
@@ -16,5 +19,22 @@ def print_all_patients() -> None:
         print(f"{idx}: {row}")
 
 
+def main(arguments: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Count patients in PostgreSQL.")
+    parser.add_argument("--show-details", action="store_true", help="print identifiable records to this terminal")
+    options = parser.parse_args(arguments)
+    try:
+        if options.show_details:
+            print_all_patients()
+        else:
+            with postgres_connection() as conn, conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM patients")
+                print(f"Total records: {cur.fetchone()[0]}")
+    except (psycopg.Error, ValueError, OSError):
+        print("Patient query failed. Check database access and TLS settings.", file=sys.stderr)
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    print_all_patients()
+    sys.exit(main())

@@ -1,5 +1,6 @@
 import os
 from contextlib import contextmanager
+from ipaddress import ip_address
 from typing import Any, Generator
 
 try:
@@ -26,7 +27,7 @@ def build_connection_kwargs() -> dict:
       - PGDATABASE (default: postgres)
       - PGUSER (default: postgres)
       - PGPASSWORD (default: empty string)
-      - PGSSLMODE (optional, e.g. disable, prefer, require)
+      - PGSSLMODE (verify-full for remote connections)
     """
     kwargs = {
         "host": os.getenv("PGHOST", "localhost"),
@@ -36,6 +37,19 @@ def build_connection_kwargs() -> dict:
         "password": os.getenv("PGPASSWORD", ""),
     }
     sslmode = os.getenv("PGSSLMODE")
+    host = kwargs["host"]
+    address = os.getenv("PGHOSTADDR")
+    local = host in ("localhost", "127.0.0.1", "::1") or (host.startswith("/") and "," not in host)
+    if address:
+        try:
+            local = local and ip_address(address).is_loopback
+        except ValueError:
+            local = False
+    if not local:
+        if sslmode and sslmode != "verify-full":
+            raise ValueError("Remote PostgreSQL connections require PGSSLMODE=verify-full.")
+        sslmode = "verify-full"
+        kwargs["gssencmode"] = "disable"
     if sslmode:
         kwargs["sslmode"] = sslmode
     return kwargs

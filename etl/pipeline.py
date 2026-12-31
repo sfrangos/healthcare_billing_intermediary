@@ -25,7 +25,7 @@ def run_pipeline(
         if stage is None:
             return
         build_reports(stage)
-    logger.info("Results are in %s", output_folder)
+    logger.info("Saved billing results")
 
 
 def build_reports(folder: Path) -> None:

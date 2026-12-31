@@ -10,9 +10,11 @@
 </head>
 <body>
   <main>
+    <button type="button" id="lock">Lock page</button>
     <h1>Billing claims</h1>
     <p class="mission">One clear place to see every medical claim: what was billed, what was paid and what needs fixing.</p>
 
+    <p class="privacy">Use sample data until your organization approves storage and access. The page locks after 15 minutes of inactivity.</p>
     <section id="drop" class="drop" aria-label="Add billing files">
       <p><strong>Drop billing files here</strong> to check them and add their claims.</p>
       <div class="actions">
@@ -76,7 +78,7 @@
             <li>Add older files first. The last version added is the one you see. Files added together are read in name order.</li>
             <li>"Latest update rejected" on a claim means its amounts may be out of date.</li>
             <li>You cannot remove a file from this page once it is added.</li>
-            <li>The page runs on this computer and sends nothing over the internet. Results are saved in the project folder.</li>
+            <li>The page runs on this computer and sends nothing over the internet. Results are saved in the configured billing folder outside the project.</li>
             <li>To stop the page, close the window that opened with it.</li>
           </ul>
         </div>
@@ -100,7 +102,7 @@
 
       <div class="toolbar">
         <nav id="views" aria-label="Results"></nav>
-        <input type="search" id="search" placeholder="Search" aria-label="Search this list">
+        <input type="search" autocomplete="off" spellcheck="false" id="search" placeholder="Search" aria-label="Search this list">
       </div>
       <p id="count" class="count" role="status"></p>
       <div id="tables"></div>

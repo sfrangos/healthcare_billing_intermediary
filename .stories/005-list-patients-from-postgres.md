@@ -8,8 +8,8 @@ As a developer, I want to print every row of the `patients` table, so that I can
 
 ## Acceptance criteria
 
-- Given the `PG*` environment variables point at a database with a `patients` table, when I run `python -m db.query_patients`, then it prints the row count and each row.
-- Given the table is empty, then it prints `No records found in table: patients`.
+- Given the `PG*` environment variables point at a database with a `patients` table, when I run `python -m db.query_patients`, then it prints only the row count. Add `--show-details` to print every row in an authorized terminal.
+- Given `--show-details` and an empty table, then it prints `No records found in table: patients`.
 
 ## Code
 

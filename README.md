@@ -21,7 +21,7 @@ You need Python 3.10 or newer. On Windows, double-click `open_billing_page.bat`.
 python main.py --ui
 ```
 
-A page opens in your browser. Drop your billing files on it to see the claims, what each patient and payer owes, and the rejected records. If you have no billing file handy, press **Attach sample billing file** to try the page with made-up claims. This saves nothing. Press **Download sample billing file** to see what a billing file looks like.
+A page opens in your browser. Use synthetic claims until the [patient data rules](PRIVACY.md) have been reviewed for your deployment. Drop your billing files on it to see the claims, what each patient and payer owes, and the rejected records. If you have no billing file handy, press **Attach sample billing file** to try the page with made-up claims. This saves nothing. Press **Download sample billing file** to see what a billing file looks like.
 
 ## How to Run
 
@@ -60,9 +60,11 @@ Once the environment is active, `python` means the copy inside `.venv`. If Power
 python main.py --ui
 ```
 
+The default billing folders live under `%USERPROFILE%\.healthcare_billing_intermediary` on Windows or `~/.healthcare_billing_intermediary` on macOS and Linux. Older installations should follow the [migration steps](PRIVACY.md#migration-from-the-old-project-folders).
+
 Drop files on the page or choose them. It adds their claims to the earlier ones, saves the results in `billing_output_files/`, and keeps a `.processed` copy of each file in `billing_input_files/`. If one file cannot be read, none of the files you added together are kept. Lists show up to 200 rows per page. Use **Previous** and **Next** to browse the rest. Search checks all pages.
 
-The page runs on your computer and does not answer other computers. It loads nothing from the internet. To stop it, press Ctrl+C in the window that started it, or close that window. If it is already running, starting it again opens the same page.
+The page runs on your computer and does not answer other computers. It loads nothing from the internet. To stop it, press Ctrl+C in the window that started it, or close that window. Use **Lock page** before stepping away. After a lock, refresh or 15 minutes of inactivity, launch the page again to get a fresh session.
 
 The rest of this section covers the command line, which does the same work without the page.
 
@@ -77,7 +79,7 @@ This reads the files in `sample_data/input/` and writes the results to `sample_d
 ### 5. Run your own files
 
 1. Read [Patient data](#patient-data) first if the files hold real claims.
-2. Put your `.json` files in `billing_input_files/`. Each must use one of the [supported schemas](#supported-input-schemas).
+2. Create `billing_input_files/` under the default root above with private permissions, then place your `.json` files there. Each must use one of the [supported schemas](#supported-input-schemas).
 3. Name the files so that newer ones sort last, for example with a date like `claims_20260219.json`. Files load in name order, and the last version of a claim wins.
 4. Preview the counts without changing anything: `python main.py --dry-run`
 5. Run it: `python main.py`
@@ -89,7 +91,7 @@ Put the new files in `billing_input_files/` and run `python main.py` again. New 
 
 The pipeline adds `.processed` to the name of each input file it reads, so the next run skips it. If a different file already has that name, it adds a number too, such as `claims.json.1.processed`.
 
-If an input file is malformed or has an unknown schema, the run stops and names the file. Nothing is changed, so fix or remove that file and run again.
+If an input file is malformed or has an unknown schema, the run stops and reports the file's position in sorted order. Nothing is changed, so fix or remove that file and run again.
 
 The pipeline stages all four outputs and keeps backups while it archives the inputs. If a write or rename fails, the pipeline rolls back the batch. A second run that needs the same writable folders stops until the first finishes.
 
@@ -102,6 +104,7 @@ To start over, remove the `.processed` suffix from every file you want included 
 | `--ui` | Opens the page in your browser. |
 | `--sample` | Runs on the made-up claims in `sample_data/`. |
 | `--dry-run` | Shows the counts without changing any file. |
+| `--retention-report DAYS` | Counts processed archives by modification age. Accepts `--input` and never deletes files. |
 | `--input FOLDER` | Reads `.json` files from another folder. |
 | `--output FOLDER` | Writes the results to another folder. |
 | `--rebuild` | Ignores earlier results and starts over. |
@@ -132,16 +135,17 @@ from pathlib import Path
 from etl.build_patient_claims_view import build_patient_view
 from etl.etl_merge_medical_billing import build_consolidated
 
-reports = Path("reports")
+root = Path.home() / ".healthcare_billing_intermediary"
+reports = root / "reports"
 consolidated = build_consolidated(
-    input_folder=Path("billing_input_files"),
+    input_folder=root / "billing_input_files",
     output_folder=reports,
     input_files=["claims_20260219.json"],
 )
 build_patient_view(consolidated, reports / "patients.json")
 ```
 
-The files are still renamed to `.processed`. Pass `keep_input=True` to leave them as they are. Git does not ignore folders you make yourself, so do not commit `reports`.
+The files are still renamed to `.processed`. Pass `keep_input=True` to leave them as they are. Keep custom billing directories outside Git checkouts and synchronized storage.
 
 ### Run the tests
 
@@ -156,8 +160,8 @@ GitHub runs them on every push and pull request, on Python 3.10 and 3.14. The da
 | Message | What to do |
 |---|---|
 | `No JSON input files found` | The input folder is empty or every file is already processed. Add new files, or use `--sample`. |
-| `Malformed JSON in input file ...` | The named file is not valid JSON or not UTF-8. Fix or remove it. |
-| `Unsupported schema in input file ...` | The named file has neither `billing_entries` nor `claims_payload` at the top level. |
+| `Malformed JSON in input file ...` | Check the indicated file for invalid JSON, duplicate keys or non-UTF-8 text. Fix or remove it. |
+| `Unsupported schema in input file ...` | The indicated file has neither `billing_entries` nor `claims_payload` at the top level. |
 | `Multiple schemas in input file ...` | Split the two lists into separate files, one per schema. |
 | `Unexpected structure in input file ...` | Check that the claims are a list of objects and that the provider, if supplied, is an object. |
 | `Another billing run is using ...` | Wait for the active run to finish. After an abrupt shutdown, confirm no run is active and check both folders for leftover `.billing-lock` directories. Verify or restore the results before removing the empty locks. |
@@ -273,22 +277,16 @@ Totals for all claims, for each payer and for each provider, with the most money
 
 ## Patient Data
 
-This repo is public. Git ignores everything in `billing_input_files/` and `billing_output_files/`, so real claims stay out of commits. Keep real claims in those two folders only, and keep made-up claims in `sample_data/`.
+Read [Patient data handling rules](PRIVACY.md) before importing records. The pipeline keeps live files outside the checkout and rejects recognized Git and OneDrive locations. The Git ignore rules also cover accidental JSON copies outside the sample directory.
 
-The files hold names, dates of birth and diagnosis codes in plain text, and so do the `.processed` files. The pipeline does not encrypt them, limit who can open them, or delete old ones. Its log has file names and counts, but no patient details.
-
-**Before you use real patient data:**
-
-- Have a privacy or compliance specialist review the setup.
-- Write down where the files are stored, who can open them, and when they are deleted.
-- Check that the project folder is not copied to a cloud drive that is not approved for patient data.
+Files contain identifiable details in readable form. Use approved encrypted storage, restrict OS and database access, and document retention and disposal before any real import. The application does not provide disk encryption or enforce a legal retention period.
 
 ## Known Gaps
 
 - Write-offs and adjustments are not supported. The input has no field for them, so a claim that includes one is rejected because its totals do not add up ([007](.stories/007-catch-amounts-that-do-not-add-up.md)).
 - Only the statuses Pending and Complete are accepted ([012](.stories/012-check-codes-statuses-and-dates.md)).
 - Codes are checked for format, not looked up in the official code lists.
-- The rules for storing real patient data are not written yet ([014](.stories/014-protect-patient-data.md)).
+- Deployment-specific access, encryption, auditing and retention still require approval ([014](.stories/014-protect-patient-data.md)).
 
 The [stories list](.stories/README.md) shows what is built.
 
@@ -326,8 +324,9 @@ healthcare_billing_intermediary/
 ├── .github/workflows/tests.yml          Runs the tests on GitHub
 ├── .stories/                            User stories and acceptance criteria
 ├── sample_data/                         Made-up claims, their results and the page's sample file
-├── billing_input_files/                 Your input files, ignored by Git
-└── billing_output_files/                Your results, ignored by Git
+├── PRIVACY.md                           Storage, access, retention and incident response
+├── billing_input_files/                 Legacy placeholder, ignored by Git
+└── billing_output_files/                Legacy placeholder, ignored by Git
 ```
 
 ## Supported Input Schemas
@@ -481,7 +480,7 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
 | `PGDATABASE` | `postgres` |
 | `PGUSER` | `postgres` |
 | `PGPASSWORD` | *(empty)* |
-| `PGSSLMODE` | *(not set)* |
+| `PGSSLMODE` | `verify-full` required for remote servers |
 
 1. Check the connection:
 
@@ -503,7 +502,7 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
 
 Loading adds new claims and updates existing ones. If an update moves a claim to another patient, the loader removes the former patient only if they have no other claims. If it fails, the database is unchanged. It never deletes a claim, so after `--rebuild` the database can still hold claims that are no longer in the file.
 
-To print every row of the `patients` table, including names and dates of birth:
+For a count without identifiers, run the following command. Add `--show-details` only when authorized to display patient details in a private terminal.
 
 ```
 python -m db.query_patients

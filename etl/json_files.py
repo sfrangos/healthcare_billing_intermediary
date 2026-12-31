@@ -3,8 +3,12 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
+from etl.paths import SAMPLE_OUTPUT_FOLDER, check_storage, private_folder
+
 
 def read_payload(path: Path, key: str) -> dict[str, Any]:
+    if path.is_symlink():
+        raise ValueError("Billing results cannot be symbolic links.")
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as exc:
@@ -21,7 +25,9 @@ def read_rows(path: Path, key: str) -> list[dict[str, Any]]:
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:
     """Write to a temporary file first, so a failed write leaves the old file intact."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.parent.parent != SAMPLE_OUTPUT_FOLDER or not path.parent.name.startswith(".billing-stage-"):
+        check_storage(path.parent)
+    private_folder(path.parent)
     file = NamedTemporaryFile(dir=path.parent, suffix=".json.tmp", mode="w", encoding="utf-8", delete=False)
     temporary = Path(file.name)
     try:

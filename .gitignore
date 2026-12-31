@@ -9,11 +9,18 @@ venv/
 
 # Local credentials
 .env
+.env.*
+!.env.example
+*.log
 
 # Input files the pipeline has already read
 *.processed
 
-# Real billing data. Only the made-up files in sample_data belong in Git.
+# Protect accidental copies and the old default folders.
+*.[jJ][sS][oO][nN]
+!/sample_data/**/*.json
+!/sample_data/*.json
+.healthcare_billing_intermediary/
 /billing_input_files/*
 /billing_output_files/*
 !/billing_input_files/.gitkeep
