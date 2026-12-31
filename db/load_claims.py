@@ -38,9 +38,10 @@ CLAIM_COLUMNS = (
 # Providers may send these as numbers, but the columns are text.
 ID_FIELDS = ("patient_id", "patient_name", "record_id", "claim_lifecycle_id", "claim_tracking_id")
 
-DELETE_PATIENTS_WITHOUT_CLAIMS = """
+DELETE_DISPLACED_PATIENTS = """
     DELETE FROM patients
-    WHERE NOT EXISTS (SELECT 1 FROM claims WHERE claims.patient_key = patients.patient_key)
+    WHERE patient_key = ANY(%s)
+      AND NOT EXISTS (SELECT 1 FROM claims WHERE claims.patient_key = patients.patient_key)
 """
 
 
@@ -61,6 +62,8 @@ def _patient_key(row: dict[str, Any]) -> str:
 
 
 def _database_row(row: dict[str, Any]) -> dict[str, Any]:
+    if not row.get("internal_billing_id") or "patient_id" not in row or "date_of_birth" not in row:
+        raise ValueError("Missing claim or patient identity in consolidated file")
     ids = {field: None if row.get(field) is None else str(row[field]) for field in ID_FIELDS}
     return {**dict.fromkeys(CLAIM_COLUMNS), **row, **ids, "patient_key": _patient_key(row)}
 
@@ -72,9 +75,14 @@ def load_claims(consolidated_path: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME) -> 
         return 0
     patients = {row["patient_key"]: row for row in rows}
     with postgres_connection() as conn, conn.cursor() as cur:
+        claim_ids = [row["internal_billing_id"] for row in rows]
+        cur.execute("SELECT patient_key FROM claims WHERE internal_billing_id = ANY(%s) FOR UPDATE", (claim_ids,))
+        previous_patients = {key for (key,) in cur.fetchall()}
         cur.executemany(_upsert("patients", PATIENT_COLUMNS), list(patients.values()))
         cur.executemany(_upsert("claims", CLAIM_COLUMNS), rows)
-        cur.execute(DELETE_PATIENTS_WITHOUT_CLAIMS)
+        displaced = previous_patients.difference(patients)
+        if displaced:
+            cur.execute(DELETE_DISPLACED_PATIENTS, (list(displaced),))
         conn.commit()
     return len(rows)
 
@@ -85,8 +93,9 @@ def main(arguments: list[str] | None = None) -> int:
     try:
         print(f"Loaded claims: {load_claims(parser.parse_args(arguments).file)}")
     except psycopg.Error as exc:
-        # The full error can hold a patient's whole row, so show only its first part.
-        print(f"Error, nothing was loaded: {exc.diag.message_primary or exc}", file=sys.stderr)
+        column = exc.diag.column_name
+        field = f" in {column}" if column in PATIENT_COLUMNS + CLAIM_COLUMNS else ""
+        print(f"Error, nothing was loaded: {type(exc).__name__}{field}", file=sys.stderr)
         return 1
     except (OSError, ValueError) as exc:
         print(f"Error, nothing was loaded: {exc}", file=sys.stderr)

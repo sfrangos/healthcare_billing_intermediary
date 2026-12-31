@@ -337,3 +337,98 @@ def test_output_and_log_hold_no_paths_or_patient_details(folders: Folders, caplo
     for field in ("patient_name", "patient_id", "date_of_birth", "icd10_code"):
         assert row[field] not in caplog.text
     assert not [name for name, text in folders.output_text().items() if folders.inputs.parent.name in text]
+
+
+@pytest.mark.parametrize("name", ["medical_billing_consolidated.json", "medical_billing_erroneous.json"])
+def test_missing_ledger_file_stops_incremental_run(folders: Folders, name: str) -> None:
+    folders.deliver("a.json", {}, {"claim_lifecycle_id": "bad", "patient_id": None})
+    (folders.outputs / name).unlink()
+    before = folders.output_text()
+    write_rmg_file(folders.inputs / "b.json", UPDATE)
+    with pytest.raises(ValueError, match="--rebuild"):
+        folders.run()
+    assert folders.output_text() == before
+    assert "b.json" in folders.input_names()
+    folders.run(rebuild=True)
+    assert folders.claims[CLAIM]["record_version"] == 1
+
+
+@pytest.mark.parametrize("damage", ["different run", "duplicate claim", "invalid version", "missing reasons", "truncated claims"])
+def test_damaged_ledger_is_not_overwritten(folders: Folders, damage: str) -> None:
+    folders.deliver("a.json", {}, {"claim_lifecycle_id": "bad", "patient_id": None})
+    path = folders.outputs / "medical_billing_consolidated.json"
+    payload = folders.payload
+    if damage == "different run":
+        payload["generated_at_utc"] = "different"
+    elif damage == "duplicate claim":
+        payload["consolidated_billing_entries"] *= 2
+        payload["etl_summary"]["total_records_loaded"] = 2
+    elif damage == "truncated claims":
+        payload["consolidated_billing_entries"].clear()
+    elif damage == "invalid version":
+        payload["consolidated_billing_entries"][0]["record_version"] = "one"
+    else:
+        path = folders.outputs / "medical_billing_erroneous.json"
+        payload = read(path)
+        del payload["erroneous_records"][0]["errors"]
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    before = folders.output_text()
+    with pytest.raises(ValueError, match="--rebuild"):
+        folders.deliver("b.json", UPDATE)
+    assert folders.output_text() == before
+
+
+def test_missing_record_id_cannot_clear_an_unidentified_rejection(folders: Folders) -> None:
+    folders.deliver("a.json", {"entry_id": None, "claim_lifecycle_id": None})
+    folders.deliver("b.json", {"entry_id": None})
+    assert len(folders.rejected) == 1
+    assert not folders.claims[CLAIM]["has_rejected_update"]
+
+
+def test_new_record_id_clears_a_rejection_matched_to_the_same_claim(folders: Folders) -> None:
+    folders.deliver("a.json", {})
+    folders.deliver("b.json", {"claim_lifecycle_id": None})
+    folders.deliver("c.json", UPDATE)
+    assert folders.rejected == []
+    assert not folders.claims[CLAIM]["has_rejected_update"]
+
+
+def test_ambiguous_record_id_does_not_guess_which_claim_changed(folders: Folders) -> None:
+    folders.deliver("a.json", {}, {"claim_lifecycle_id": "other"})
+    folders.deliver("b.json", {"claim_lifecycle_id": None})
+    assert not any(row["has_rejected_update"] for row in folders.claims.values())
+    folders.deliver("c.json", {})
+    assert len(folders.rejected) == 1
+
+
+def test_reused_record_id_does_not_clear_another_claims_rejection(folders: Folders) -> None:
+    folders.deliver("a.json", {})
+    folders.deliver("b.json", {"claim_lifecycle_id": None})
+    folders.deliver("c.json", {"claim_lifecycle_id": "other"})
+    assert len(folders.rejected) == 1
+    assert folders.claims[CLAIM]["has_rejected_update"]
+    folders.deliver("d.json", UPDATE)
+    assert folders.rejected == []
+
+
+def test_numeric_format_does_not_change_version(folders: Folders) -> None:
+    folders.deliver("a.json", {})
+    folders.deliver("b.json", {"charge_amount": 175})
+    assert folders.stats[0]["unchanged_from_file"] == 1
+    assert folders.claims[CLAIM]["record_version"] == 1
+
+
+def test_numeric_zero_is_a_tracking_id(folders: Folders) -> None:
+    folders.deliver("a.json", {"claim_lifecycle_id": 0, "patient_id": 0})
+    folders.deliver("b.json", {**UPDATE, "claim_lifecycle_id": 0, "patient_id": 0})
+    assert folders.claims[0]["record_version"] == 2
+    assert folders.rejected == []
+
+
+def test_overflowing_number_is_preserved_as_text_in_rejection(folders: Folders) -> None:
+    path = folders.inputs / "input.json"
+    write_rmg_file(path, {"charge_amount": "overflow"})
+    path.write_text(path.read_text(encoding="utf-8").replace('"overflow"', "1e999"), encoding="utf-8")
+    folders.run()
+    assert folders.rejected[0]["record"]["charge_amount"] == "1e999"
+    assert "Infinity" not in folders.output_text()["medical_billing_erroneous.json"]

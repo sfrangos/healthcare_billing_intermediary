@@ -15,11 +15,10 @@ from typing import Any
 
 from etl.build_billing_summary import summarize
 from etl.build_patient_claims_view import group_by_patient
-from etl.etl_merge_medical_billing import processed_path
-from etl.json_files import read_rows
+from etl.etl_merge_medical_billing import read_ledger, staged_consolidation
 from etl.money import add_up
-from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SAMPLE_BILLING_FILE, SUMMARY_NAME
-from etl.pipeline import run_pipeline
+from etl.paths import CONSOLIDATED_NAME, SAMPLE_BILLING_FILE
+from etl.pipeline import build_reports, run_pipeline
 
 logger = logging.getLogger(__name__)
 
@@ -41,8 +40,8 @@ HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
 }
-RESULT_NAMES = (CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SUMMARY_NAME)
 UNSAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+DEVICE_NAME = re.compile(r"^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *\.", re.IGNORECASE)
 
 CLAIM_FIELDS = (
     "record_id",
@@ -72,28 +71,41 @@ PATIENT_FIELDS = (
 
 
 def _pick(row: dict[str, Any], fields: tuple[str, ...]) -> dict[str, Any]:
-    return {field: row.get(field) for field in fields}
+    selected = {field: row.get(field) for field in fields}
+    for field, value in selected.items():
+        if isinstance(value, int) and abs(value) >= 2**53:
+            selected[field] = str(value)
+    return selected
 
 
 def read_results(output_folder: Path) -> dict[str, Any] | None:
     """Return what the page shows, or None before the first run."""
-    consolidated_path = output_folder / CONSOLIDATED_NAME
-    if not consolidated_path.exists():
+    ledger = read_ledger(output_folder)
+    if ledger is None:
         return None
-
-    # The patient view and summary files can be older than the claims, so work both out again.
-    claims = read_rows(consolidated_path, "consolidated_billing_entries")
-    error_path = output_folder / ERROR_NAME
-    rejected = read_rows(error_path, "erroneous_records") if error_path.exists() else []
+    claims = ledger.claims
+    rejected = ledger.rejected
     summary = summarize(claims)
+    patients = group_by_patient(claims)
+    patient_index = {
+        claim["internal_billing_id"]: index
+        for index, patient in enumerate(patients)
+        for claim in patient["claims"]
+    }
     return {
         "totals": {
             **summary["totals"],
             "paid_by_insurers": add_up(claims, "insurance_paid"),
             "paid_by_patients": add_up(claims, "patient_paid"),
         },
-        "claims": [_pick(claim, CLAIM_FIELDS) for claim in claims],
-        "patients": [_pick(patient, PATIENT_FIELDS) for patient in group_by_patient(claims)],
+        "claims": [
+            {**_pick(claim, CLAIM_FIELDS), "patient_index": patient_index[claim["internal_billing_id"]]}
+            for claim in claims
+        ],
+        "patients": [
+            {**_pick(patient, PATIENT_FIELDS), "patient_index": index}
+            for index, patient in enumerate(patients)
+        ],
         "by_payer": summary["by_payer"],
         "by_provider": summary["by_provider"],
         "rejected": [
@@ -126,7 +138,9 @@ def _uploaded_files(body: bytes) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
     names: set[str] = set()
     for name, content in uploads:
-        if not isinstance(name, str) or UNSAFE_NAME.search(name) or Path(name).suffix.lower() != ".json":
+        if not isinstance(name, str) or UNSAFE_NAME.search(name) or DEVICE_NAME.match(name):
+            raise ValueError("Choose a valid file name without a folder or reserved device name.")
+        if Path(name).suffix.lower() != ".json":
             raise ValueError(f"{name!r} cannot be added. The file name must end in .json.")
         # Windows treats names that differ only in case as the same file.
         if name.casefold() in names:
@@ -136,51 +150,19 @@ def _uploaded_files(body: bytes) -> dict[str, bytes]:
     return files
 
 
-def _read_all(paths: list[Path]) -> dict[Path, bytes | None]:
-    return {path: path.read_bytes() if path.exists() else None for path in paths}
+def add_files(files: dict[str, bytes], input_folder: Path, output_folder: Path) -> dict[str, Any]:
+    with staged_consolidation(input_folder, output_folder, uploads=files) as stage:
+        assert stage is not None
+        build_reports(stage)
+        results = read_results(stage)
+        summary = json.loads((stage / CONSOLIDATED_NAME).read_text(encoding="utf-8"))["etl_summary"]
 
-
-def _restore(earlier: dict[Path, bytes | None]) -> None:
-    """Put back the files that changed, and remove the ones that did not exist."""
-    current = _read_all(list(earlier))
-    for path, content in earlier.items():
-        if content is None:
-            path.unlink(missing_ok=True)
-        elif content != current[path]:
-            path.write_bytes(content)
-
-
-def add_files(files: dict[str, bytes], input_folder: Path, output_folder: Path) -> dict[str, int]:
-    """Save the files, process them, and return the counts. If anything fails, both folders are as before."""
-    input_folder.mkdir(parents=True, exist_ok=True)
-    earlier = _read_all([output_folder / name for name in RESULT_NAMES])
-    saved: list[Path] = []
-    try:
-        for name, content in files.items():
-            path = input_folder / name
-            try:
-                with path.open("xb") as file:
-                    saved.append(path)
-                    file.write(content)
-            except FileExistsError as exc:
-                raise ValueError(
-                    f"{name} is already waiting in {input_folder.name}. Move or rename one of the two files."
-                ) from exc
-        earlier |= _read_all([processed_path(path) for path in saved])
-        run_pipeline(input_folder, output_folder, sorted(files))
-    except Exception:
-        for path in saved:
-            path.unlink(missing_ok=True)
-        _restore(earlier)
-        raise
-
-    summary = json.loads((output_folder / CONSOLIDATED_NAME).read_text(encoding="utf-8"))["etl_summary"]
     counts: Counter[str] = Counter(files=len(files))
     for stats in summary["input_stats"]:
         for kind in ("new", "replaced", "unchanged"):
             counts[kind] += stats[f"{kind}_from_file"]
         counts["erroneous"] += stats["records_erroneous"]
-    return dict(counts)
+    return {"added": dict(counts), "results": results}
 
 
 class PageServer(ThreadingHTTPServer):
@@ -238,8 +220,7 @@ class PageHandler(BaseHTTPRequestHandler):
 
     def _add_files(self, body: bytes) -> dict[str, Any]:
         folders = self.server.input_folder, self.server.output_folder
-        added = add_files(_uploaded_files(body), *folders)
-        return {"added": added, "results": read_results(self.server.output_folder)}
+        return add_files(_uploaded_files(body), *folders)
 
     def _is_local(self) -> bool:
         """Refuse other host names, so a website cannot point its own name at this page and read it."""

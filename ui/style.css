@@ -87,6 +87,8 @@ button.link { padding: 0; border: 0; background: none; text-align: left; text-de
 #views button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 #search { width: 16rem; max-width: 100%; }
 .count { margin: .75rem 0; color: var(--quiet); }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0; }
+.pagination button:disabled { cursor: default; }
 
 .scroll { overflow-x: auto; background: var(--sheet); border: 1px solid var(--line); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

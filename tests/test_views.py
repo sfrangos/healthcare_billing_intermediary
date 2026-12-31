@@ -78,3 +78,13 @@ def test_summary_totals_are_exact_to_the_cent(tmp_path: Path) -> None:
 def test_summary_handles_a_missing_payer(tmp_path: Path) -> None:
     result = summary(tmp_path, {"insurance_provider": None}, {"insurance_provider": "Aetna"})
     assert {group["insurance_provider"] for group in result["by_payer"]} == {None, "Aetna"}
+
+
+def test_summary_distinguishes_providers_without_ids(tmp_path: Path) -> None:
+    result = summary(
+        tmp_path,
+        {"provider_id": None, "provider_name": "One"},
+        {"provider_id": None, "provider_name": "Two"},
+        {"provider_id": None, "provider_name": "One"},
+    )
+    assert [(p["provider_name"], p["claims"]) for p in result["by_provider"]] == [("One", 2), ("Two", 1)]

@@ -7,6 +7,7 @@ from typing import Any
 from etl.json_files import read_rows, write_json
 from etl.money import add_up
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, PATIENT_VIEW_NAME
+from etl.run_files import lock_folder
 
 logger = logging.getLogger(__name__)
 
@@ -88,4 +89,5 @@ def build_patient_view(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    build_patient_view()
+    with lock_folder(OUTPUT_FOLDER):
+        build_patient_view()

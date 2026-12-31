@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 import main
+from etl.paths import SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER
 from tests.helpers import read, sample_row, write_rmg_file
 
 OUTPUT_NAMES = [
@@ -88,3 +89,62 @@ def test_sample_cannot_be_combined_with_folders(options: list[str]) -> None:
     with pytest.raises(SystemExit) as stop:
         main.main(["--sample", *options])
     assert stop.value.code == 2
+
+
+@pytest.mark.parametrize("fail_at", [1, 2, 3, 4])
+def test_partial_publish_restores_all_outputs(
+    options: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail_at: int
+) -> None:
+    assert main.main(options) == 0
+    output = tmp_path / "out"
+    before = {p.name: p.read_bytes() for p in output.iterdir()}
+    write_rmg_file(tmp_path / "in" / "b.json", {"patient_id": None})
+    replace = Path.replace
+    published = 0
+
+    def fail_one_write(self: Path, target: Path) -> Path:
+        nonlocal published
+        if target.parent == output and self.parent.name.startswith(".billing-stage-"):
+            published += 1
+            if published == fail_at:
+                raise PermissionError("report is locked")
+        return replace(self, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", fail_one_write)
+        assert main.main(options) == 1
+    assert {p.name: p.read_bytes() for p in output.iterdir()} == before
+    assert names(tmp_path / "in") == ["a.json.processed", "b.json"]
+    assert main.main(options) == 0
+
+
+def test_archive_failure_preserves_duplicate_and_reports(
+    options: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert main.main(options) == 0
+    output = tmp_path / "out"
+    before = {p.name: p.read_bytes() for p in output.iterdir()}
+    inputs = tmp_path / "in"
+    write_rmg_file(inputs / "a.json", {})
+    write_rmg_file(inputs / "b.json", {"claim_lifecycle_id": "other"})
+    replace = Path.replace
+
+    def fail_last_archive(self: Path, target: Path) -> Path:
+        if self == inputs / "b.json":
+            raise PermissionError("locked input")
+        return replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", fail_last_archive)
+    assert main.main(options) == 1
+    assert {p.name: p.read_bytes() for p in output.iterdir()} == before
+    assert names(inputs) == ["a.json", "a.json.processed", "b.json"]
+    assert (inputs / "a.json").read_bytes() == (inputs / "a.json.processed").read_bytes()
+
+
+def test_sample_outputs_match_documented_examples(tmp_path: Path) -> None:
+    main.run_pipeline(SAMPLE_INPUT_FOLDER, tmp_path, rebuild=True, keep_input=True)
+    for name in OUTPUT_NAMES:
+        actual = read(tmp_path / name)
+        expected = read(SAMPLE_OUTPUT_FOLDER / name)
+        del actual["generated_at_utc"], expected["generated_at_utc"]
+        assert actual == expected, name

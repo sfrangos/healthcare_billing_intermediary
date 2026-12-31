@@ -1,6 +1,7 @@
 import math
 import re
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 
@@ -10,6 +11,14 @@ ALLOWED_STATUSES = {"pending", "complete"}
 # CPT codes are four digits and a digit or letter. HCPCS codes are a letter and four digits.
 CPT_FORMAT = re.compile(r"[0-9]{4}[0-9A-Z]|[A-Z][0-9]{4}")
 ICD10_FORMAT = re.compile(r"[A-Z][0-9][0-9A-Z](\.?[0-9A-Z]{1,4})?")
+
+
+def missing_id(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def usable_id(value: Any) -> bool:
+    return not missing_id(value) and not isinstance(value, (bool, dict, list))
 
 
 class ClaimRecordValidator:
@@ -40,22 +49,22 @@ class ClaimRecordValidator:
         "insurance_paid",
         "patient_paid",
     )
-    _TOTALS_TOLERANCE = 0.01
+    _TOTALS_TOLERANCE = Decimal("0.01")
 
     def validate(self, row: dict[str, Any]) -> list[str]:
         errors: list[str] = []
 
-        if not row.get("patient_id"):
+        if missing_id(row.get("patient_id")):
             errors.append("Missing required patient identifier (patient_id/member_id).")
 
         source_schema = row.get("source_schema")
-        if source_schema == "schema_rmg" and not row.get("claim_lifecycle_id"):
+        if source_schema == "schema_rmg" and missing_id(row.get("claim_lifecycle_id")):
             errors.append("Missing required tracking ID: claim_lifecycle_id.")
-        elif source_schema == "schema_svp" and not row.get("claim_tracking_id"):
+        elif source_schema == "schema_svp" and missing_id(row.get("claim_tracking_id")):
             errors.append("Missing required tracking ID: claim_tracking_id.")
 
         for field in self._TEXT_FIELDS:
-            if isinstance(row.get(field), (dict, list)):
+            if isinstance(row.get(field), (bool, dict, list)):
                 errors.append(f"Invalid field type: {field} (expected text or a number).")
 
         if not self._is_valid_date(row.get("date_of_birth")):
@@ -75,8 +84,11 @@ class ClaimRecordValidator:
                 errors.append(f"Missing or invalid code format: {field}.")
 
         for field in self._NUMERIC_FIELDS:
-            if not self._is_number(row.get(field)):
+            amount = row.get(field)
+            if not self._is_number(amount):
                 errors.append(f"Invalid numeric field type: {field}.")
+            elif abs(amount) >= 10**10 or round(amount, 2) != amount:
+                errors.append(f"Invalid amount: {field} must fit 10 whole digits and at most two decimal places.")
 
         for field in self._NON_NEGATIVE_FIELDS:
             amount = row.get(field)
@@ -104,7 +116,7 @@ class ClaimRecordValidator:
         if not all(self._is_number(row.get(field)) for field in self._NUMERIC_FIELDS):
             return []
         charge, insurance_due, patient_due, insurance_paid, patient_paid, balance = (
-            float(row[field]) for field in self._NUMERIC_FIELDS
+            Decimal(str(row[field])) for field in self._NUMERIC_FIELDS
         )
 
         errors: list[str] = []
@@ -122,9 +134,8 @@ class ClaimRecordValidator:
             )
         return errors
 
-    def _differs(self, first: float, second: float) -> bool:
-        # Rounding removes float noise, so a difference of exactly one cent is allowed.
-        return round(abs(first - second), 6) > self._TOTALS_TOLERANCE
+    def _differs(self, first: Decimal, second: Decimal) -> bool:
+        return abs(first - second) > self._TOTALS_TOLERANCE
 
     @staticmethod
     def _is_number(value: Any) -> bool:

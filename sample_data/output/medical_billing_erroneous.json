@@ -294,7 +294,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0105",
-        "internal_billing_id": "mbid_d706951357efcc998058"
+        "internal_billing_id": "mbid_34c86159fbcae4edc62a"
       }
     },
     {
@@ -630,7 +630,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0019",
-        "internal_billing_id": "mbid_173b25f79b0635a8f654"
+        "internal_billing_id": "mbid_fe5fbc2537ffd3f3b3a7"
       }
     },
     {

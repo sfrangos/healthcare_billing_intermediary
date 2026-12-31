@@ -60,7 +60,7 @@ Once the environment is active, `python` means the copy inside `.venv`. If Power
 python main.py --ui
 ```
 
-Drop files on the page or choose them. It adds their claims to the earlier ones, saves the results in `billing_output_files/`, and keeps a `.processed` copy of each file in `billing_input_files/`. If one file cannot be read, none of the files you added together are kept.
+Drop files on the page or choose them. It adds their claims to the earlier ones, saves the results in `billing_output_files/`, and keeps a `.processed` copy of each file in `billing_input_files/`. If one file cannot be read, none of the files you added together are kept. Lists show up to 200 rows per page. Use **Previous** and **Next** to browse the rest. Search checks all pages.
 
 The page runs on your computer and does not answer other computers. It loads nothing from the internet. To stop it, press Ctrl+C in the window that started it, or close that window. If it is already running, starting it again opens the same page.
 
@@ -90,6 +90,8 @@ Put the new files in `billing_input_files/` and run `python main.py` again. New 
 The pipeline adds `.processed` to the name of each input file it reads, so the next run skips it. If a different file already has that name, it adds a number too, such as `claims.json.1.processed`.
 
 If an input file is malformed or has an unknown schema, the run stops and names the file. Nothing is changed, so fix or remove that file and run again.
+
+The pipeline stages all four outputs and keeps backups while it archives the inputs. If a write or rename fails, the pipeline rolls back the batch. A second run that needs the same writable folders stops until the first finishes.
 
 To start over, remove the `.processed` suffix from every file you want included and run `python main.py --rebuild`. **This replaces all earlier results with the claims in those files.**
 
@@ -156,7 +158,9 @@ GitHub runs them on every push and pull request, on Python 3.10 and 3.14. The da
 | `No JSON input files found` | The input folder is empty or every file is already processed. Add new files, or use `--sample`. |
 | `Malformed JSON in input file ...` | The named file is not valid JSON or not UTF-8. Fix or remove it. |
 | `Unsupported schema in input file ...` | The named file has neither `billing_entries` nor `claims_payload` at the top level. |
-| `Unexpected structure in input file ...` | A section of the named file is empty or the wrong type, such as `"billing_entries": null`. |
+| `Multiple schemas in input file ...` | Split the two lists into separate files, one per schema. |
+| `Unexpected structure in input file ...` | Check that the claims are a list of objects and that the provider, if supplied, is an object. |
+| `Another billing run is using ...` | Wait for the active run to finish. After an abrupt shutdown, confirm no run is active and check both folders for leftover `.billing-lock` directories. Verify or restore the results before removing the empty locks. |
 | `Cannot add to the earlier results ...` | The named file in `billing_output_files/` is damaged. Restore it from a backup, or start over with `--rebuild`. |
 | `Permission denied` or `Access is denied` | An input or output file is open in another program. Close it and run again. |
 | `Python was not found` on Windows | Use `py` instead of `python`, or turn off the `python.exe` alias in Settings > Apps > Advanced app settings > App execution aliases. |
@@ -243,7 +247,7 @@ One entry per patient, sorted by name, with that patient's claims sorted by serv
 
 ### medical_billing_summary.json
 
-Totals for all claims, for each payer and for each provider, with the most money owed first. Shortened example:
+Totals for all claims, for each payer and for each provider, with the most money owed first. Providers without IDs are grouped by name. Shortened example:
 
 ```json
 {
@@ -309,6 +313,7 @@ healthcare_billing_intermediary/
 │   ├── build_patient_claims_view.py     Patient view
 │   ├── build_billing_summary.py         Totals by payer and provider
 │   ├── json_files.py                    Reads and writes the output files
+│   ├── run_files.py                     Folder locks, upload cleanup and output backups
 │   ├── money.py                         Adds up amounts
 │   └── paths.py                         Folder and file names
 ├── db/                                  PostgreSQL scripts
@@ -327,7 +332,7 @@ healthcare_billing_intermediary/
 
 ## Supported Input Schemas
 
-The pipeline picks the schema from the file's top-level keys.
+The pipeline accepts exactly one recognized list of claims per file. Duplicate JSON keys are rejected.
 
 | | `schema_rmg` | `schema_svp` |
 |---|---|---|
@@ -434,13 +439,13 @@ Every normalized record is checked against these rules before it enters the cons
 
 - `patient_id` is required.
 - `claim_lifecycle_id` is required for RMG records; `claim_tracking_id` is required for SVP records.
-- IDs and `patient_name` must be text or a number, not a list or object.
+- IDs and `patient_name` must be text or a number. Required IDs cannot be blank. Numeric zero is valid. Send long identifiers as strings to preserve every digit in a browser.
 - `date_of_birth` and `service_date` must be valid dates in YYYY-MM-DD format.
 - `service_date` must not be in the future or before `date_of_birth`.
 - `cpt_code` must look like a CPT or HCPCS code, such as `99213`, `0001F` or `J1100`.
 - `icd10_code` must look like an ICD-10 code, such as `I10` or `E78.5`.
 - `payment_status` must be Pending or Complete, in upper or lower case. To allow others, add them to `ALLOWED_STATUSES` in `etl/billing_validators.py`.
-- All financial fields (`charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be numeric and finite.
+- All financial fields (`charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be finite numbers with at most ten digits before the decimal point and two after it, matching the PostgreSQL columns.
 - `charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid` and `patient_paid` must not be negative.
 - `insurance_paid` must not exceed `insurance_due`.
 - `insurance_due` plus `patient_responsibility` must equal `charge_amount`, within one cent.
@@ -449,7 +454,7 @@ Every normalized record is checked against these rules before it enters the cons
 
 ## Deduplication
 
-When the same claim arrives again, in the same run or a later one, the pipeline keeps the version it read last. It matches claims on `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). If neither is present, it uses `(source_schema, provider_id, record_id)`.
+When the same claim arrives again, in the same run or a later one, the pipeline keeps the version it read last. It matches claims on `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). For rejected records without a usable tracking ID, the pipeline can match a unique claim by schema, provider ID and record ID. Missing or ambiguous record IDs leave the rejection listed for review.
 
 A claim that arrives again with no changes keeps its version number. Files are not compared by date, so processing an old file again puts its older version back.
 
@@ -459,7 +464,7 @@ If an update is rejected, the older valid version stays and `has_rejected_update
 
 1. Create a new class in `billing_normalizers.py` that extends `BaseClaimNormalizer`.
 2. Set `source_schema` to a unique name (e.g. `"schema_xyz"`).
-3. Implement `can_handle()` to detect the schema by a top-level key.
+3. Set `entries_key` and `provider_key` to the top-level keys for the claims list and provider object.
 4. Implement `normalize_rows()` to map source fields to the canonical fields listed above.
 5. Add an instance to the `DEFAULT_NORMALIZER_REGISTRY` list.
 6. If the new schema has a unique tracking ID field, update the validator in `billing_validators.py` and `claim_key` in `claim_ledger.py`.
@@ -496,7 +501,7 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
    python -m db.load_claims
    ```
 
-Loading adds new claims and updates existing ones, so you can repeat it safely. If it fails, the database is unchanged. It never deletes a claim, so after `--rebuild` the database can still hold claims that are no longer in the file.
+Loading adds new claims and updates existing ones. If an update moves a claim to another patient, the loader removes the former patient only if they have no other claims. If it fails, the database is unchanged. It never deletes a claim, so after `--rebuild` the database can still hold claims that are no longer in the file.
 
 To print every row of the `patients` table, including names and dates of birth:
 

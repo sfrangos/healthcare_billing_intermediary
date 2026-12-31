@@ -1,4 +1,4 @@
-const MAX_ROWS = 200;
+const PAGE_SIZE = 200;
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const whole = new Intl.NumberFormat("en-US");
 const $ = (id) => document.getElementById(id);
@@ -30,7 +30,7 @@ const views = {
   claims: {
     label: "Claims",
     tables: [{
-      rows: () => (patient ? results.claims.filter((claim) => isFor(patient, claim)) : results.claims),
+      rows: () => (patient ? results.claims.filter((claim) => claim.patient_index === patient.patient_index) : results.claims),
       columns: [
         ["Claim", { ...code("record_id"), extra: (row) => row.has_rejected_update && flag() }],
         ["Patient", text("patient_name")],
@@ -132,9 +132,33 @@ function table(columns, rows) {
   return scroll;
 }
 
-// The same three fields that the patient list is grouped by.
-function isFor(person, claim) {
-  return ["patient_id", "patient_name", "date_of_birth"].every((field) => claim[field] === person[field]);
+function pagedTable(columns, rows, title) {
+  if (rows.length <= PAGE_SIZE) return table(columns, rows);
+
+  const section = element("div");
+  const controls = element("div", undefined, "pagination");
+  const previous = element("button", "Previous");
+  const next = element("button", "Next");
+  const range = element("span");
+  range.setAttribute("role", "status");
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", `${title || views[view].label} pages`);
+  controls.append(previous, range, next);
+  const content = element("div");
+  section.append(controls, content);
+
+  function render(start) {
+    const end = Math.min(start + PAGE_SIZE, rows.length);
+    previous.disabled = start === 0;
+    next.disabled = end === rows.length;
+    previous.onclick = () => render(start - PAGE_SIZE);
+    next.onclick = () => render(end);
+    range.textContent = `${whole.format(start + 1)}–${whole.format(end)} of ${whole.format(rows.length)}`;
+    content.replaceChildren(table(columns, rows.slice(start, end)));
+  }
+
+  render(0);
+  return section;
 }
 
 function openView(name, onlyPatient = null) {
@@ -160,21 +184,18 @@ function drawView() {
 function drawTables() {
   const wanted = $("search").value.trim().toLowerCase();
   let found = 0;
-  let cut = false;
   const parts = [];
   for (const { title, rows, columns } of views[view].tables) {
     const matches = rows().filter((row) =>
       columns.some(([, column]) => column.value(row).toLowerCase().includes(wanted)));
     if (!matches.length) continue;
     found += matches.length;
-    cut ||= matches.length > MAX_ROWS;
     if (title) parts.push(element("h2", title));
-    parts.push(table(columns, matches.slice(0, MAX_ROWS)));
+    parts.push(pagedTable(columns, matches, title));
   }
   $("tables").replaceChildren(...parts);
 
-  if (cut) $("count").textContent = `Showing the first ${MAX_ROWS} of ${whole.format(found)}. Search to find the rest.`;
-  else if (wanted) $("count").textContent = found ? `${plural(found, "match", "matches")} for "${wanted}"` : `Nothing matches "${wanted}".`;
+  if (wanted) $("count").textContent = found ? `${plural(found, "match", "matches")} for "${wanted}"` : `Nothing matches "${wanted}".`;
   else if (patient) $("count").textContent = `Only claims for ${asText(patient.patient_name)}. Select Claims to see them all.`;
   else $("count").textContent = found ? "" : view === "rejected" ? "No rejected records." : "Nothing to show yet.";
 }
@@ -254,7 +275,7 @@ function addFiles(files) {
     show(answer.results, false);
     const { added } = answer;
     const parts = [
-      `${plural(added.new, "new claim")}`,
+      plural(added.new, "new claim"),
       added.replaced && `${plural(added.replaced, "claim")} updated`,
       added.unchanged && `${added.unchanged} unchanged`,
       added.erroneous && `${plural(added.erroneous, "record")} rejected`,

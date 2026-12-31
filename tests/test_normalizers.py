@@ -29,3 +29,18 @@ def test_input_with_byte_order_mark_is_read(tmp_path: Path) -> None:
     source.write_text('{"billing_entries": [{"entry_id": "RMG-1"}]}', encoding="utf-8-sig")
     rows = DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source, load_order=1)
     assert rows[0]["record_id"] == "RMG-1"
+
+
+@pytest.mark.parametrize("content", [
+    '{"billing_entries": {}, "provider": {}}',
+    '{"claims_payload": ""}',
+    '{"claims_payload": [], "provider_profile": null}',
+    '{"billing_entries": [], "claims_payload": [{}]}',
+    '{"billing_entries": [{}], "billing_entries": []}',
+    '{"billing_entries": [{"patient_id": 1, "patient_id": 2}]}',
+])
+def test_ambiguous_or_malformed_sections_are_not_skipped(tmp_path: Path, content: str) -> None:
+    source = tmp_path / "broken.json"
+    source.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match="broken.json"):
+        DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source, load_order=1)

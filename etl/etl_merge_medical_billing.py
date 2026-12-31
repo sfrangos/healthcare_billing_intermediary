@@ -1,14 +1,19 @@
 import logging
+import shutil
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
-from etl.claim_ledger import ClaimLedger, internal_billing_id
-from etl.json_files import read_rows, write_json
-from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER
+from etl.claim_ledger import ClaimLedger, claim_key, internal_billing_id
+from etl.json_files import read_payload, write_json
+from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER, PATIENT_VIEW_NAME, SUMMARY_NAME
+from etl.run_files import lock_folder, publish, save_uploads
 
 logger = logging.getLogger(__name__)
 
@@ -35,16 +40,16 @@ def processed_path(source_path: Path) -> Path:
 
 def _mark_processed(source_paths: list[Path]) -> None:
     """Rename every file, or none, so a failed run can be repeated."""
-    renamed: list[tuple[Path, Path]] = []
-    try:
-        for source_path in source_paths:
-            archive_path = processed_path(source_path)
-            source_path.replace(archive_path)
-            renamed.append((source_path, archive_path))
-    except OSError:
-        for source_path, archive_path in renamed:
-            archive_path.replace(source_path)
-        raise
+    with ExitStack() as undo:
+        for source in source_paths:
+            archive = processed_path(source)
+            if archive.exists():
+                source.unlink()
+                undo.callback(shutil.copy2, archive, source)
+            else:
+                source.replace(archive)
+                undo.callback(archive.replace, source)
+        undo.pop_all()
 
 
 def _enrich_row(row: dict[str, Any]) -> dict[str, Any]:
@@ -61,12 +66,47 @@ def _error_entry(row: dict[str, Any], errors: list[str]) -> dict[str, Any]:
     return {**{field: row.get(field) for field in fields}, "errors": errors, "record": row}
 
 
-def _load_ledger(consolidated_path: Path, error_path: Path) -> ClaimLedger:
+def read_ledger(folder: Path) -> ClaimLedger | None:
+    consolidated = folder / CONSOLIDATED_NAME
+    errors = folder / ERROR_NAME
+    if not any((folder / name).exists() for name in (CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SUMMARY_NAME)):
+        return None
     try:
-        claims = read_rows(consolidated_path, "consolidated_billing_entries") if consolidated_path.exists() else []
-        rejected = read_rows(error_path, "erroneous_records") if error_path.exists() else []
-        if not all(isinstance(entry.get("record"), dict) for entry in rejected):
-            raise ValueError(f"{error_path.name} has an entry without its record")
+        if not consolidated.exists() or not errors.exists():
+            raise ValueError(f"both {CONSOLIDATED_NAME} and {ERROR_NAME} are required")
+        data = read_payload(consolidated, "consolidated_billing_entries")
+        rejected_data = read_payload(errors, "erroneous_records")
+        if data.get("generated_at_utc") != rejected_data.get("generated_at_utc"):
+            raise ValueError("the claims and rejections are from different runs")
+        claims = data["consolidated_billing_entries"]
+        rejected = rejected_data["erroneous_records"]
+        summary = data.get("etl_summary", {})
+        if not isinstance(summary, dict) or summary.get("total_records_loaded", len(claims)) != len(claims):
+            raise ValueError(f"{consolidated.name} has an inconsistent record count")
+        if rejected_data.get("total_erroneous_records", len(rejected)) != len(rejected):
+            raise ValueError(f"{errors.name} has an inconsistent record count")
+        seen = set()
+        for row in claims:
+            key = claim_key(row)
+            version = row.get("record_version", 1)
+            if (
+                key in seen or key[0] == "record"
+                or type(version) is not int or version < 1
+                or not isinstance(row.get("has_rejected_update", False), bool)
+                or DEFAULT_RECORD_VALIDATOR.validate(row)
+            ):
+                raise ValueError(f"{consolidated.name} contains a duplicate or invalid claim")
+            seen.add(key)
+        for entry in rejected:
+            reasons = entry.get("errors")
+            record = entry.get("record")
+            if (
+                not isinstance(record, dict) or not isinstance(record.get("source_schema"), str)
+                or not isinstance(entry.get("matched_claim_id"), (str, type(None)))
+                or not isinstance(reasons, list) or not reasons
+                or not all(isinstance(reason, str) for reason in reasons)
+            ):
+                raise ValueError(f"{errors.name} has an invalid rejection")
     except ValueError as exc:
         raise ValueError(
             f"Cannot add to the earlier results: {exc}. Restore the file, or use --rebuild to start over."
@@ -83,20 +123,66 @@ def build_consolidated(
     keep_input: bool = False,
     dry_run: bool = False,
 ) -> Path:
-    """Add input files to the consolidated claims and return the consolidated file's path.
+    """Add input files to the ledger without building the two reports."""
+    with staged_consolidation(
+        input_folder, output_folder, input_files, rebuild=rebuild, keep_input=keep_input, dry_run=dry_run
+    ):
+        return output_folder / CONSOLIDATED_NAME
 
-    rebuild ignores the earlier results, keep_input leaves the input files in place,
-    and dry_run only logs the counts.
-    """
+
+@contextmanager
+def staged_consolidation(
+    input_folder: Path,
+    output_folder: Path,
+    input_files: list[str] | None = None,
+    *,
+    rebuild: bool = False,
+    keep_input: bool = False,
+    dry_run: bool = False,
+    uploads: dict[str, bytes] | None = None,
+) -> Iterator[Path | None]:
+    """Publish the ledger and any reports built by the caller as one batch."""
     if input_folder.resolve() == output_folder.resolve():
         raise ValueError("Input and output must be different folders")
-    files = default_input_files(input_folder) if input_files is None else input_files
-    if not files:
-        raise ValueError(f"No JSON input files found in: {input_folder}")
+    with ExitStack() as stack:
+        if uploads is not None:
+            if dry_run or keep_input or input_files is not None:
+                raise ValueError("Uploads must be processed as a separate batch")
+            input_folder.mkdir(parents=True, exist_ok=True)
+            input_files = sorted(uploads)
+        if not input_folder.is_dir():
+            raise ValueError(f"Input folder not found: {input_folder}")
+        if not dry_run:
+            output_folder.mkdir(parents=True, exist_ok=True)
+            if not keep_input:
+                stack.enter_context(lock_folder(input_folder))
+            stack.enter_context(lock_folder(output_folder))
 
-    consolidated_path = output_folder / CONSOLIDATED_NAME
-    error_path = output_folder / ERROR_NAME
-    ledger = ClaimLedger([], []) if rebuild else _load_ledger(consolidated_path, error_path)
+        files = default_input_files(input_folder) if input_files is None else input_files
+        if not files:
+            raise ValueError(f"No JSON input files found in: {input_folder}")
+        if any(Path(name).name != name or Path(name).suffix.lower() != ".json" for name in files):
+            raise ValueError("Expected JSON file names in the input folder")
+        if len(set(map(Path, files))) != len(files):
+            raise ValueError("Each input file must be listed only once")
+        if uploads is not None:
+            stack.enter_context(save_uploads(input_folder, uploads))
+
+        prior = None if rebuild else read_ledger(output_folder)
+        stage = None
+        if not dry_run:
+            stage = Path(stack.enter_context(TemporaryDirectory(dir=output_folder, prefix=".billing-stage-")))
+        _consolidate(input_folder, files, prior or ClaimLedger([], []), stage, rebuild, keep_input)
+        yield stage
+        if stage is not None:
+            with publish(stage, output_folder):
+                if not keep_input:
+                    _mark_processed([input_folder / filename for filename in files])
+
+
+def _consolidate(
+    input_folder: Path, files: list[str], ledger: ClaimLedger, stage: Path | None, rebuild: bool, keep_input: bool
+) -> None:
     carried_over = len(ledger.claims)
     logger.info("Processing %d input file(s), %d claims carried over", len(files), carried_over)
 
@@ -136,10 +222,10 @@ def build_consolidated(
         logger.info("Read %s: %d valid, %d erroneous", filename, valid, counts["erroneous"])
 
     flagged = sum(row["has_rejected_update"] for row in ledger.claims)
-    if not dry_run:
+    if stage is not None:
         generated_at = datetime.now(timezone.utc).isoformat()
         write_json(
-            error_path,
+            stage / ERROR_NAME,
             {
                 "generated_at_utc": generated_at,
                 "source_folder": input_folder.name,
@@ -148,7 +234,7 @@ def build_consolidated(
             },
         )
         write_json(
-            consolidated_path,
+            stage / CONSOLIDATED_NAME,
             {
                 "generated_at_utc": generated_at,
                 "etl_summary": {
@@ -166,16 +252,12 @@ def build_consolidated(
                 "consolidated_billing_entries": ledger.claims,
             },
         )
-        # Mark inputs only once their claims are saved, so a failed run can be repeated.
-        if not keep_input:
-            _mark_processed([input_folder / filename for filename in files])
 
     logger.info(
         "%s: %d consolidated, %d erroneous, %d replaced, %d with a rejected update",
-        "Dry run, nothing was changed" if dry_run else "ETL complete",
+        "Dry run, nothing was changed" if stage is None else "Claims checked",
         len(ledger.claims), len(ledger.rejected), totals["replaced"], flagged,
     )
-    return consolidated_path
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import main
-from etl.etl_merge_medical_billing import build_consolidated
+from etl.etl_merge_medical_billing import build_consolidated, staged_consolidation
 from tests.helpers import read, write_rmg_file
 from ui import server as ui_server
 
@@ -181,7 +181,7 @@ def test_file_already_waiting_is_not_overwritten(page: Page) -> None:
     assert page.input_names() == ["b.json"]
 
 
-@pytest.mark.parametrize("name", ["../a.json", "..\\a.json", "C:a.json", "a.json:x.json", "/a.json", "a.txt", ".json", "", "a\n.json"])
+@pytest.mark.parametrize("name", ["../a.json", "..\\a.json", "C:a.json", "a.json:x.json", "/a.json", "CON.json", "LPT1.data.json", "a.txt", ".json", "", "a\n.json"])
 def test_unsafe_file_names_are_refused(page: Page, name: str) -> None:
     status, _ = page.send((name, page.claims_file({})))
     assert status == 400
@@ -299,3 +299,30 @@ def test_ui_option_cannot_be_combined_with_run_options(option: str) -> None:
     with pytest.raises(SystemExit) as stop:
         main.main(["--ui", option])
     assert stop.value.code == 2
+
+
+@pytest.mark.parametrize("shared", ["inputs", "outputs"])
+def test_overlapping_browser_and_cli_writes_are_refused(page: Page, shared: str, tmp_path: Path) -> None:
+    inputs = page.inputs if shared == "inputs" else tmp_path / "other-inputs"
+    outputs = page.outputs if shared == "outputs" else tmp_path / "other-outputs"
+    inputs.mkdir()
+    write_rmg_file(inputs / "cli.json", {})
+    with staged_consolidation(inputs, outputs):
+        status, answer = page.send(("page.json", page.claims_file({"claim_lifecycle_id": "other"})))
+        assert status == 400 and "Another billing run" in answer["error"]
+        assert not (page.inputs / "page.json").exists()
+    assert (inputs / "cli.json.processed").exists()
+    assert page.send(("page.json", page.claims_file({"claim_lifecycle_id": "other"})))[0] == 200
+
+
+def test_large_patient_ids_survive_browser_number_precision(page: Page) -> None:
+    rows = [
+        {"claim_lifecycle_id": str(i), "patient_id": patient_id}
+        for i, patient_id in enumerate([2**53, 2**53 + 1, str(2**53)])
+    ]
+    _, answer = page.send(("claims.json", page.claims_file(*rows)))
+    results = answer["results"]
+    assert [c["patient_id"] for c in results["claims"]] == [str(r["patient_id"]) for r in rows]
+    assert len({c["patient_index"] for c in results["claims"]}) == 3
+    for claim in results["claims"]:
+        assert results["patients"][claim["patient_index"]]["patient_id"] == claim["patient_id"]

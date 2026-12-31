@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 
-def read_rows(path: Path, key: str) -> list[dict[str, Any]]:
-    """Return the list of objects stored under key in one of the pipeline's own files."""
+def read_payload(path: Path, key: str) -> dict[str, Any]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as exc:
@@ -12,15 +12,21 @@ def read_rows(path: Path, key: str) -> list[dict[str, Any]]:
     rows = payload.get(key) if isinstance(payload, dict) else None
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise ValueError(f"{path.name} has no valid list of {key}")
-    return rows
+    return payload
+
+
+def read_rows(path: Path, key: str) -> list[dict[str, Any]]:
+    return read_payload(path, key)[key]
 
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:
     """Write to a temporary file first, so a failed write leaves the old file intact."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f"{path.name}.tmp")
+    file = NamedTemporaryFile(dir=path.parent, suffix=".json.tmp", mode="w", encoding="utf-8", delete=False)
+    temporary = Path(file.name)
     try:
-        temporary.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        with file:
+            json.dump(payload, file, indent=2, allow_nan=False)
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)

@@ -3,6 +3,8 @@ import json
 from collections import defaultdict
 from typing import Any
 
+from etl.billing_validators import usable_id
+
 Row = dict[str, Any]
 Key = tuple[str, ...]
 
@@ -14,7 +16,7 @@ def claim_key(row: Row) -> Key:
     """Return the key that every version of a claim shares: its claim ID, or its record if it has none."""
     for field in ("claim_lifecycle_id", "claim_tracking_id"):
         claim_id = row.get(field)
-        if claim_id and not isinstance(claim_id, (dict, list)):
+        if usable_id(claim_id):
             return (field, str(claim_id))
     return _record_key(row)
 
@@ -29,8 +31,12 @@ def internal_billing_id(row: Row) -> str:
     return f"mbid_{digest}"
 
 
-def _content(row: Row) -> str:
-    return json.dumps({field: value for field, value in row.items() if field not in _LOAD_FIELDS}, sort_keys=True)
+def _content(row: Row) -> Row:
+    return {field: value for field, value in row.items() if field not in _LOAD_FIELDS}
+
+
+def _has_record_id(row: Row) -> bool:
+    return usable_id(row.get("provider_id")) and usable_id(row.get("record_id"))
 
 
 class ClaimLedger:
@@ -38,11 +44,9 @@ class ClaimLedger:
 
     def __init__(self, claims: list[Row], rejected: list[Row]) -> None:
         self._claims: dict[Key, Row] = {}
-        self._claim_by_record: dict[Key, Key] = {}
+        self._claims_by_record: defaultdict[Key, set[Key]] = defaultdict(set)
         self._rejected: dict[str, Row] = {}
         self._rejected_by_key: defaultdict[Key, set[str]] = defaultdict(set)
-        for entry in rejected:
-            self._store_rejected(entry)
         for row in claims:
             self._store(
                 {
@@ -52,6 +56,8 @@ class ClaimLedger:
                     "has_rejected_update": row.get("has_rejected_update", False),
                 }
             )
+        for entry in rejected:
+            self.add_rejected(entry)
 
     @property
     def claims(self) -> list[Row]:
@@ -77,24 +83,46 @@ class ClaimLedger:
 
     def add_rejected(self, entry: Row) -> None:
         """List a rejected record, and flag the claim it was meant to update."""
-        self._store_rejected(entry)
-        key = claim_key(entry["record"])
-        key = self._claim_by_record.get(key, key)
+        row = entry["record"]
+        key = claim_key(row)
+        content = json.dumps(_content(row), sort_keys=True)
+        if content in self._rejected:
+            return
+        self._rejected[content] = entry
+        if key[0] == "record":
+            if not _has_record_id(row):
+                return
+            # A provider may reuse the record ID after this rejection. Keep the original match.
+            if "matched_claim_id" in entry:
+                if entry["matched_claim_id"] is None:
+                    return
+                field = "claim_tracking_id" if row["source_schema"] == "schema_svp" else "claim_lifecycle_id"
+                key = (field, entry["matched_claim_id"])
+            else:
+                matches = self._claims_by_record.get(key, set())
+                if len(matches) > 1:
+                    entry["matched_claim_id"] = None
+                    return
+                if matches:
+                    key = next(iter(matches))
+                    entry["matched_claim_id"] = key[1]
+        self._rejected_by_key[key].add(content)
         if key in self._claims:
             self._claims[key]["has_rejected_update"] = True
 
     def _store(self, row: Row) -> None:
-        # A replaced claim keeps its place in the output.
-        self._claims[claim_key(row)] = row
-        if row.get("record_id"):
-            self._claim_by_record[_record_key(row)] = claim_key(row)
-
-    def _store_rejected(self, entry: Row) -> None:
-        content = _content(entry["record"])
-        self._rejected.setdefault(content, entry)
-        self._rejected_by_key[claim_key(entry["record"])].add(content)
+        key = claim_key(row)
+        previous = self._claims.get(key)
+        if previous and _has_record_id(previous):
+            self._claims_by_record[_record_key(previous)].discard(key)
+        self._claims[key] = row
+        if _has_record_id(row):
+            self._claims_by_record[_record_key(row)].add(key)
 
     def _clear_rejected(self, row: Row) -> None:
-        for key in (claim_key(row), _record_key(row)):
+        keys = [claim_key(row)]
+        if _has_record_id(row) and len(self._claims_by_record[_record_key(row)]) == 1:
+            keys.append(_record_key(row))
+        for key in keys:
             for content in self._rejected_by_key.pop(key, ()):
                 self._rejected.pop(content, None)

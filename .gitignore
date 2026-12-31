@@ -21,3 +21,6 @@ venv/
 
 # Unfinished output files
 *.json.tmp
+.billing-stage-*/
+.billing-backup-*/
+.billing-lock/

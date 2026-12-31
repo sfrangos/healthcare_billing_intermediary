@@ -22,3 +22,5 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [016 Run the tests on every push](016-run-tests-on-github.md) | Done |
 | [017 Summarize money owed](017-summarize-money-owed.md) | Done |
 | [018 Use a page instead of files](018-use-a-page-instead-of-files.md) | Done |
+| [019 Recover from a failed billing run](019-recover-from-a-failed-billing-run.md) | Done |
+| [020 Keep claims and corrections distinct](020-keep-claims-and-corrections-distinct.md) | Done |

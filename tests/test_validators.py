@@ -138,3 +138,17 @@ def test_service_date_must_not_be_before_birth() -> None:
 def test_text_fields_must_not_hold_objects_or_lists(field: str, value: object) -> None:
     errors = DEFAULT_RECORD_VALIDATOR.validate({**sample_row(), field: value})
     assert errors == [f"Invalid field type: {field} (expected text or a number)."]
+
+
+@pytest.mark.parametrize("field", ["patient_id", "claim_lifecycle_id"])
+@pytest.mark.parametrize("value", [True, False, "  "])
+def test_required_identifiers_cannot_be_boolean_or_blank(field: str, value: object) -> None:
+    errors = DEFAULT_RECORD_VALIDATOR.validate({**sample_row(), field: value})
+    assert len(errors) == 1 and field in errors[0]
+
+
+@pytest.mark.parametrize("amount", [175.001, 10**10, 1e308])
+def test_amounts_must_fit_database_precision(amount: float) -> None:
+    row = {**sample_row(), "charge_amount": amount, "insurance_due": amount,
+           "patient_responsibility": 0, "remaining_balance": amount}
+    assert any("charge_amount" in error for error in DEFAULT_RECORD_VALIDATOR.validate(row))

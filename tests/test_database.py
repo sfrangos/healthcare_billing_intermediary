@@ -13,7 +13,7 @@ import pytest
 
 from tests.helpers import sample_row
 
-if not os.getenv("BILLING_TEST_DB"):
+if os.getenv("BILLING_TEST_DB") != "1":
     pytest.skip("BILLING_TEST_DB is not set", allow_module_level=True)
 
 from db.load_claims import load_claims, main  # noqa: E402
@@ -115,3 +115,19 @@ def test_patients_are_printed(tmp_path: Path, capsys: pytest.CaptureFixture[str]
     print_all_patients()
     out = capsys.readouterr().out
     assert "Total records: 1" in out and "James Carter" in out
+
+
+def test_load_preserves_unrelated_patients(tmp_path: Path) -> None:
+    create_tables()
+    execute("INSERT INTO patients VALUES ('unrelated', 'other', NULL, '1980-01-01')")
+    load_claims(claims_file(tmp_path, {}))
+    load_claims(claims_file(tmp_path, {"patient_name": "Changed"}))
+    assert query("SELECT count(*) FROM patients") == [(2,)]
+    assert query("SELECT patient_id FROM patients WHERE patient_key = 'unrelated'") == [("other",)]
+
+
+def test_invalid_date_is_not_echoed(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    create_tables()
+    path = claims_file(tmp_path, {"date_of_birth": "private-patient-value"})
+    assert main([str(path)]) == 1
+    assert "private-patient-value" not in capsys.readouterr().err

@@ -4,9 +4,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from etl.billing_validators import missing_id
 from etl.json_files import read_rows, write_json
 from etl.money import add_up
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, SUMMARY_NAME
+from etl.run_files import lock_folder
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +26,13 @@ def _group(rows: list[dict[str, Any]], key: str, *labels: str) -> list[dict[str,
     """Total the rows for each value of key, with the most money owed first."""
     groups: dict[Any, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
-        groups[row.get(key)].append(row)
+        value = row.get(key)
+        if key == "provider_id" and missing_id(value):
+            value = ("name", row.get("provider_name"))
+        groups[value].append(row)
     totals = [
-        {key: value, **{label: group[-1].get(label) for label in labels}, **_totals(group)}
-        for value, group in groups.items()
+        {**{field: group[-1].get(field) for field in (key, *labels)}, **_totals(group)}
+        for group in groups.values()
     ]
     return sorted(totals, key=lambda group: (-group["remaining"], str(group[key])))
 
@@ -59,4 +64,5 @@ def build_billing_summary(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    build_billing_summary()
+    with lock_folder(OUTPUT_FOLDER):
+        build_billing_summary()

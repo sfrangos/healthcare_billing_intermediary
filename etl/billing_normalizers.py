@@ -1,15 +1,29 @@
 import json
+import math
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
 
+def _parse_float(token: str) -> float | str:
+    value = float(token)
+    return value if math.isfinite(value) else token
+
+
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return result
+
+
 class BaseClaimNormalizer(ABC):
     source_schema: str
+    entries_key: str
+    provider_key: str
 
-    @abstractmethod
     def can_handle(self, data: dict[str, Any]) -> bool:
-        raise NotImplementedError
+        return self.entries_key in data
 
     @abstractmethod
     def normalize_rows(self, data: dict[str, Any], source_file: str, load_order: int) -> list[dict[str, Any]]:
@@ -18,14 +32,13 @@ class BaseClaimNormalizer(ABC):
 
 class SchemaRmgNormalizer(BaseClaimNormalizer):
     source_schema = "schema_rmg"
-
-    def can_handle(self, data: dict[str, Any]) -> bool:
-        return "billing_entries" in data
+    entries_key = "billing_entries"
+    provider_key = "provider"
 
     def normalize_rows(self, data: dict[str, Any], source_file: str, load_order: int) -> list[dict[str, Any]]:
-        provider = data.get("provider", {})
+        provider = data.get(self.provider_key, {})
         rows: list[dict[str, Any]] = []
-        for entry in data.get("billing_entries", []):
+        for entry in data[self.entries_key]:
             rows.append(
                 {
                     "source_file": source_file,
@@ -62,14 +75,13 @@ class SchemaRmgNormalizer(BaseClaimNormalizer):
 
 class SchemaSvpNormalizer(BaseClaimNormalizer):
     source_schema = "schema_svp"
-
-    def can_handle(self, data: dict[str, Any]) -> bool:
-        return "claims_payload" in data
+    entries_key = "claims_payload"
+    provider_key = "provider_profile"
 
     def normalize_rows(self, data: dict[str, Any], source_file: str, load_order: int) -> list[dict[str, Any]]:
-        provider = data.get("provider_profile", {})
+        provider = data.get(self.provider_key, {})
         rows: list[dict[str, Any]] = []
-        for entry in data.get("claims_payload", []):
+        for entry in data[self.entries_key]:
             rows.append(
                 {
                     "source_file": source_file,
@@ -110,20 +122,23 @@ class ClaimNormalizerRegistry:
 
     def normalize_file_rows(self, source_path: Path, load_order: int) -> list[dict[str, Any]]:
         try:
-            # NaN and Infinity are not valid JSON. Kept as text, they fail the numeric check.
-            data = json.loads(source_path.read_text(encoding="utf-8-sig"), parse_constant=str)
-        except ValueError as exc:
+            data = json.loads(
+                source_path.read_text(encoding="utf-8-sig"),
+                parse_constant=str, parse_float=_parse_float, object_pairs_hook=_unique_fields,
+            )
+        except (ValueError, RecursionError) as exc:
             raise ValueError(f"Malformed JSON in input file {source_path.name}: {exc}") from exc
-        if not isinstance(data, dict):
+        matches = [n for n in self.normalizers if n.can_handle(data)] if isinstance(data, dict) else []
+        if not matches:
             raise ValueError(f"Unsupported schema in input file: {source_path.name}")
-        for normalizer in self.normalizers:
-            if not normalizer.can_handle(data):
-                continue
-            try:
-                return normalizer.normalize_rows(data, source_path.name, load_order)
-            except (AttributeError, TypeError) as exc:
-                raise ValueError(f"Unexpected structure in input file {source_path.name}: {exc}") from exc
-        raise ValueError(f"Unsupported schema in input file: {source_path.name}")
+        if len(matches) > 1:
+            raise ValueError(f"Multiple schemas in input file: {source_path.name}")
+        normalizer = matches[0]
+        entries = data[normalizer.entries_key]
+        provider = data.get(normalizer.provider_key, {})
+        if not isinstance(provider, dict) or not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+            raise ValueError(f"Unexpected structure in input file: {source_path.name}")
+        return normalizer.normalize_rows(data, source_path.name, load_order)
 
 
 DEFAULT_NORMALIZER_REGISTRY = ClaimNormalizerRegistry(
