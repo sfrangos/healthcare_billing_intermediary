@@ -1,0 +1,90 @@
+:root {
+  color-scheme: light;
+  --page: #f2f5f8;
+  --sheet: #ffffff;
+  --ink: #16324a;
+  --quiet: #566b7d;
+  --line: #d5dee6;
+  --insurers: #1c6e8c;
+  --patients: #7fb7c9;
+  --open: #e0a030;
+  --problem: #a62b1f;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+main { max-width: 76rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+h1 { margin: 0 0 1rem; font-size: 1.5rem; font-weight: 600; }
+h2 { margin: 1.5rem 0 .5rem; font-size: 1.125rem; font-weight: 600; }
+
+button, input {
+  font: inherit;
+  color: inherit;
+  padding: .45rem .9rem;
+  border: 1px solid #8497a7;
+  border-radius: 4px;
+  background: var(--sheet);
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--ink); }
+button:disabled { cursor: wait; opacity: .6; }
+button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+button.link { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--insurers); outline-offset: 2px; }
+
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 2px dashed #8497a7;
+  background: var(--sheet);
+}
+.drop.over { border-color: var(--insurers); background: #e4f0f5; }
+.drop p { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+#message { margin: 1rem 0 0; padding-left: .75rem; border-left: 4px solid var(--insurers); }
+#message.problem { border-color: var(--problem); color: var(--problem); }
+
+.owed { margin: 2.5rem 0 .75rem; font-size: 1.25rem; }
+.owed #owed { font-size: 2.25rem; font-weight: 600; line-height: 1.1; }
+.bar { display: flex; height: 2.5rem; background: var(--line); }
+.bar span { flex: 0 1 0; min-width: 0; }
+.insurers { background: var(--insurers); }
+.patients { background: var(--patients); }
+.open { background: var(--open); }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .5rem; }
+.legend b { font-weight: 600; }
+
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; }
+#views { display: flex; flex-wrap: wrap; gap: .5rem; }
+#views button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+#search { width: 16rem; max-width: 100%; }
+.count { margin: .75rem 0; color: var(--quiet); }
+
+.scroll { overflow-x: auto; background: var(--sheet); border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .55rem .9rem; text-align: left; vertical-align: top; }
+th { color: var(--quiet); font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--line); }
+tr + tr td { border-top: 1px solid var(--line); }
+.number { text-align: right; white-space: nowrap; }
+.code { white-space: nowrap; }
+.flag { display: block; color: var(--problem); }
+td ul { margin: 0; padding-left: 1.1rem; }
+
+@media (max-width: 40rem) {
+  main { padding: 1.25rem 1rem 3rem; }
+  #search { width: 100%; }
+}

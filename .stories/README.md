@@ -21,3 +21,4 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [015 Load results into PostgreSQL](015-load-results-into-postgres.md) | Done |
 | [016 Run the tests on every push](016-run-tests-on-github.md) | Done |
 | [017 Summarize money owed](017-summarize-money-owed.md) | Done |
+| [018 Use a page instead of files](018-use-a-page-instead-of-files.md) | Done |

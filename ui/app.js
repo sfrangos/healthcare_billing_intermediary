@@ -1,0 +1,293 @@
+const MAX_ROWS = 200;
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const whole = new Intl.NumberFormat("en-US");
+const $ = (id) => document.getElementById(id);
+
+let results = null;
+let showingSample = false;
+let view = "claims";
+
+const asText = (value) => {
+  if (value === null || value === undefined || value === "") return "Missing";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+};
+const plural = (count, one, many = `${one}s`) => `${whole.format(count)} ${count === 1 ? one : many}`;
+
+const text = (field) => ({ value: (row) => asText(row[field]) });
+const amount = (field) => ({ value: (row) => money.format(row[field]), className: "number" });
+const number = (field) => ({ value: (row) => whole.format(row[field]), className: "number" });
+const code = (field) => ({ value: (row) => asText(row[field]), className: "code" });
+
+const totalColumns = [
+  ["Claims", number("claims")],
+  ["Charged", amount("charged")],
+  ["Paid", amount("paid")],
+  ["Still owed", amount("remaining")],
+];
+
+const views = {
+  claims: {
+    label: "Claims",
+    tables: [{
+      rows: () => results.claims,
+      columns: [
+        ["Claim", { ...code("record_id"), extra: (row) => row.has_rejected_update && flag() }],
+        ["Patient", text("patient_name")],
+        ["Patient ID", code("patient_id")],
+        ["Service date", code("service_date")],
+        ["Service", text("service_description")],
+        ["Payer", text("insurance_provider")],
+        ["Status", text("payment_status")],
+        ["Charged", amount("charge_amount")],
+        ["Paid", { value: (row) => money.format(row.insurance_paid + row.patient_paid), className: "number" }],
+        ["Still owed", amount("remaining_balance")],
+      ],
+    }],
+  },
+  patients: {
+    label: "Patients",
+    tables: [{
+      rows: () => results.patients,
+      columns: [
+        ["Patient", { value: (row) => asText(row.patient_name), open: (row) => showClaimsOf(row) }],
+        ["Patient ID", code("patient_id")],
+        ["Date of birth", code("date_of_birth")],
+        ["Claims", number("total_claims")],
+        ["Charged", amount("total_charged")],
+        ["Paid", amount("total_paid")],
+        ["Still owed", amount("total_remaining")],
+      ],
+    }],
+  },
+  totals: {
+    label: "Payers and providers",
+    tables: [
+      { title: "Payers", rows: () => results.by_payer, columns: [["Payer", text("insurance_provider")], ...totalColumns] },
+      { title: "Providers", rows: () => results.by_provider, columns: [["Provider", text("provider_name")], ...totalColumns] },
+    ],
+  },
+  rejected: {
+    label: "Rejected",
+    tables: [{
+      rows: () => results.rejected,
+      columns: [
+        ["Record", code("record_id")],
+        ["Patient", text("patient_name")],
+        ["Why it was rejected", { value: (row) => row.errors.join(" "), list: (row) => row.errors }],
+        ["File", text("source_file")],
+      ],
+    }],
+  },
+};
+
+// Values come from the providers' files, so they are always added as text and never as HTML.
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+
+function flag() {
+  return element("span", "Latest update rejected", "flag");
+}
+
+function cell(row, column) {
+  const node = element("td", undefined, column.className);
+  if (column.list) {
+    const list = element("ul");
+    list.append(...column.list(row).map((item) => element("li", item)));
+    node.append(list);
+  } else if (column.open) {
+    const button = element("button", column.value(row), "link");
+    button.type = "button";
+    button.addEventListener("click", () => column.open(row));
+    node.append(button);
+  } else {
+    node.append(column.value(row));
+  }
+  const extra = column.extra?.(row);
+  if (extra) node.append(extra);
+  return node;
+}
+
+function table(columns, rows) {
+  const node = element("table");
+  const head = element("tr");
+  for (const [label, column] of columns) {
+    const th = element("th", label, column.className);
+    th.scope = "col";
+    head.append(th);
+  }
+  node.createTHead().append(head);
+  const body = node.createTBody();
+  for (const row of rows) {
+    const line = element("tr");
+    line.append(...columns.map(([, column]) => cell(row, column)));
+    body.append(line);
+  }
+  const scroll = element("div", undefined, "scroll");
+  scroll.append(node);
+  return scroll;
+}
+
+function showClaimsOf(patient) {
+  $("search").value = asText(patient.patient_id);
+  view = "claims";
+  drawView();
+}
+
+function drawView() {
+  const counts = { claims: results.claims.length, patients: results.patients.length, rejected: results.rejected.length };
+  $("views").replaceChildren(...Object.entries(views).map(([name, { label }]) => {
+    const button = element("button", name in counts ? `${label} (${whole.format(counts[name])})` : label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(name === view));
+    button.addEventListener("click", () => {
+      view = name;
+      $("search").value = "";
+      drawView();
+      $("views").querySelector('[aria-pressed="true"]').focus();
+    });
+    return button;
+  }));
+  drawTables();
+}
+
+function drawTables() {
+  const wanted = $("search").value.trim().toLowerCase();
+  let found = 0;
+  let cut = false;
+  const parts = [];
+  for (const { title, rows, columns } of views[view].tables) {
+    const matches = rows().filter((row) =>
+      columns.some(([, column]) => column.value(row).toLowerCase().includes(wanted)));
+    if (!matches.length) continue;
+    found += matches.length;
+    cut ||= matches.length > MAX_ROWS;
+    if (title) parts.push(element("h2", title));
+    parts.push(table(columns, matches.slice(0, MAX_ROWS)));
+  }
+  $("tables").replaceChildren(...parts);
+
+  if (cut) $("count").textContent = `Showing the first ${MAX_ROWS} of ${whole.format(found)}. Search to find the rest.`;
+  else if (wanted) $("count").textContent = found ? `${plural(found, "match", "matches")} for "${wanted}"` : `Nothing matches "${wanted}".`;
+  else $("count").textContent = found ? "" : view === "rejected" ? "No rejected records." : "Nothing to show yet.";
+}
+
+function drawTotals() {
+  const { charged, remaining, paid_by_insurers: insurers, paid_by_patients: patients } = results.totals;
+  $("owed").textContent = $("still-owed").textContent = money.format(remaining);
+  $("charged").textContent = money.format(charged);
+  $("paid-insurers").textContent = money.format(insurers);
+  $("paid-patients").textContent = money.format(patients);
+  for (const [id, value] of [["bar-insurers", insurers], ["bar-patients", patients], ["bar-owed", remaining]]) {
+    $(id).style.flexGrow = Math.max(value, 0);
+  }
+}
+
+function show(newResults, isSample) {
+  results = newResults;
+  showingSample = isSample;
+  $("sample").textContent = isSample ? "Hide sample claims" : "Show sample claims";
+  $("results").hidden = !results;
+  if (!results) return;
+  view = "claims";
+  $("search").value = "";
+  drawTotals();
+  drawView();
+}
+
+function say(message, isProblem = false) {
+  $("message").textContent = message;
+  $("message").classList.toggle("problem", isProblem);
+  $("message").hidden = !message;
+}
+
+async function ask(path, body) {
+  let response;
+  try {
+    response = await fetch(path, body && { method: "POST", body: JSON.stringify(body) });
+  } catch {
+    throw new Error("The billing page has stopped. Start it again, then reload this page.");
+  }
+  const answer = await response.json();
+  if (!response.ok) throw new Error(answer.error);
+  return answer;
+}
+
+async function whileBusy(message, action) {
+  if ($("choose").disabled) return;
+  $("choose").disabled = $("sample").disabled = true;
+  say(message);
+  try {
+    say(await action());
+  } catch (error) {
+    say(error.message, true);
+  } finally {
+    $("choose").disabled = $("sample").disabled = false;
+  }
+}
+
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, content: reader.result.split(",")[1] ?? "" });
+    reader.onerror = () => reject(new Error(`${file.name} could not be read. Choose it again.`));
+    reader.readAsDataURL(file);
+  });
+}
+
+function addFiles(files) {
+  if (!files.length) return;
+  whileBusy(`Checking ${plural(files.length, "file")}…`, async () => {
+    const read = await Promise.all([...files].map(readFile));
+    const answer = await ask("api/files", { files: read }).catch((error) => {
+      throw new Error(`Could not add the files. ${error.message}`);
+    });
+    show(answer.results, false);
+    const { added } = answer;
+    const parts = [
+      `${plural(added.new, "new claim")}`,
+      added.replaced && `${plural(added.replaced, "claim")} updated`,
+      added.unchanged && `${added.unchanged} unchanged`,
+      added.erroneous && `${plural(added.erroneous, "record")} rejected`,
+    ].filter(Boolean);
+    return `Added ${plural(added.files, "file")}: ${parts.join(", ")}.`;
+  });
+}
+
+async function loadOwn() {
+  show((await ask("api/results")).results, false);
+  return "";
+}
+
+$("choose").addEventListener("click", () => $("files").click());
+$("files").addEventListener("change", () => {
+  addFiles([...$("files").files]);
+  $("files").value = "";
+});
+$("sample").addEventListener("click", () => {
+  if (showingSample) return whileBusy("Loading your claims…", loadOwn);
+  whileBusy("Loading sample claims…", async () => {
+    show((await ask("api/sample")).results, true);
+    return "These are made-up claims. Nothing was saved.";
+  });
+});
+$("search").addEventListener("input", drawTables);
+
+// The whole window accepts files, so a near miss does not open the file in the browser.
+addEventListener("dragover", (event) => {
+  event.preventDefault();
+  $("drop").classList.add("over");
+});
+addEventListener("dragleave", (event) => {
+  if (!event.relatedTarget) $("drop").classList.remove("over");
+});
+addEventListener("drop", (event) => {
+  event.preventDefault();
+  $("drop").classList.remove("over");
+  addFiles([...event.dataTransfer.files]);
+});
+
+whileBusy("Loading your claims…", loadOwn);

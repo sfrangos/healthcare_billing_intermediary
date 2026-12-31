@@ -1,0 +1,205 @@
+import base64
+import json
+import threading
+from collections.abc import Iterator
+from http.client import HTTPConnection
+from pathlib import Path
+
+import pytest
+
+import main
+from tests.helpers import read, write_rmg_file
+from ui import server as ui_server
+
+
+class Page:
+    """The running page, with folders of its own."""
+
+    def __init__(self, root: Path) -> None:
+        self.inputs = root / "in"
+        self.outputs = root / "out"
+        self.drafts = root / "drafts"
+        self.drafts.mkdir()
+        self.server = ui_server.create_server(self.inputs, self.outputs, port=0)
+        self.port = self.server.server_address[1]
+        self.origin = f"http://127.0.0.1:{self.port}"
+
+    def request(self, method: str, path: str, body: str | None = None, **headers: str) -> tuple[int, str, dict]:
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request(method, path, body, {name.replace("_", "-"): value for name, value in headers.items()})
+            response = connection.getresponse()
+            return response.status, response.read().decode("utf-8"), dict(response.getheaders())
+        finally:
+            connection.close()
+
+    def get(self, path: str) -> dict:
+        status, text, _ = self.request("GET", path)
+        assert status == 200, text
+        return json.loads(text)
+
+    def send(self, *files: tuple[str, bytes], origin: str | None = None) -> tuple[int, dict]:
+        body = {"files": [{"name": name, "content": base64.b64encode(data).decode()} for name, data in files]}
+        status, text, _ = self.request("POST", "/api/files", json.dumps(body), Origin=origin or self.origin)
+        return status, json.loads(text)
+
+    def claims_file(self, *entries: dict) -> bytes:
+        path = self.drafts / "draft.json"
+        write_rmg_file(path, *entries)
+        return path.read_bytes()
+
+    def input_names(self) -> list[str]:
+        return sorted(path.name for path in self.inputs.iterdir()) if self.inputs.exists() else []
+
+
+@pytest.fixture
+def page(tmp_path: Path) -> Iterator[Page]:
+    page = Page(tmp_path)
+    thread = threading.Thread(target=page.server.serve_forever, kwargs={"poll_interval": 0.01})
+    thread.start()
+    yield page
+    page.server.shutdown()
+    page.server.server_close()
+    thread.join()
+
+
+def test_page_and_its_files_are_served(page: Page) -> None:
+    for path, kind in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css")):
+        status, text, headers = page.request("GET", path)
+        assert status == 200 and text
+        assert headers["Content-Type"].startswith(kind)
+        assert headers["Cache-Control"] == "no-store"
+        assert "default-src 'none'" in headers["Content-Security-Policy"]
+
+
+@pytest.mark.parametrize("path", ["/main.py", "/../main.py", "/server.py", "/api/nope"])
+def test_other_files_are_not_served(page: Page, path: str) -> None:
+    assert page.request("GET", path)[0] == 404
+
+
+def test_no_results_before_the_first_file(page: Page) -> None:
+    assert page.get("/api/results") == {"results": None}
+
+
+def test_added_file_is_processed_and_shown(page: Page) -> None:
+    data = page.claims_file({}, {"claim_lifecycle_id": "CLM-2", "patient_id": None})
+    status, answer = page.send(("claims.json", data))
+    assert status == 200, answer
+    assert answer["added"] == {"files": 1, "new": 1, "replaced": 0, "unchanged": 0, "erroneous": 1}
+    results = answer["results"]
+    assert [claim["patient_name"] for claim in results["claims"]] == ["James Carter"]
+    assert results["totals"]["remaining"] == 175.0
+    assert [patient["total_remaining"] for patient in results["patients"]] == [175.0]
+    assert results["rejected"][0]["errors"] == ["Missing required patient identifier (patient_id/member_id)."]
+    assert page.input_names() == ["claims.json.processed"]
+    assert page.get("/api/results")["results"] == results
+
+
+def test_totals_split_what_insurers_and_patients_paid(page: Page) -> None:
+    paid = {"insurance_paid": 100.0, "patient_paid": 25.0, "remaining_balance": 50.0}
+    totals = page.send(("a.json", page.claims_file(paid)))[1]["results"]["totals"]
+    assert (totals["paid_by_insurers"], totals["paid_by_patients"], totals["remaining"]) == (100.0, 25.0, 50.0)
+
+
+def test_later_files_add_to_earlier_claims(page: Page) -> None:
+    page.send(("a.json", page.claims_file({})))
+    _, answer = page.send(("b.json", page.claims_file({"claim_lifecycle_id": "CLM-2"})))
+    assert len(answer["results"]["claims"]) == 2
+
+
+def test_only_the_added_files_are_processed(page: Page) -> None:
+    page.inputs.mkdir()
+    write_rmg_file(page.inputs / "waiting.json", {"claim_lifecycle_id": "CLM-WAITING"})
+    _, answer = page.send(("a.json", page.claims_file({})))
+    assert len(answer["results"]["claims"]) == 1
+    assert page.input_names() == ["a.json.processed", "waiting.json"]
+
+
+def test_bad_file_changes_nothing_and_leaves_no_copy(page: Page) -> None:
+    page.send(("a.json", page.claims_file({})))
+    before = page.get("/api/results")
+    good = page.claims_file({"claim_lifecycle_id": "CLM-2"})
+    status, answer = page.send(("b.json", good), ("c.json", b"{broken"))
+    assert status == 400 and "c.json" in answer["error"]
+    assert page.input_names() == ["a.json.processed"]
+    assert page.get("/api/results") == before
+
+
+def test_file_already_waiting_is_not_overwritten(page: Page) -> None:
+    page.inputs.mkdir()
+    (page.inputs / "b.json").write_text("mine", encoding="utf-8")
+    status, answer = page.send(("a.json", page.claims_file({})), ("b.json", page.claims_file({})))
+    assert status == 400 and "b.json" in answer["error"]
+    assert (page.inputs / "b.json").read_text(encoding="utf-8") == "mine"
+    assert page.input_names() == ["b.json"]
+
+
+@pytest.mark.parametrize("name", ["../a.json", "..\\a.json", "C:a.json", "a.json:x.json", "/a.json", "a.txt", ".json", "", "a\n.json"])
+def test_unsafe_file_names_are_refused(page: Page, name: str) -> None:
+    status, _ = page.send((name, page.claims_file({})))
+    assert status == 400
+    assert page.input_names() == []
+    assert not (page.inputs.parent / "a.json").exists()
+
+
+@pytest.mark.parametrize("body", ["", "[]", "{}", '{"files": []}', '{"files": [1]}', '{"files": [{"name": "a.json", "content": "*"}]}'])
+def test_malformed_requests_are_refused(page: Page, body: str) -> None:
+    status, text, _ = page.request("POST", "/api/files", body, Origin=page.origin)
+    assert status == 400 and json.loads(text)["error"]
+
+
+def test_other_websites_cannot_add_files(page: Page) -> None:
+    assert page.send(("a.json", page.claims_file({})), origin="http://evil.example")[0] == 403
+    assert page.request("POST", "/api/files", "{}")[0] == 403
+    assert page.input_names() == []
+
+
+def test_other_host_names_cannot_read_results(page: Page) -> None:
+    assert page.request("GET", "/api/results", Host=f"evil.example:{page.port}")[0] == 403
+    assert page.request("GET", "/api/results", Host=f"localhost:{page.port}")[0] == 200
+
+
+def test_page_answers_only_this_computer(page: Page) -> None:
+    assert page.server.server_address[0] == "127.0.0.1"
+
+
+def test_oversized_upload_is_refused(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ui_server, "MAX_UPLOAD_BYTES", 10)
+    status, answer = page.send(("a.json", b"{}"))
+    assert status == 413 and "too large" in answer["error"]
+
+
+def test_sample_changes_no_files(page: Page) -> None:
+    results = page.get("/api/sample")["results"]
+    assert (len(results["claims"]), len(results["patients"]), len(results["rejected"])) == (86, 74, 16)
+    assert not page.inputs.exists() and not page.outputs.exists()
+    assert page.get("/api/results") == {"results": None}
+
+
+def test_damaged_results_are_reported(page: Page) -> None:
+    page.outputs.mkdir()
+    (page.outputs / "medical_billing_consolidated.json").write_text("{broken", encoding="utf-8")
+    status, text, _ = page.request("GET", "/api/results")
+    assert status == 400 and "medical_billing_consolidated.json" in json.loads(text)["error"]
+
+
+def test_results_from_the_command_line_are_shown(page: Page) -> None:
+    page.inputs.mkdir()
+    write_rmg_file(page.inputs / "a.json", {})
+    assert main.main(["--input", str(page.inputs), "--output", str(page.outputs)]) == 0
+    assert len(page.get("/api/results")["results"]["claims"]) == 1
+    assert read(page.outputs / "medical_billing_summary.json")["totals"]["claims"] == 1
+
+
+def test_ui_option_starts_the_page(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    started = []
+    monkeypatch.setattr(ui_server, "serve", lambda *folders: started.append(folders))
+    assert main.main(["--ui", "--input", str(tmp_path / "in"), "--output", str(tmp_path / "out")]) == 0
+    assert started == [(tmp_path / "in", tmp_path / "out")]
+
+
+@pytest.mark.parametrize("option", ["--sample", "--dry-run", "--rebuild"])
+def test_ui_option_cannot_be_combined_with_run_options(option: str) -> None:
+    with pytest.raises(SystemExit) as stop:
+        main.main(["--ui", option])
+    assert stop.value.code == 2

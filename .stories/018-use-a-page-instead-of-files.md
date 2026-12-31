@@ -1,0 +1,24 @@
+# 018 Use a page instead of files
+
+**Status:** Done
+
+As a billing analyst, I want to add files and see the results on a simple page, so that I do not have to move files around or read the command line.
+
+The page runs on the user's own computer with `python main.py --ui`, or by double-clicking `open_billing_page.bat` on Windows.
+
+## Acceptance criteria
+
+- Given I drop files on the page, then their claims are added to the earlier ones and the page shows the claims, patients, payers, providers and rejected records.
+- Given one of the files cannot be read, then the page says why, the earlier results are unchanged, and no copy of the files is kept.
+- Given I choose to see sample claims, then nothing is saved.
+- Given another computer or website, then it cannot read the results or add files.
+
+## Not included
+
+The page cannot remove a file after it is added. To start over, use `--rebuild` on the command line.
+
+## Code
+
+- `ui/server.py`, `ui/index.html`, `ui/app.js`, `ui/style.css`
+- `etl/pipeline.py`
+- Tests: `tests/test_ui.py`

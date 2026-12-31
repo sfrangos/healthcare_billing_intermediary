@@ -15,13 +15,13 @@ Use it to combine claim files from several providers, find records to send back 
 
 ### Quick start
 
-With Python 3.10 or newer, from the project folder:
+You need Python 3.10 or newer. On Windows, double-click `open_billing_page.bat`. On any system, run this from the project folder:
 
 ```
-python main.py --sample
+python main.py --ui
 ```
 
-Then open the files in `sample_data/output/`. The sample claims are made up, and you can run this as often as you like. The pipeline needs no other packages. The full steps are below.
+A page opens in your browser. Drop your billing files on it to see the claims, what each patient and payer owes, and the rejected records. To look around first, choose **Show sample claims**. The sample claims are made up, and showing them saves nothing.
 
 ## How to Run
 
@@ -54,7 +54,19 @@ pip install -r requirements.txt
 
 Once the environment is active, `python` means the copy inside `.venv`. If PowerShell refuses to run the activate script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` in the same window and try again.
 
-### 3. Try the sample data
+### 3. Open the page
+
+```
+python main.py --ui
+```
+
+Drop files on the page or choose them. It adds their claims to the earlier ones, saves the results in `billing_output_files/`, and keeps a `.processed` copy of each file in `billing_input_files/`. If one file cannot be read, none of the files you added together are kept.
+
+The page runs on your computer and does not answer other computers. It loads nothing from the internet. To stop it, press Ctrl+C in the window that started it, or close that window.
+
+The rest of this section covers the command line, which does the same work without the page.
+
+### 4. Try the sample data
 
 ```
 python main.py --sample
@@ -62,7 +74,7 @@ python main.py --sample
 
 This reads the files in `sample_data/input/` and writes the results to `sample_data/output/`. The log ends with 86 consolidated records, 16 erroneous records and 74 patients.
 
-### 4. Run your own files
+### 5. Run your own files
 
 1. Read [Patient data](#patient-data) first if the files hold real claims.
 2. Put your `.json` files in `billing_input_files/`. Each must use one of the [supported schemas](#supported-input-schemas).
@@ -71,7 +83,7 @@ This reads the files in `sample_data/input/` and writes the results to `sample_d
 5. Run it: `python main.py`
 6. Check `medical_billing_erroneous.json` in `billing_output_files/` for rejected records.
 
-### 5. Add more files later
+### 6. Add more files later
 
 Put the new files in `billing_input_files/` and run `python main.py` again. New claims are added to the earlier ones, and updates replace the older version of the same claim.
 
@@ -85,6 +97,7 @@ To start over, remove the `.processed` suffix from every file you want included 
 
 | Option | What it does |
 |---|---|
+| `--ui` | Opens the page in your browser. |
 | `--sample` | Runs on the made-up claims in `sample_data/`. |
 | `--dry-run` | Shows the counts without changing any file. |
 | `--input FOLDER` | Reads `.json` files from another folder. |
@@ -280,8 +293,15 @@ The [stories list](.stories/README.md) shows what is built.
 ```
 healthcare_billing_intermediary/
 ├── main.py                              Command line entry point
+├── open_billing_page.bat                Opens the page on Windows
 ├── requirements.txt                     Packages for the tests and database scripts
+├── ui/                                  The page
+│   ├── server.py                        Local web server
+│   ├── index.html
+│   ├── app.js
+│   └── style.css
 ├── etl/                                 The pipeline
+│   ├── pipeline.py                      Runs every step in order
 │   ├── etl_merge_medical_billing.py     Reads the files and writes the consolidated claims
 │   ├── billing_normalizers.py           Converts each schema to the common fields
 │   ├── billing_validators.py            Validation rules

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Billing claims</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Billing claims</h1>
+
+    <section id="drop" class="drop" aria-label="Add billing files">
+      <p><strong>Drop billing files here</strong> to check them and add their claims.</p>
+      <div class="actions">
+        <button type="button" id="choose" class="primary">Choose files</button>
+        <button type="button" id="sample">Show sample claims</button>
+      </div>
+      <input type="file" id="files" accept=".json" multiple hidden>
+    </section>
+
+    <p id="message" role="status" hidden></p>
+
+    <div id="results" hidden>
+      <section aria-label="Where the money stands">
+        <p class="owed"><span id="owed"></span> still owed of <span id="charged"></span> charged</p>
+        <div class="bar" aria-hidden="true">
+          <span id="bar-insurers" class="insurers"></span>
+          <span id="bar-patients" class="patients"></span>
+          <span id="bar-owed" class="open"></span>
+        </div>
+        <ul class="legend">
+          <li><i class="insurers"></i>Insurers paid <b id="paid-insurers"></b></li>
+          <li><i class="patients"></i>Patients paid <b id="paid-patients"></b></li>
+          <li><i class="open"></i>Still owed <b id="still-owed"></b></li>
+        </ul>
+      </section>
+
+      <div class="toolbar">
+        <nav id="views" aria-label="Results"></nav>
+        <input type="search" id="search" placeholder="Search" aria-label="Search this list">
+      </div>
+      <p id="count" class="count" role="status"></p>
+      <div id="tables"></div>
+    </div>
+  </main>
+</body>
+</html>
