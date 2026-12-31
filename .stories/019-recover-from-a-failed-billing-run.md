@@ -13,7 +13,7 @@ As a billing analyst, I want to retry a failed batch without losing the last set
 
 ## Limits
 
-A sudden shutdown can interrupt recovery. Verify the outputs and restore from backup if needed before clearing abandoned locks.
+A sudden shutdown can interrupt recovery. Use the [read-only recovery check](021-check-interrupted-billing-runs.md) and verify the outputs before clearing abandoned locks.
 
 ## Code
 

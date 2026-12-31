@@ -108,6 +108,7 @@ For custom folders, supply both `--input` and `--output`, including with `--ui`.
 | `--ui` | Opens the page in your browser. |
 | `--sample` | Runs on the made-up claims in `sample_data/`. |
 | `--dry-run` | Shows the counts without changing any file. |
+| `--check-recovery` | Checks the last published batch and reports signs of interruption without changing files. |
 | `--retention-report DAYS` | Counts processed archives by modification age. Accepts `--input` and never deletes files. |
 | `--input FOLDER` | Reads `.json` files from another folder. |
 | `--output FOLDER` | Writes the results to another folder. |
@@ -159,6 +160,20 @@ python -m pytest
 
 GitHub runs them on every push and pull request, on Python 3.10 and 3.14. The database tests are skipped unless `BILLING_TEST_DB` is set to `1` and the [connection settings](#postgresql) point at a PostgreSQL server. They work in a temporary schema and remove it afterwards.
 
+### Check an interrupted run
+
+1. Stop the page and other writers. If a run may still be active, wait for it to finish. Preserve the input and output folders together on approved storage.
+2. Run `python main.py --check-recovery`. For custom locations, use the same `--input` and `--output` pair as the interrupted run.
+3. Review the counts of pending files, archives, locks, staging directories, backups and temporary files. A lock alone cannot tell you whether a process is still running. Keep recovery artifacts until you have verified the batch.
+4. If claims or rejections are damaged, verify or restore a matched pair from an approved backup. Check pending deliveries against the last batch and its archives before retrying.
+5. Once all writers have stopped and the ledger and archives are verified, remove only confirmed abandoned empty `.billing-lock` directories. Preserve the backup until recovery is complete.
+6. If a derived report is stale in the default dataset, use the [patient view and summary commands](#run-one-step). These commands always target the default output directory. For a custom dataset, restore the matching reports from the same approved backup or have the operator run `etl.pipeline.build_reports(Path(...))` with the verified custom output directory and no writers active.
+7. Review leftover copies under the [retention rules](PRIVACY.md#retention-and-disposal). Repeat the check before resuming.
+
+The command takes no lock and changes no billing files. It checks the ledger pair and batch counts, looks for nonempty archives named by the last run and compares both derived reports with fresh calculations. It does not read pending deliveries or archive contents, verify PostgreSQL or guarantee an atomic snapshot. A replay decision still requires operator review.
+
+Exit code `0` means all checks passed. Code `1` means review is needed or inspection could not finish, including when there is no completed batch. Code `2` means invalid options. A consolidation-only run, deliberately retired archives or a Python run with `keep_input=True` can require review even without a crash.
+
 ### If something goes wrong
 
 | Message | What to do |
@@ -168,7 +183,7 @@ GitHub runs them on every push and pull request, on Python 3.10 and 3.14. The da
 | `Unsupported schema in input file ...` | The indicated file has neither `billing_entries` nor `claims_payload` at the top level. |
 | `Multiple schemas in input file ...` | Split the two lists into separate files, one per schema. |
 | `Unexpected structure in input file ...` | Check that the claims are a list of objects and that the provider, if supplied, is an object. |
-| `Another billing run is using ...` | Wait for the active run to finish. After an abrupt shutdown, confirm no run is active and check both folders for leftover `.billing-lock` directories. Verify or restore the results before removing the empty locks. |
+| `Another billing run is using ...` | Wait for the active run to finish. After a shutdown, [check the interrupted run](#check-an-interrupted-run). |
 | `Cannot add to the earlier results ...` | The named file in `billing_output_files/` is damaged. Restore it from a backup, or start over with `--rebuild`. |
 | `Permission denied` or `Access is denied` | An input or output file is open in another program. Close it and run again. |
 | `Python was not found` on Windows | Use `py` instead of `python`, or turn off the `python.exe` alias in Settings > Apps > Advanced app settings > App execution aliases. |
@@ -318,6 +333,7 @@ healthcare_billing_intermediary/
 │   ├── run_files.py                     Folder locks, upload cleanup and output backups
 │   ├── samples.py                       Verifies synthetic sample files
 │   ├── diagnostics.py                   Redacts command-line errors
+│   ├── recovery.py                      Checks a published batch without changing files
 │   ├── retention.py                     Counts processed archives by age
 │   ├── money.py                         Adds up amounts
 │   └── paths.py                         Folder and file names

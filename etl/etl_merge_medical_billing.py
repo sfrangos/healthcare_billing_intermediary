@@ -75,52 +75,55 @@ def _error_entry(row: dict[str, Any], errors: list[str]) -> dict[str, Any]:
 
 
 def read_ledger(folder: Path) -> ClaimLedger | None:
-    consolidated = folder / CONSOLIDATED_NAME
-    errors = folder / ERROR_NAME
     if not any((folder / name).exists() for name in (CONSOLIDATED_NAME, ERROR_NAME, PATIENT_VIEW_NAME, SUMMARY_NAME)):
         return None
     try:
-        if not consolidated.exists() or not errors.exists():
+        if not (folder / CONSOLIDATED_NAME).exists() or not (folder / ERROR_NAME).exists():
             raise BillingError(f"both {CONSOLIDATED_NAME} and {ERROR_NAME} are required")
-        data = read_payload(consolidated, "consolidated_billing_entries")
-        rejected_data = read_payload(errors, "erroneous_records")
-        if data.get("generated_at_utc") != rejected_data.get("generated_at_utc"):
-            raise BillingError("the claims and rejections are from different runs")
-        claims = data["consolidated_billing_entries"]
-        rejected = rejected_data["erroneous_records"]
-        summary = data.get("etl_summary", {})
-        if not isinstance(summary, dict) or summary.get("total_records_loaded", len(claims)) != len(claims):
-            raise BillingError(f"{consolidated.name} has an inconsistent record count")
-        if rejected_data.get("total_erroneous_records", len(rejected)) != len(rejected):
-            raise BillingError(f"{errors.name} has an inconsistent record count")
-        seen = set()
-        for row in claims:
-            key = claim_key(row)
-            version = row.get("record_version", 1)
-            if (
-                key in seen or key[0] == "record"
-                or type(version) is not int or version < 1
-                or not isinstance(row.get("has_rejected_update", False), bool)
-                or DEFAULT_RECORD_VALIDATOR.validate(row)
-            ):
-                raise BillingError(f"{consolidated.name} contains a duplicate or invalid claim")
-            seen.add(key)
-        for entry in rejected:
-            reasons = entry.get("errors")
-            record = entry.get("record")
-            if (
-                not isinstance(record, dict) or not isinstance(record.get("source_schema"), str)
-                or not isinstance(entry.get("matched_claim_id"), (str, type(None)))
-                or not isinstance(reasons, list) or not reasons
-                or not all(isinstance(reason, str) for reason in reasons)
-            ):
-                raise BillingError(f"{errors.name} has an invalid rejection")
-        return ClaimLedger(claims, rejected)
+        data, errors = read_ledger_pair(folder)
+        return ClaimLedger(data["consolidated_billing_entries"], errors["erroneous_records"])
     except (ValueError, RecursionError) as exc:
         reason = str(exc) if isinstance(exc, BillingError) else f"check {CONSOLIDATED_NAME} and {ERROR_NAME}"
         raise BillingError(
             f"Cannot add to the earlier results: {reason}. Restore the file, or use --rebuild to start over."
         ) from exc
+
+
+def read_ledger_pair(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    data = read_payload(folder / CONSOLIDATED_NAME, "consolidated_billing_entries")
+    rejected_data = read_payload(folder / ERROR_NAME, "erroneous_records")
+    if data.get("generated_at_utc") != rejected_data.get("generated_at_utc"):
+        raise BillingError("the claims and rejections are from different runs")
+    claims = data["consolidated_billing_entries"]
+    rejected = rejected_data["erroneous_records"]
+    summary = data.get("etl_summary", {})
+    if not isinstance(summary, dict) or summary.get("total_records_loaded", len(claims)) != len(claims):
+        raise BillingError(f"{CONSOLIDATED_NAME} has an inconsistent record count")
+    if rejected_data.get("total_erroneous_records", len(rejected)) != len(rejected):
+        raise BillingError(f"{ERROR_NAME} has an inconsistent record count")
+    seen = set()
+    for row in claims:
+        key = claim_key(row)
+        version = row.get("record_version", 1)
+        if (
+            key in seen or key[0] == "record"
+            or type(version) is not int or version < 1
+            or not isinstance(row.get("has_rejected_update", False), bool)
+            or DEFAULT_RECORD_VALIDATOR.validate(row)
+        ):
+            raise BillingError(f"{CONSOLIDATED_NAME} contains a duplicate or invalid claim")
+        seen.add(key)
+    for entry in rejected:
+        reasons = entry.get("errors")
+        record = entry.get("record")
+        if (
+            not isinstance(record, dict) or not isinstance(record.get("source_schema"), str)
+            or not isinstance(entry.get("matched_claim_id"), (str, type(None)))
+            or not isinstance(reasons, list) or not reasons
+            or not all(isinstance(reason, str) for reason in reasons)
+        ):
+            raise BillingError(f"{ERROR_NAME} has an invalid rejection")
+    return data, rejected_data
 
 
 def build_consolidated(

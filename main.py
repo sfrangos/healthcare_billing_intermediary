@@ -8,6 +8,7 @@ from etl.paths import (
     INPUT_FOLDER, OUTPUT_FOLDER, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage,
 )
 from etl.pipeline import run_pipeline
+from etl.recovery import check_recovery
 from etl.retention import archive_counts
 from ui import server
 
@@ -22,8 +23,13 @@ def parse_arguments(arguments: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="show the counts without changing any file")
     parser.add_argument("--sample", action="store_true", help="run on the made-up claims in sample_data")
     parser.add_argument("--ui", action="store_true", help="open a page in your browser to add files and see the results")
+    parser.add_argument("--check-recovery", action="store_true", help="check a completed billing run without changing files")
     parser.add_argument("--retention-report", type=int, metavar="DAYS", help="count old processed files without deleting them")
     options = parser.parse_args(arguments)
+    if options.check_recovery and (
+        options.ui or options.sample or options.dry_run or options.rebuild or options.retention_report is not None
+    ):
+        parser.exit(2, "Use --check-recovery alone or with both --input and --output.\n")
     if options.retention_report is not None and (
         options.retention_report <= 0 or options.sample or options.ui or options.rebuild or options.dry_run or options.output
     ):
@@ -41,6 +47,8 @@ def main(arguments: list[str] | None = None) -> int:
     options = parse_arguments(arguments)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
     try:
+        if options.check_recovery:
+            return check_recovery(options.input or INPUT_FOLDER, options.output or OUTPUT_FOLDER)
         if options.retention_report is not None:
             folder = options.input or INPUT_FOLDER
             if not options.input:

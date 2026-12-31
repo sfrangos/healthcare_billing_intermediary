@@ -67,22 +67,24 @@ def group_by_patient(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(patients, key=lambda p: (str(p["patient_name"] or ""), str(p["patient_id"] or "")))
 
 
+def patient_view(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    patients = group_by_patient(rows)
+    return {"total_patients": len(patients), "total_claims": len(rows), "patients": patients}
+
+
 def build_patient_view(
     source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
     target: Path = OUTPUT_FOLDER / PATIENT_VIEW_NAME,
 ) -> Path:
     rows = read_rows(source, "consolidated_billing_entries")
-    patients = group_by_patient(rows)
     output = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_file": source.name,
-        "total_patients": len(patients),
-        "total_claims": len(rows),
-        "patients": patients,
+        **patient_view(rows),
     }
 
     write_json(target, output)
-    logger.info("Patient view complete: %d patients, %d claims", len(patients), len(rows))
+    logger.info("Patient view complete: %d patients, %d claims", output["total_patients"], len(rows))
     return target
 
 

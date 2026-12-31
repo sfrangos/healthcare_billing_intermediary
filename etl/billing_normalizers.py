@@ -5,19 +5,13 @@ from pathlib import Path
 from typing import Any
 
 from etl.diagnostics import BillingError, InputFileError
+from etl.json_files import unique_fields
 from etl.samples import read_input
 
 
 def _parse_float(token: str) -> float | str:
     value = float(token)
     return value if math.isfinite(value) else token
-
-
-def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("duplicate JSON field")
-    return result
 
 
 class BaseClaimNormalizer(ABC):
@@ -127,7 +121,7 @@ class ClaimNormalizerRegistry:
         try:
             data = json.loads(
                 read_input(source_path),
-                parse_constant=str, parse_float=_parse_float, object_pairs_hook=_unique_fields,
+                parse_constant=str, parse_float=_parse_float, object_pairs_hook=unique_fields,
             )
         except BillingError:
             raise
