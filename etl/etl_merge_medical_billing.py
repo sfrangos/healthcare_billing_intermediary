@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
-from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
+from etl.billing_validators import DEFAULT_RECORD_VALIDATOR, payment_status
 from etl.claim_ledger import ClaimLedger, claim_key, internal_billing_id
 from etl.diagnostics import BillingError, run_step
 from etl.json_files import read_consolidated, read_payload, write_json
@@ -240,6 +240,7 @@ def _consolidate(
                 ledger.add_rejected(_error_entry(row, errors))
                 counts["erroneous"] += 1
             else:
+                row["payment_status"] = payment_status(row["payment_status"])
                 counts[ledger.add_valid(row)] += 1
 
         totals += counts

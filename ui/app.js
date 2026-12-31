@@ -39,11 +39,15 @@ const totalColumns = [
   ["Balance", balance("remaining")],
 ];
 
+function visibleClaims() {
+  return patient ? results.claims.filter((claim) => claim.patient_index === patient.patient_index) : results.claims;
+}
+
 const views = {
   claims: {
     label: "Claims",
     tables: [{
-      rows: () => (patient ? results.claims.filter((claim) => claim.patient_index === patient.patient_index) : results.claims),
+      rows: visibleClaims,
       columns: [
         ["Claim", { ...code("record_id"), extra: (row) => row.has_rejected_update && flag() }],
         ["Patient", text("patient_name")],
@@ -189,6 +193,12 @@ function openView(name, onlyPatient = null) {
 }
 
 function drawView() {
+  const filter = $("status-filter");
+  filter.hidden = view !== "claims";
+  if (!filter.hidden) {
+    const statuses = new Set(visibleClaims().map((row) => row.payment_status));
+    filter.replaceChildren(new Option("All statuses", ""), ...[...statuses].sort().map((s) => new Option(s)));
+  }
   const counts = { claims: results.claims.length, patients: results.patients.length, rejected: results.rejected.length };
   $("views").replaceChildren(...Object.entries(views).map(([name, { label }]) => {
     const button = element("button", name in counts ? `${label} (${whole.format(counts[name])})` : label);
@@ -202,10 +212,12 @@ function drawView() {
 
 function drawTables() {
   const wanted = $("search").value.trim().toLowerCase();
+  const status = view === "claims" ? $("status-filter").value : "";
   let found = 0;
   const parts = [];
   for (const { title, rows, columns } of views[view].tables) {
     const matches = rows().filter((row) =>
+      (!status || row.payment_status === status) &&
       columns.some(([, column]) => column.value(row).toLowerCase().includes(wanted)));
     if (!matches.length) continue;
     found += matches.length;
@@ -215,6 +227,7 @@ function drawTables() {
   $("tables").replaceChildren(...parts);
 
   if (wanted) $("count").textContent = found ? `${plural(found, "match", "matches")} for "${wanted}"` : `Nothing matches "${wanted}".`;
+  else if (status) $("count").textContent = `${plural(found, "claim")} with status ${status}${patient ? " for " + asText(patient.patient_name) : ""}.`;
   else if (patient) $("count").textContent = `Only claims for ${asText(patient.patient_name)}. Select Claims to see them all.`;
   else $("count").textContent = found ? "" : view === "rejected" ? "No rejected records." : "Nothing to show yet.";
 }
@@ -356,6 +369,7 @@ $("sample").addEventListener("click", () => {
   });
 });
 $("search").addEventListener("input", drawTables);
+$("status-filter").addEventListener("change", drawTables);
 
 // The whole window accepts files, so a near miss does not open the file in the browser.
 addEventListener("dragover", (event) => {

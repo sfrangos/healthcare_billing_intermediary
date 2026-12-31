@@ -12,6 +12,7 @@ The page runs on the user's own computer with `python main.py --ui`, or by doubl
 - Given one of the files cannot be read, or the results cannot be saved, then the page says why, the earlier results are unchanged, and no copy of the files is kept.
 - Given two files with the same name, then neither is added and the page says why.
 - Given I select a patient, then I see only that patient's claims.
+- Given I select a [payment status](023-payment-statuses.md), then the claims list shows only that status and still respects my search. Totals cover all claims.
 - Given the page is already running for the same folders, then starting it again opens the running page with a single-use launch code valid for 60 seconds and revokes the previous session.
 - A visible tab clears revoked results on its next 10-second check. A hidden tab conceals results until it verifies the session on return.
 - Given I lock the page or leave it idle for 15 minutes, then the displayed records are cleared and I must launch it again.

@@ -3,7 +3,7 @@ import json
 from collections import defaultdict
 from typing import Any
 
-from etl.billing_validators import usable_id
+from etl.billing_validators import payment_status, usable_id
 
 Row = dict[str, Any]
 Key = tuple[str, ...]
@@ -85,11 +85,15 @@ class ClaimLedger:
         self._clear_rejected(row)
         return outcome
 
-    def add_rejected(self, entry: Row) -> None:
+    def add_rejected(self, entry: Row, *, preserve_status_spelling: bool = False) -> None:
         """List a rejected record, and flag the claim it was meant to update."""
         row = entry["record"]
         key = claim_key(row)
-        content = json.dumps(_content(row), sort_keys=True)
+        identity = _content(row)
+        status = payment_status(row.get("payment_status"))
+        if status and not preserve_status_spelling:
+            identity["payment_status"] = status
+        content = json.dumps(identity, sort_keys=True)
         if content in self._rejected:
             return
         self._rejected[content] = entry

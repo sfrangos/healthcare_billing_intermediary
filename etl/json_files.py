@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
-from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
+from etl.billing_validators import DEFAULT_RECORD_VALIDATOR, payment_status
 from etl.diagnostics import BillingError
 from etl.paths import check_storage, private_folder, require_regular_file
 
@@ -56,7 +56,10 @@ def read_consolidated(path: Path) -> dict[str, Any]:
         row.setdefault("adjustment_amount", 0)
         row.setdefault("write_off_amount", 0)
         if DEFAULT_RECORD_VALIDATOR.validate_amounts(row):
-            raise BillingError("Invalid claim amounts. Check the net charge, split, payments and remaining_balance.")
+            raise BillingError(
+                "Invalid claim amounts. Check payment_status, net charge, split, payments and remaining_balance."
+            )
+        row["payment_status"] = payment_status(row["payment_status"])
     return data
 
 

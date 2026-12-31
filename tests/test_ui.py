@@ -473,3 +473,17 @@ def test_full_write_off_after_payment_shows_a_credit(page: Page) -> None:
     assert status == 200
     totals = answer["results"]["totals"]
     assert (totals["net_charged"], totals["paid"], totals["remaining"]) == (0, 50, -50)
+
+
+def test_claim_status_shows_last_valid_payment_after_bad_update(page: Page) -> None:
+    row = {"payment_status": "partially PAID", "insurance_paid": 100, "remaining_balance": 75}
+    status, answer = page.send(("first.json", page.claims_file(row)))
+    assert status == 200
+    assert answer["results"]["claims"][0]["payment_status"] == "Partially Paid"
+    _, update = page.send(("update.json", page.claims_file({**row, "payment_status": "Paid"})))
+    result = update["results"]
+    assert result["claims"][0]["has_rejected_update"]
+    assert result["claims"][0]["payment_status"] == "Partially Paid"
+    assert "Paid" in result["rejected"][0]["errors"][0]
+    assert result["totals"] == answer["results"]["totals"]
+    assert page.get("/api/results")["results"] == result

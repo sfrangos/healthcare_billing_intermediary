@@ -29,7 +29,7 @@ h3 { margin: 1.5rem 0 .5rem; font-size: 1rem; font-weight: 600; }
 .privacy { color: var(--quiet); max-width: 60rem; }
 .mission { margin: .25rem 0 1.25rem; color: var(--quiet); }
 
-button, .button, input {
+button, .button, input, select {
   font: inherit;
   color: inherit;
   padding: .45rem .9rem;
@@ -86,7 +86,7 @@ button.link { padding: 0; border: 0; background: none; text-align: left; text-de
 .legend b { font-weight: 600; }
 
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; }
-#views { display: flex; flex-wrap: wrap; gap: .5rem; }
+#views { margin-right: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
 #views button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 #search { width: 16rem; max-width: 100%; }
 .count { margin: .75rem 0; color: var(--quiet); }
@@ -109,5 +109,5 @@ td ul { margin: 0; padding-left: 1.1rem; }
 
 @media (max-width: 40rem) {
   main { padding: 1.25rem 1rem 3rem; }
-  #search { width: 100%; }
+  #status-filter, #search { width: 100%; }
 }

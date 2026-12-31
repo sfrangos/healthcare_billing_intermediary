@@ -7,12 +7,16 @@ from typing import Any
 from etl.money import net_charge
 
 
-# The statuses providers are known to send. Add new ones here, in lower case.
-ALLOWED_STATUSES = {"pending", "complete"}
+PAYMENT_STATUSES = ("Pending", "Complete", "Unpaid", "Partially Paid", "Paid", "Written Off", "Overpaid")
+ALLOWED_STATUSES = {status.lower(): status for status in PAYMENT_STATUSES}
 
 # CPT codes are four digits and a digit or letter. HCPCS codes are a letter and four digits.
 CPT_FORMAT = re.compile(r"[0-9]{4}[0-9A-Z]|[A-Z][0-9]{4}")
 ICD10_FORMAT = re.compile(r"[A-Z][0-9][0-9A-Z](\.?[0-9A-Z]{1,4})?")
+
+
+def payment_status(value: object) -> str | None:
+    return ALLOWED_STATUSES.get(value.strip().lower()) if isinstance(value, str) else None
 
 
 def missing_id(value: Any) -> bool:
@@ -112,11 +116,10 @@ class ClaimRecordValidator:
         if "insurance_paid" in amounts and "insurance_due" in amounts and amounts["insurance_paid"] > amounts["insurance_due"]:
             errors.append("Inconsistent financial value: insurance_paid exceeds insurance_due.")
 
-        status = str(row.get("payment_status")).lower()
-        if status not in ALLOWED_STATUSES:
-            errors.append(f"Unknown payment_status (expected one of: {', '.join(sorted(ALLOWED_STATUSES))}).")
-
-        if status == "complete" and amounts.get("remaining_balance", 0) > 0:
+        status = payment_status(row.get("payment_status"))
+        if status is None:
+            errors.append(f"Unknown payment_status (expected one of: {', '.join(PAYMENT_STATUSES)}).")
+        if status == "Complete" and amounts.get("remaining_balance", 0) > 0:
             errors.append("Status/balance mismatch: payment_status is Complete while remaining_balance is positive.")
 
         if len(amounts) != len(self._NUMERIC_FIELDS):
@@ -131,13 +134,25 @@ class ClaimRecordValidator:
                 f"Totals do not add up: insurance_due plus patient_responsibility is {total_due:.2f}, "
                 f"but the net charge is {net:.2f}."
             )
-        expected_balance = net - amounts["insurance_paid"] - amounts["patient_paid"]
+        paid = amounts["insurance_paid"] + amounts["patient_paid"]
+        expected_balance = net - paid
         balance = amounts["remaining_balance"]
         if self._differs(expected_balance, balance):
             errors.append(
                 f"Totals do not add up: net charge minus payments is {expected_balance:.2f}, "
                 f"but remaining_balance is {balance:.2f}."
             )
+        # A tolerated one-cent discrepancy must not turn a debt into a settlement or a credit.
+        if status == "Unpaid" and not (paid == 0 and net > 0 and balance > 0):
+            errors.append("Unpaid requires no payments and a positive balance.")
+        elif status == "Partially Paid" and not (0 < paid < net and balance > 0):
+            errors.append("Partially Paid requires a payment below the net charge and a positive balance.")
+        elif status == "Paid" and not (paid == net and paid > 0 and balance == 0):
+            errors.append("Paid requires payments covering a positive net charge and a zero balance.")
+        elif status == "Written Off" and not (amounts["write_off_amount"] > 0 and paid == net and balance == 0):
+            errors.append("Written Off requires a positive write-off, a settled net charge and a zero balance.")
+        elif status == "Overpaid" and not (paid > net and balance < 0):
+            errors.append("Overpaid requires payments above the net charge and a credit balance.")
         return errors
 
     def _differs(self, first: Decimal, second: Decimal) -> bool:

@@ -313,7 +313,6 @@ Files contain identifiable details in readable form. Use approved encrypted stor
 
 ## Known Gaps
 
-- Only the statuses Pending and Complete are accepted ([012](.stories/012-check-codes-statuses-and-dates.md)).
 - Codes are checked for format, not looked up in the official code lists.
 - Deployment-specific access, encryption, auditing and retention still require approval ([014](.stories/014-protect-patient-data.md)).
 
@@ -475,7 +474,7 @@ Every consolidated claim has these fields:
 | `insurance_paid` | Amount the insurer has paid |
 | `patient_paid` | Amount the patient has paid |
 | `remaining_balance` | Outstanding balance |
-| `payment_status` | Claim status (e.g. Pending, Complete) |
+| `payment_status` | [Payment status](#payment-statuses) supplied by the provider |
 | `internal_billing_id` | Permanent ID for the claim. It stays the same when the claim is updated. |
 | `source_native_id_field` | Name of the ID field in the source schema |
 | `source_native_id` | Value of the native ID |
@@ -493,14 +492,33 @@ Every normalized record is checked against these rules before it enters the cons
 - `service_date` must not be in the future or before `date_of_birth`.
 - `cpt_code` must look like a CPT or HCPCS code, such as `99213`, `0001F` or `J1100`.
 - `icd10_code` must look like an ICD-10 code, such as `I10` or `E78.5`.
-- `payment_status` must be Pending or Complete, in upper or lower case. To allow others, add them to `ALLOWED_STATUSES` in `etl/billing_validators.py`.
+- The [payment status](#payment-statuses) must agree with the payments and balance.
 - All financial fields (`charge_amount`, `adjustment_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be finite numbers with at most ten digits before the decimal point and two after it, matching the PostgreSQL columns.
 - `charge_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid` and `patient_paid` must not be negative.
 - `insurance_paid` must not exceed `insurance_due`.
 - Net charge is `charge_amount` plus `adjustment_amount` minus `write_off_amount`. It must be nonnegative.
 - `insurance_due` plus `patient_responsibility` must equal the net charge, within one cent.
 - Net charge minus `insurance_paid` and `patient_paid` must equal `remaining_balance`, within one cent.
-- If `payment_status` is Complete, `remaining_balance` must not be positive.
+
+### Payment statuses
+
+Use `payment_status` in RMG and `claim_state` in SVP. Each claim needs one of these labels. Capitalization and surrounding whitespace are ignored. The pipeline standardizes the spelling on accepted claims and keeps the provider's choice when more than one label fits.
+
+| Status | When to use it |
+|---|---|
+| Pending | The claim is still pending. Existing files may include payments or a settled balance. |
+| Complete | The balance is zero or a credit. |
+| Unpaid | No payments have arrived and both the net charge and balance are positive. |
+| Partially Paid | Payments cover some of the net charge and the balance is positive. |
+| Paid | Payments exactly cover a positive net charge and the balance is zero. |
+| Written Off | A positive write-off leaves a zero balance. Payments equal the resulting net charge, which can be zero. |
+| Overpaid | Payments exceed the net charge and the balance is negative. |
+
+Payments include both insurer and patient payments. A write-off reduces the net charge. For example, a $175 claim with $130 paid and $45 still owed is **Partially Paid**. If the provider writes off the remaining $45, updates the responsibility split and reports a zero balance, **Written Off** applies. If payments exceed the net charge by $5, **Overpaid** requires a credit balance.
+
+The five new labels must agree with both the payment calculation and the reported balance, even if those values are within one cent. A status change alone can create a new version. Changing only capitalization or surrounding whitespace leaves the version unchanged. An invalid update goes to Rejected and the previous claim stays in the totals.
+
+On the Claims tab, use **All statuses** to choose an exact label. Selecting Paid excludes Unpaid, Partially Paid and Overpaid. Search narrows the filtered list. The totals above the list still cover all claims.
 
 ## Deduplication
 

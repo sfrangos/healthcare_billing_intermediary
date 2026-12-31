@@ -7,6 +7,7 @@ from os.path import normcase
 from pathlib import Path
 from typing import Any
 
+from etl.billing_validators import payment_status
 from etl.build_billing_summary import summarize
 from etl.build_patient_claims_view import patient_view
 from etl.claim_ledger import ClaimLedger, internal_billing_id
@@ -133,7 +134,10 @@ def _check_reports(output: Path, archives: set[str]) -> list[str]:
         _check_rejections(errors)
         # Recompute rejection flags so a saved flag cannot conceal a missing rejection.
         rows = [dict(row, has_rejected_update=False) for row in data["consolidated_billing_entries"]]
-        ledger = ClaimLedger(rows, errors["erroneous_records"])
+        ledger = ClaimLedger(rows, [])
+        # Earlier runs counted rejected status spellings separately.
+        for entry in errors["erroneous_records"]:
+            ledger.add_rejected(entry, preserve_status_spelling=True)
         claims = ledger.claims
         if (
             errors["total_erroneous_records"] != len(ledger.rejected)
@@ -159,6 +163,11 @@ def _check_reports(output: Path, archives: set[str]) -> list[str]:
             report = read_payload(output / name, key)
             _check_timestamp(report)
             del report["generated_at_utc"]
+            if name == PATIENT_VIEW_NAME:
+                # Earlier reports retained the provider's capitalization.
+                for patient in report["patients"]:
+                    for claim in patient["claims"]:
+                        claim["claim_status"] = payment_status(claim["claim_status"])
             expected_report = {"source_file": CONSOLIDATED_NAME, **build(claims)}
             matches = _same_json(report, expected_report)
             if not matches and summary.get("target_schema_version") == "3.0":

@@ -11,9 +11,9 @@ As a billing analyst, I want impossible codes, statuses and dates rejected, so t
 - Given an ID, name, payer, department or service that is not text or a number, then the record is rejected.
 - Given a `service_date` in the future or before `date_of_birth`, then the record is rejected.
 
-## Assumption to confirm
+## Scope
 
-Only Pending and Complete are accepted, because those are the only statuses in the sample data. If providers send others, add them to `ALLOWED_STATUSES`. Codes are checked for format only, so a well-formed code that does not exist is accepted.
+[Story 023](023-payment-statuses.md) defines the supported payment statuses and balance rules. Codes are checked for format only, so a well-formed code that does not exist is accepted.
 
 ## Code
 

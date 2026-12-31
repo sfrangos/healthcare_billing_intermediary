@@ -173,3 +173,16 @@ def test_invalid_adjustment_prevents_partial_load(tmp_path: Path, change: dict) 
         load_claims(claims_file(tmp_path, {}, {**SECOND, **change}))
     assert query("SELECT count(*) FROM claims") == [(0,)]
     assert query("SELECT count(*) FROM patients") == [(0,)]
+
+
+def test_payment_status_is_normalized_and_invalid_batch_preserves_claims(tmp_path: Path) -> None:
+    create_tables()
+    partial = {"payment_status": "partially PAID", "insurance_paid": 100, "remaining_balance": 75}
+    assert load_claims(claims_file(tmp_path, partial)) == 1
+    paid = {"payment_status": "paid", "insurance_paid": 130, "patient_paid": 45, "remaining_balance": 0}
+    with pytest.raises(ValueError, match="payment_status"):
+        load_claims(claims_file(tmp_path, paid, {**SECOND, "payment_status": "Paid"}))
+    sql = "SELECT payment_status, remaining_balance FROM claims"
+    assert query(sql) == [("Partially Paid", 75)]
+    assert load_claims(claims_file(tmp_path, paid)) == 1
+    assert query(sql) == [("Paid", 0)]
