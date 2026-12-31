@@ -10,6 +10,7 @@ import threading
 import time
 import webbrowser
 from collections import Counter
+from decimal import Decimal
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,7 +20,7 @@ from etl.build_billing_summary import summarize
 from etl.build_patient_claims_view import group_by_patient
 from etl.diagnostics import BillingError, UploadError
 from etl.etl_merge_medical_billing import read_ledger, staged_consolidation
-from etl.money import add_up, net_charge
+from etl.money import add_up, net_charge, net_paid, payer_net_total
 from etl.paths import CONSOLIDATED_NAME, DATA_ROOT, SAMPLE_BILLING_FILE, check_live_folders, check_storage, private_folder
 from etl.pipeline import build_reports, run_pipeline
 from etl.samples import read_sample
@@ -63,6 +64,8 @@ CLAIM_FIELDS = (
     "write_off_amount",
     "insurance_paid",
     "patient_paid",
+    "insurance_refund",
+    "patient_refund",
     "remaining_balance",
     "has_rejected_update",
 )
@@ -76,6 +79,9 @@ PATIENT_FIELDS = (
     "total_write_offs",
     "total_net_charged",
     "total_paid",
+    "total_refunded",
+    "total_net_paid",
+    "total_credits",
     "total_remaining",
 )
 
@@ -86,6 +92,20 @@ def _pick(row: dict[str, Any], fields: tuple[str, ...]) -> dict[str, Any]:
         if isinstance(value, int) and abs(value) >= 2**53:
             selected[field] = str(value)
     return selected
+
+
+def _claim_result(claim: dict[str, Any], patient_index: int) -> dict[str, Any]:
+    charge = net_charge(claim)
+    paid = net_paid(claim)
+    balance = charge - paid
+    return {
+        **_pick(claim, CLAIM_FIELDS),
+        "net_charge": float(charge),
+        "net_paid": float(paid),
+        "credit": float(max(0, -balance)),
+        "balance_difference": float(Decimal(str(claim["remaining_balance"])) - balance),
+        "patient_index": patient_index,
+    }
 
 
 def read_results(output_folder: Path) -> dict[str, Any] | None:
@@ -107,15 +127,10 @@ def read_results(output_folder: Path) -> dict[str, Any] | None:
             **summary["totals"],
             "paid_by_insurers": add_up(claims, "insurance_paid"),
             "paid_by_patients": add_up(claims, "patient_paid"),
+            "net_from_insurers": payer_net_total(claims, "insurance_paid", "insurance_refund"),
+            "net_from_patients": payer_net_total(claims, "patient_paid", "patient_refund"),
         },
-        "claims": [
-            {
-                **_pick(claim, CLAIM_FIELDS),
-                "net_charge": float(net_charge(claim)),
-                "patient_index": patient_index[claim["internal_billing_id"]],
-            }
-            for claim in claims
-        ],
+        "claims": [_claim_result(claim, patient_index[claim["internal_billing_id"]]) for claim in claims],
         "patients": [
             {**_pick(patient, PATIENT_FIELDS), "patient_index": index}
             for index, patient in enumerate(patients)

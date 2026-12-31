@@ -7,7 +7,7 @@ As a billing analyst, I want to distinguish claims awaiting payment, settlements
 ## Acceptance criteria
 
 - Accept the same labels in RMG `payment_status` and SVP `claim_state`. Ignore case and surrounding whitespace. Store accepted incoming labels in the spelling below. Reject missing, non-text and unknown values.
-- Use the [net charge](022-write-offs-and-adjustments.md) and the sum of insurer and patient payments. Existing split and balance checks still apply. The one-cent comparison tolerance cannot qualify a new status when the payment and balance disagree about settlement.
+- Use the [net charge](022-write-offs-and-adjustments.md) and insurer and patient payments less [refunds](024-refunds-and-overpayments.md). Existing split and balance checks still apply. The one-cent comparison tolerance cannot qualify a new status when the payment and balance disagree about settlement.
 - A real change of status increments the claim version. A change of letter case alone keeps the same version. Rejecting a change preserves the earlier claim, flags it and leaves totals untouched until corrected.
 - Apply the same financial checks to saved claims before generating reports, recovering a batch or loading PostgreSQL. Existing Pending and Complete batches stay readable. Replaying a rejected update with a different spelling of the same recognized status retains one rejection and its original evidence. Recovery checks the historical rejection count using the saved spellings.
 - The Claims status filter selects exact matches across all pages, works with search and patient selection and leaves overall totals unchanged.

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from etl.json_files import read_consolidated, write_json
-from etl.money import add_up, net_charge, net_total
+from etl.money import add_up, credit, net_charge, net_paid, net_total, payment_totals
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, PATIENT_VIEW_NAME
 from etl.run_files import run_report
 
@@ -48,6 +48,10 @@ def group_by_patient(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "patient_responsibility": row.get("patient_responsibility"),
                 "insurance_paid": row.get("insurance_paid"),
                 "patient_paid": row.get("patient_paid"),
+                "insurance_refund": row.get("insurance_refund", 0),
+                "patient_refund": row.get("patient_refund", 0),
+                "net_paid": float(net_paid(row)),
+                "credit": float(credit(row)),
                 "remaining_balance": row.get("remaining_balance"),
             }
         )
@@ -64,7 +68,7 @@ def group_by_patient(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "total_adjustments": add_up(claims, "adjustment_amount"),
                 "total_write_offs": add_up(claims, "write_off_amount"),
                 "total_net_charged": net_total(claims),
-                "total_paid": add_up(claims, "insurance_paid", "patient_paid"),
+                **{f"total_{key}": value for key, value in payment_totals(claims).items()},
                 "total_remaining": add_up(claims, "remaining_balance"),
                 "claims": sorted(claims, key=lambda c: (c["service_date"] or "", str(c["claim_id"] or ""))),
             }

@@ -7,6 +7,7 @@ from typing import Any
 
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR, payment_status
 from etl.diagnostics import BillingError
+from etl.money import ADJUSTMENT_FIELDS, OPTIONAL_AMOUNTS
 from etl.paths import check_storage, private_folder, require_regular_file
 
 
@@ -48,17 +49,21 @@ def read_consolidated(path: Path) -> dict[str, Any]:
     if not isinstance(summary, dict):
         raise ValueError("Invalid batch metadata")
     version = summary.get("target_schema_version")
+    required = {"3.0": (), "3.1": ADJUSTMENT_FIELDS, "3.2": OPTIONAL_AMOUNTS}
+    batch = "etl_summary" in data or "generated_at_utc" in data
+    if batch and (not isinstance(version, str) or version not in required):
+        raise ValueError("Unsupported consolidated schema version")
     for row in data["consolidated_billing_entries"]:
-        if version == "3.1" and ("write_off_amount" not in row or "adjustment_amount" not in row):
-            raise ValueError("Incomplete financial amounts in consolidated file")
-        if version == "3.0" and ("write_off_amount" in row or "adjustment_amount" in row):
-            raise ValueError("Unexpected amounts in legacy consolidated file")
-        row.setdefault("adjustment_amount", 0)
-        row.setdefault("write_off_amount", 0)
+        for field in OPTIONAL_AMOUNTS:
+            if version is not None and (field in row) != (field in required[version]):
+                raise ValueError("Financial amounts do not match the consolidated schema")
+            row.setdefault(field, 0)
         if DEFAULT_RECORD_VALIDATOR.validate_amounts(row):
             raise BillingError(
-                "Invalid claim amounts. Check payment_status, net charge, split, payments and remaining_balance."
+                "Invalid claim amounts. Check payment_status, net charge, split, payments, refunds and remaining_balance."
             )
+        if version in ("3.0", "3.1") and row["insurance_paid"] > row["insurance_due"]:
+            raise BillingError("Invalid insurer payment in legacy consolidated file.")
         row["payment_status"] = payment_status(row["payment_status"])
     return data
 

@@ -186,3 +186,24 @@ def test_payment_status_is_normalized_and_invalid_batch_preserves_claims(tmp_pat
     assert query(sql) == [("Partially Paid", 75)]
     assert load_claims(claims_file(tmp_path, paid)) == 1
     assert query(sql) == [("Paid", 0)]
+
+
+def test_upgrade_preserves_claims_and_loads_refunds_once(tmp_path: Path) -> None:
+    create_tables()
+    load_claims(claims_file(tmp_path, {}))
+    execute("ALTER TABLE claims DROP COLUMN insurance_refund, DROP COLUMN patient_refund")
+    upgrade = Path(__file__).resolve().parents[1] / "db" / "upgrade_024.sql"
+    execute(upgrade.read_text(encoding="utf-8"))
+    sql = "SELECT insurance_refund::text, patient_refund::text, remaining_balance::text FROM claims"
+    assert query(sql) == [("0.00", "0.00", "175.00")]
+    refund = {"insurance_paid": 140, "patient_paid": 50, "insurance_refund": 10,
+              "patient_refund": 4.99, "remaining_balance": -0.01, "payment_status": "Overpaid"}
+    for _ in range(2):
+        assert load_claims(claims_file(tmp_path, refund)) == 1
+    assert query(sql) == [("10.00", "4.99", "-0.01")]
+    invalid = {**SECOND, **refund, "insurance_refund": 11, "patient_refund": 3.99}
+    with pytest.raises(ValueError, match="refunds"):
+        load_claims(claims_file(tmp_path, {}, invalid))
+    assert query(sql) == [("10.00", "4.99", "-0.01")]
+    assert load_claims(claims_file(tmp_path, {})) == 1
+    assert query(sql) == [("0.00", "0.00", "175.00")]

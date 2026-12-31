@@ -34,6 +34,8 @@ CLAIM_COLUMNS = (
     "patient_responsibility",
     "insurance_paid",
     "patient_paid",
+    "insurance_refund",
+    "patient_refund",
     "remaining_balance",
     "source_file",
 )

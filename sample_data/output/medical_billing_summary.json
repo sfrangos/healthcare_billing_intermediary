@@ -1,25 +1,31 @@
 {
-  "generated_at_utc": "2026-12-31T05:53:41.977481+00:00",
+  "generated_at_utc": "2026-12-31T06:22:16.773937+00:00",
   "source_file": "medical_billing_consolidated.json",
   "totals": {
-    "claims": 86,
-    "charged": 20862.0,
+    "claims": 87,
+    "charged": 21102.0,
     "adjustments": 0.0,
     "write_offs": 0.0,
-    "net_charged": 20862.0,
-    "paid": 3566.25,
-    "remaining": 17295.75
+    "net_charged": 21102.0,
+    "paid": 3766.25,
+    "refunded": 0.0,
+    "net_paid": 3766.25,
+    "credits": 0.0,
+    "remaining": 17335.75
   },
   "by_payer": [
     {
       "insurance_provider": "UnitedHealthcare",
-      "claims": 16,
-      "charged": 4761.0,
+      "claims": 17,
+      "charged": 5001.0,
       "adjustments": 0.0,
       "write_offs": 0.0,
-      "net_charged": 4761.0,
-      "paid": 748.75,
-      "remaining": 4012.25
+      "net_charged": 5001.0,
+      "paid": 948.75,
+      "refunded": 0.0,
+      "net_paid": 948.75,
+      "credits": 0.0,
+      "remaining": 4052.25
     },
     {
       "insurance_provider": "Cigna",
@@ -29,6 +35,9 @@
       "write_offs": 0.0,
       "net_charged": 3950.0,
       "paid": 351.1,
+      "refunded": 0.0,
+      "net_paid": 351.1,
+      "credits": 0.0,
       "remaining": 3598.9
     },
     {
@@ -39,6 +48,9 @@
       "write_offs": 0.0,
       "net_charged": 4289.0,
       "paid": 869.5,
+      "refunded": 0.0,
+      "net_paid": 869.5,
+      "credits": 0.0,
       "remaining": 3419.5
     },
     {
@@ -49,6 +61,9 @@
       "write_offs": 0.0,
       "net_charged": 3746.0,
       "paid": 610.25,
+      "refunded": 0.0,
+      "net_paid": 610.25,
+      "credits": 0.0,
       "remaining": 3135.75
     },
     {
@@ -59,6 +74,9 @@
       "write_offs": 0.0,
       "net_charged": 4116.0,
       "paid": 986.65,
+      "refunded": 0.0,
+      "net_paid": 986.65,
+      "credits": 0.0,
       "remaining": 3129.35
     }
   ],
@@ -72,18 +90,24 @@
       "write_offs": 0.0,
       "net_charged": 17810.0,
       "paid": 3566.25,
+      "refunded": 0.0,
+      "net_paid": 3566.25,
+      "credits": 0.0,
       "remaining": 14243.75
     },
     {
       "provider_id": "NPI-2489013576",
       "provider_name": "Summit Valley Physicians",
-      "claims": 12,
-      "charged": 3052.0,
+      "claims": 13,
+      "charged": 3292.0,
       "adjustments": 0.0,
       "write_offs": 0.0,
-      "net_charged": 3052.0,
-      "paid": 0.0,
-      "remaining": 3052.0
+      "net_charged": 3292.0,
+      "paid": 200.0,
+      "refunded": 0.0,
+      "net_paid": 200.0,
+      "credits": 0.0,
+      "remaining": 3092.0
     }
   ]
 }

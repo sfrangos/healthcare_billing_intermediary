@@ -74,7 +74,7 @@ The rest of this section covers the command line, which does the same work witho
 python main.py --sample
 ```
 
-This reads the files in `sample_data/input/` and writes the results to `sample_data/output/`. The log ends with 86 consolidated records, 16 erroneous records and 74 patients.
+This reads the files in `sample_data/input/` and writes the results to `sample_data/output/`. The log ends with 87 consolidated records, 15 erroneous records and 75 patients.
 
 The sample run checks the six bundled JSON inputs before publishing results. Extra, missing or changed files stop the run. The page also verifies its sample before serving it. See [the sample handling rules](PRIVACY.md#storage-and-migration) before changing a fixture.
 
@@ -199,9 +199,9 @@ The latest valid version of every claim, from this run and earlier ones. `etl_su
 ```json
 {
   "etl_summary": {
-    "total_records_loaded": 86,
+    "total_records_loaded": 87,
     "replacements_applied": 24,
-    "erroneous_records_filtered": 16
+    "erroneous_records_filtered": 15
   },
   "consolidated_billing_entries": [
     {
@@ -215,6 +215,8 @@ The latest valid version of every claim, from this run and earlier ones. `etl_su
       "write_off_amount": 0,
       "insurance_paid": 78.0,
       "patient_paid": 22.5,
+      "insurance_refund": 0,
+      "patient_refund": 0,
       "remaining_balance": 64.5,
       "payment_status": "Pending"
     }
@@ -228,7 +230,7 @@ The rejected records. A record stays here until a valid version of the claim arr
 
 ```json
 {
-  "total_erroneous_records": 16,
+  "total_erroneous_records": 15,
   "erroneous_records": [
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
@@ -245,8 +247,8 @@ One entry per patient, sorted by name, with that patient's claims sorted by serv
 
 ```json
 {
-  "total_patients": 74,
-  "total_claims": 86,
+  "total_patients": 75,
+  "total_claims": 87,
   "patients": [
     {
       "patient_id": "PT-1020",
@@ -257,6 +259,9 @@ One entry per patient, sorted by name, with that patient's claims sorted by serv
       "total_write_offs": 0.0,
       "total_net_charged": 220.0,
       "total_paid": 0.0,
+      "total_refunded": 0.0,
+      "total_net_paid": 0.0,
+      "total_credits": 0.0,
       "total_remaining": 220.0,
       "claims": [
         {
@@ -280,24 +285,30 @@ Totals for all claims, for each payer and for each provider, with the most money
 ```json
 {
   "totals": {
-    "claims": 86,
-    "charged": 20862.0,
+    "claims": 87,
+    "charged": 21102.0,
     "adjustments": 0.0,
     "write_offs": 0.0,
-    "net_charged": 20862.0,
-    "paid": 3566.25,
-    "remaining": 17295.75
+    "net_charged": 21102.0,
+    "paid": 3766.25,
+    "refunded": 0.0,
+    "net_paid": 3766.25,
+    "credits": 0.0,
+    "remaining": 17335.75
   },
   "by_payer": [
     {
       "insurance_provider": "UnitedHealthcare",
-      "claims": 16,
-      "charged": 4761.0,
+      "claims": 17,
+      "charged": 5001.0,
       "adjustments": 0.0,
       "write_offs": 0.0,
-      "net_charged": 4761.0,
-      "paid": 748.75,
-      "remaining": 4012.25
+      "net_charged": 5001.0,
+      "paid": 948.75,
+      "refunded": 0.0,
+      "net_paid": 948.75,
+      "credits": 0.0,
+      "remaining": 4052.25
     }
   ]
 }
@@ -349,6 +360,7 @@ healthcare_billing_intermediary/
 ├── db/                                  PostgreSQL scripts
 │   ├── schema.sql                       Table definitions
 │   ├── upgrade_022.sql                  Adds adjustments and write-offs to existing tables
+│   ├── upgrade_024.sql                  Adds refunds to existing tables
 │   ├── setup_database.py                Creates the tables
 │   ├── load_claims.py                   Loads the consolidated claims
 │   ├── query_patients.py                Counts patients or displays details on request
@@ -393,6 +405,8 @@ The pipeline accepts exactly one recognized list of claims per file. Duplicate J
 | Patient owes | `patient_responsibility` | `member_due_amt` |
 | Insurer paid | `insurance_paid` | `insurer_paid_amt` |
 | Patient paid | `patient_paid` | `member_paid_amt` |
+| Insurer refund | `insurance_refund` | `insurer_refund_amt` |
+| Patient refund | `patient_refund` | `member_refund_amt` |
 | Balance left | `remaining_balance` | `open_balance_amt` |
 | Status | `payment_status` | `claim_state` |
 
@@ -421,6 +435,8 @@ A complete `schema_rmg` file with one claim:
       "patient_responsibility": 45.0,
       "insurance_paid": 0.0,
       "patient_paid": 0.0,
+      "insurance_refund": 0,
+      "patient_refund": 0,
       "remaining_balance": 150.0,
       "payment_status": "Pending"
     }
@@ -428,7 +444,7 @@ A complete `schema_rmg` file with one claim:
 }
 ```
 
-Omitted adjustments and write-offs default to zero. Other missing fields are written as `null`. The [validation rules](#validation-rules) say which ones are required.
+Omitted adjustments, write-offs and refunds default to zero. Other missing fields are written as `null`. The [validation rules](#validation-rules) say which ones are required.
 
 ### Write-offs and adjustments
 
@@ -439,6 +455,14 @@ For example, the $165 charge above has a −$5 adjustment and a $10 write-off. I
 Schema 3.1 adds both amounts to consolidated claims. Patient reports show `net_charge` per claim and `total_adjustments`, `total_write_offs` and `total_net_charged` per patient. Summary groups show `adjustments`, `write_offs` and `net_charged`. The `paid` totals include only payments. Older 3.0 files remain readable. If a total is too large to preserve every cent as a JSON number, the run stops before publishing its reports.
 
 A payment made before a write-off can leave a credit. The page labels negative balances as credits and hides the payment bar when the split cannot represent the net charge.
+
+### Refunds and overpayments
+
+Keep payments at their gross amounts. Send cumulative refunds to each party on every snapshot. Omitting a refund resets it to zero. The pipeline records refunds reported by providers and does not transfer money.
+
+Either party may pay more than its share. Each refund is limited to the excess paid by that party. The two refunds together cannot exceed the amount paid above the net charge. For example, on a $175 claim split $130/$45, an insurer payment of $150 and a patient payment of $30 leave $5 refundable to the insurer. Returning $3 leaves a $2 credit. Returning the full $5 leaves a zero balance.
+
+Schema 3.2 adds both refunds to consolidated claims. Older 3.0 and 3.1 files default to zero refunds. The patient view includes each claim's refunds, `net_paid` and `credit`. The summary keeps `paid` as gross payments and adds `refunded`, `net_paid` and `credits`. Patient totals use the same names prefixed with `total_`. Credits sum the positive excess of net payments over net charges on each claim, so a debt on one claim cannot hide a credit on another. The page hides the payment bar while any claim has a credit.
 
 ## Canonical Record Fields
 
@@ -473,6 +497,8 @@ Every consolidated claim has these fields:
 | `patient_responsibility` | Amount the patient owes |
 | `insurance_paid` | Amount the insurer has paid |
 | `patient_paid` | Amount the patient has paid |
+| `insurance_refund` | Cumulative amount returned to the insurer |
+| `patient_refund` | Cumulative amount returned to the patient |
 | `remaining_balance` | Outstanding balance |
 | `payment_status` | [Payment status](#payment-statuses) supplied by the provider |
 | `internal_billing_id` | Permanent ID for the claim. It stays the same when the claim is updated. |
@@ -493,12 +519,12 @@ Every normalized record is checked against these rules before it enters the cons
 - `cpt_code` must look like a CPT or HCPCS code, such as `99213`, `0001F` or `J1100`.
 - `icd10_code` must look like an ICD-10 code, such as `I10` or `E78.5`.
 - The [payment status](#payment-statuses) must agree with the payments and balance.
-- All financial fields (`charge_amount`, `adjustment_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be finite numbers with at most ten digits before the decimal point and two after it, matching the PostgreSQL columns.
-- `charge_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid` and `patient_paid` must not be negative.
-- `insurance_paid` must not exceed `insurance_due`.
+- All financial fields (`charge_amount`, `adjustment_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `insurance_refund`, `patient_refund`, `remaining_balance`) must be finite numbers with at most ten digits before the decimal point and two after it, matching the PostgreSQL columns.
+- `charge_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `insurance_refund` and `patient_refund` must not be negative.
+- The [refund limits](#refunds-and-overpayments) apply exactly, down to the cent.
 - Net charge is `charge_amount` plus `adjustment_amount` minus `write_off_amount`. It must be nonnegative.
 - `insurance_due` plus `patient_responsibility` must equal the net charge, within one cent.
-- Net charge minus `insurance_paid` and `patient_paid` must equal `remaining_balance`, within one cent.
+- Net charge minus payments plus refunds must equal `remaining_balance` exactly for claims with refunds. Otherwise the one-cent tolerance applies.
 
 ### Payment statuses
 
@@ -514,7 +540,7 @@ Use `payment_status` in RMG and `claim_state` in SVP. Each claim needs one of th
 | Written Off | A positive write-off leaves a zero balance. Payments equal the resulting net charge, which can be zero. |
 | Overpaid | Payments exceed the net charge and the balance is negative. |
 
-Payments include both insurer and patient payments. A write-off reduces the net charge. For example, a $175 claim with $130 paid and $45 still owed is **Partially Paid**. If the provider writes off the remaining $45, updates the responsibility split and reports a zero balance, **Written Off** applies. If payments exceed the net charge by $5, **Overpaid** requires a credit balance.
+For these statuses, payments are the sum of insurer and patient payments less refunds. A write-off reduces the net charge. For example, a $175 claim with $130 paid and $45 still owed is **Partially Paid**. If the provider writes off the remaining $45, updates the responsibility split and reports a zero balance, **Written Off** applies. If payments exceed the net charge by $5, **Overpaid** requires a credit balance.
 
 The five new labels must agree with both the payment calculation and the reported balance, even if those values are within one cent. A status change alone can create a new version. Changing only capitalization or surrounding whitespace leaves the version unchanged. An invalid update goes to Rejected and the previous claim stays in the totals.
 
@@ -563,11 +589,10 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
    python -m db.setup_database
    ```
 
-   **Existing databases created before story 022** need a one-time upgrade before the next load. Back up the database, stop loaders, verify the database and schema search path, and run the following with the setup role. The statement preserves existing rows and sets both amounts to zero. Skip this step for a new database.
+   **Existing databases** need each missing upgrade once. Before the next load, back up the database, stop loaders and verify the database and schema search path. Use the setup role to apply the scripts in order. Each adds two columns with zero defaults and preserves existing rows. Skip both for a new database.
 
-   ```
-   psql -v ON_ERROR_STOP=1 -f db/upgrade_022.sql
-   ```
+   - If adjustment and write-off columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_022.sql`.
+   - If refund columns are missing, run `psql -v ON_ERROR_STOP=1 -f db/upgrade_024.sql`.
 
 3. Load the claims after each run. Add a file name to load another consolidated file, such as `sample_data/output/medical_billing_consolidated.json`:
 

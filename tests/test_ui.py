@@ -236,6 +236,7 @@ def test_sample_changes_no_files(page: Page) -> None:
     assert (len(results["claims"]), len(results["patients"]), len(results["rejected"])) == (12, 10, 2)
     assert results["totals"] == {
         "claims": 12, "charged": 2486, "adjustments": 0, "write_offs": 0, "net_charged": 2486,
+        "refunded": 0, "net_paid": 1698.55, "credits": 0, "net_from_insurers": 1357.55, "net_from_patients": 341,
         "paid": 1698.55, "remaining": 787.45, "paid_by_insurers": 1357.55, "paid_by_patients": 341,
     }
     assert not page.inputs.exists() and not page.outputs.exists()
@@ -487,3 +488,29 @@ def test_claim_status_shows_last_valid_payment_after_bad_update(page: Page) -> N
     assert "Paid" in result["rejected"][0]["errors"][0]
     assert result["totals"] == answer["results"]["totals"]
     assert page.get("/api/results")["results"] == result
+
+
+def test_refunds_and_credits_are_visible_alongside_unpaid_claims(page: Page) -> None:
+    row = {"insurance_paid": 140, "patient_paid": 50, "insurance_refund": 4,
+           "patient_refund": 3, "remaining_balance": -8, "payment_status": "Overpaid"}
+    status, answer = page.send(("a.json", page.claims_file(row, {"claim_lifecycle_id": "debt"})))
+    assert status == 200
+    results = answer["results"]
+    assert page.get("/api/results")["results"] == results
+    claim = results["claims"][0]
+    assert (claim["insurance_refund"], claim["patient_refund"], claim["net_paid"], claim["credit"]) == (4, 3, 183, 8)
+    patient, = results["patients"]
+    assert (patient["total_refunded"], patient["total_net_paid"], patient["total_credits"]) == (7, 183, 8)
+    assert results["totals"]["net_from_insurers"] == 136
+    assert results["totals"]["net_from_patients"] == 47
+    for group in (results["totals"], results["by_payer"][0], results["by_provider"][0]):
+        assert (group["paid"], group["refunded"], group["net_paid"], group["credits"], group["remaining"]) == (
+            190, 7, 183, 8, 167,
+        )
+
+
+def test_reported_credit_can_differ_from_calculated_credit_by_one_cent(page: Page) -> None:
+    row = {"insurance_paid": 130, "patient_paid": 45, "payment_status": "Complete", "remaining_balance": -0.01}
+    _, answer = page.send(("a.json", page.claims_file(row)))
+    claim, = answer["results"]["claims"]
+    assert (claim["credit"], claim["remaining_balance"], claim["balance_difference"]) == (0, -0.01, -0.01)

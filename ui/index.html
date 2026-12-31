@@ -67,7 +67,7 @@
         <ol>
           <li><strong>Get your claim files.</strong> They must be .json files in one of the two formats described in the project's README. If you have none handy, press Attach sample billing file to try the page with made-up claims. Nothing is saved. To see what a billing file looks like, press Download sample billing file.</li>
           <li><strong>Add them.</strong> Drop the files on the box above, or press Choose files.</li>
-          <li><strong>Read the bar.</strong> The bar appears when payments and the positive or zero balance reconcile to the net charge. Credits are labeled separately. Net charges include signed adjustments and subtract write-offs.</li>
+          <li><strong>Read the bar.</strong> The bar shows payments after refunds and the balance due when they reconcile and no claim has a credit. Outstanding credits are added across claims before offsetting debts. Net charges include signed adjustments and subtract write-offs.</li>
           <li><strong>Open Rejected.</strong> Each record lists what is wrong with it. Have it corrected, then add the new file. The record leaves the list once a correct version arrives.</li>
           <li><strong>Look up the details.</strong> Use Claims, Patients, and Payers and providers, or search any list. Select a patient's name to see their claims. In Claims, choose a payment status to filter the list. The totals above it cover all claims.</li>
           <li><strong>Add new files as they arrive.</strong> New claims join the ones you have, and updates replace the older version.</li>
@@ -92,6 +92,10 @@
           <li>Gross charges <b id="charged"></b></li>
           <li>Adjustments <b id="adjustments"></b></li>
           <li>Write-offs <b id="write-offs"></b></li>
+          <li>Gross paid <b id="gross-paid"></b></li>
+          <li>Refunds <b id="refunded"></b></li>
+          <li>Net paid <b id="net-paid"></b></li>
+          <li>Outstanding credits <b id="credits"></b></li>
         </ul>
         <div id="payment-bar" class="bar" aria-hidden="true">
           <span id="bar-insurers" class="insurers"></span>
@@ -99,8 +103,8 @@
           <span id="bar-owed" class="open"></span>
         </div>
         <ul class="legend">
-          <li><i class="insurers"></i>Insurers paid <b id="paid-insurers"></b></li>
-          <li><i class="patients"></i>Patients paid <b id="paid-patients"></b></li>
+          <li><i class="insurers"></i>Net from insurers <b id="paid-insurers"></b></li>
+          <li><i class="patients"></i>Net from patients <b id="paid-patients"></b></li>
           <li><i class="open"></i><span id="balance-key"></span> <b id="still-owed"></b></li>
         </ul>
       </section>

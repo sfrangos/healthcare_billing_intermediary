@@ -287,7 +287,7 @@ def _consolidate(
                     "replacements_applied": totals["replaced"],
                     "erroneous_records_filtered": totals["erroneous"],
                     "claims_with_rejected_update": flagged,
-                    "target_schema_version": "3.1",
+                    "target_schema_version": "3.2",
                 },
                 "consolidated_billing_entries": ledger.claims,
             },

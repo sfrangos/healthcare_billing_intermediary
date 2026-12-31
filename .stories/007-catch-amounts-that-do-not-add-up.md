@@ -7,7 +7,8 @@ As a billing analyst, I want claims with inconsistent totals rejected, so that w
 ## Acceptance criteria
 
 - Given `insurance_due` plus `patient_responsibility` differs from the net charge by more than one cent, then the record is rejected with both totals in the reason.
-- Given the net charge minus both payments differs from `remaining_balance` by more than one cent, then the record is rejected with both totals in the reason.
+- Given the net charge minus payments after [refunds](024-refunds-and-overpayments.md) differs from `remaining_balance` by more than one cent, then the record is rejected with both totals in the reason.
+- Given a positive refund, require the balance to match exactly.
 - Given a negative `insurance_paid` or `patient_paid`, then the record is rejected.
 - Given any amount is not a number, then the totals are not compared and only that problem is reported.
 

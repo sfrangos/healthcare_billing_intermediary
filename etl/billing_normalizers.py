@@ -67,6 +67,8 @@ class SchemaRmgNormalizer(BaseClaimNormalizer):
                     "patient_responsibility": entry.get("patient_responsibility"),
                     "insurance_paid": entry.get("insurance_paid"),
                     "patient_paid": entry.get("patient_paid"),
+                    "insurance_refund": entry.get("insurance_refund", 0),
+                    "patient_refund": entry.get("patient_refund", 0),
                     "remaining_balance": entry.get("remaining_balance"),
                     "payment_status": entry.get("payment_status"),
                 }
@@ -112,6 +114,8 @@ class SchemaSvpNormalizer(BaseClaimNormalizer):
                     "patient_responsibility": entry.get("member_due_amt"),
                     "insurance_paid": entry.get("insurer_paid_amt"),
                     "patient_paid": entry.get("member_paid_amt"),
+                    "insurance_refund": entry.get("insurer_refund_amt", 0),
+                    "patient_refund": entry.get("member_refund_amt", 0),
                     "remaining_balance": entry.get("open_balance_amt"),
                     "payment_status": entry.get("claim_state"),
                 }

@@ -111,18 +111,18 @@ def _check_rejections(errors: dict[str, Any]) -> None:
             raise ValueError("Inconsistent rejection")
 
 
-def _legacy_totals(report: dict[str, Any]) -> None:
-    """Project expected reports into the pre-adjustment format for existing batches."""
+def _remove_report_fields(report: dict[str, Any], totals: tuple[str, ...], fields: tuple[str, ...]) -> None:
+    """Compare older reports using only the columns their schema included."""
     if "patients" in report:
         for patient in report["patients"]:
-            for field in ("total_write_offs", "total_adjustments", "total_net_charged"):
-                del patient[field]
+            for field in totals:
+                del patient[f"total_{field}"]
             for claim in patient["claims"]:
-                for field in ("write_off_amount", "adjustment_amount", "net_charge"):
+                for field in fields:
                     del claim[field]
     else:
         for group in [report["totals"], *report["by_payer"], *report["by_provider"]]:
-            for field in ("write_offs", "adjustments", "net_charged"):
+            for field in totals:
                 del group[field]
 
 
@@ -170,8 +170,18 @@ def _check_reports(output: Path, archives: set[str]) -> list[str]:
                         claim["claim_status"] = payment_status(claim["claim_status"])
             expected_report = {"source_file": CONSOLIDATED_NAME, **build(claims)}
             matches = _same_json(report, expected_report)
-            if not matches and summary.get("target_schema_version") == "3.0":
-                _legacy_totals(expected_report)
+            version = summary.get("target_schema_version")
+            if not matches and version in ("3.0", "3.1"):
+                _remove_report_fields(
+                    expected_report, ("refunded", "net_paid", "credits"),
+                    ("insurance_refund", "patient_refund", "net_paid", "credit"),
+                )
+                matches = _same_json(report, expected_report)
+            if not matches and version == "3.0":
+                _remove_report_fields(
+                    expected_report, ("write_offs", "adjustments", "net_charged"),
+                    ("write_off_amount", "adjustment_amount", "net_charge"),
+                )
                 matches = _same_json(report, expected_report)
         except REPORT_ERRORS:
             matches = False

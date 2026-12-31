@@ -61,9 +61,11 @@ def test_summary_groups_by_payer_and_provider(tmp_path: Path) -> None:
     )
     assert result["by_payer"] == [
         {"insurance_provider": "Aetna", "claims": 2, "charged": 350.0,
-         "adjustments": 0.0, "write_offs": 0.0, "net_charged": 350.0, "paid": 120.3, "remaining": 229.7},
+         "adjustments": 0.0, "write_offs": 0.0, "net_charged": 350.0, "paid": 120.3,
+         "refunded": 0, "net_paid": 120.3, "credits": 0, "remaining": 229.7},
         {"insurance_provider": "Cigna", "claims": 1, "charged": 175.0,
-         "adjustments": 0.0, "write_offs": 0.0, "net_charged": 175.0, "paid": 120.3, "remaining": 54.7},
+         "adjustments": 0.0, "write_offs": 0.0, "net_charged": 175.0, "paid": 120.3,
+         "refunded": 0, "net_paid": 120.3, "credits": 0, "remaining": 54.7},
     ]
     assert [(p["provider_id"], p["provider_name"], p["remaining"]) for p in result["by_provider"]] == [
         ("P1", "One", 175.0),
@@ -71,7 +73,7 @@ def test_summary_groups_by_payer_and_provider(tmp_path: Path) -> None:
     ]
     assert result["totals"] == {
         "claims": 3, "charged": 525.0, "adjustments": 0.0, "write_offs": 0.0,
-        "net_charged": 525.0, "paid": 240.6, "remaining": 284.4,
+        "net_charged": 525.0, "paid": 240.6, "refunded": 0, "net_paid": 240.6, "credits": 0, "remaining": 284.4,
     }
 
 

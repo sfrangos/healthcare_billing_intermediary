@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from etl.money import net_charge
+from etl.money import OPTIONAL_AMOUNTS, REFUND_FIELDS, net_charge, net_paid
 
 
 PAYMENT_STATUSES = ("Pending", "Complete", "Unpaid", "Partially Paid", "Paid", "Written Off", "Overpaid")
@@ -41,8 +41,7 @@ class ClaimRecordValidator:
         "service_description",
     )
     _NUMERIC_FIELDS = (
-        "write_off_amount",
-        "adjustment_amount",
+        *OPTIONAL_AMOUNTS,
         "charge_amount",
         "insurance_due",
         "patient_responsibility",
@@ -51,6 +50,7 @@ class ClaimRecordValidator:
         "remaining_balance",
     )
     _NON_NEGATIVE_FIELDS = (
+        *REFUND_FIELDS,
         "write_off_amount",
         "charge_amount",
         "insurance_due",
@@ -101,7 +101,7 @@ class ClaimRecordValidator:
         errors: list[str] = []
         amounts = {}
         for field in self._NUMERIC_FIELDS:
-            amount = row.get(field, 0) if field in ("write_off_amount", "adjustment_amount") else row.get(field)
+            amount = row.get(field, 0) if field in OPTIONAL_AMOUNTS else row.get(field)
             if not self._is_number(amount):
                 errors.append(f"Invalid numeric field type: {field}.")
             elif abs(amount) >= 10**10 or round(amount, 2) != amount:
@@ -112,9 +112,6 @@ class ClaimRecordValidator:
         for field in self._NON_NEGATIVE_FIELDS:
             if field in amounts and amounts[field] < 0:
                 errors.append(f"Inconsistent financial value: {field} is negative.")
-
-        if "insurance_paid" in amounts and "insurance_due" in amounts and amounts["insurance_paid"] > amounts["insurance_due"]:
-            errors.append("Inconsistent financial value: insurance_paid exceeds insurance_due.")
 
         status = payment_status(row.get("payment_status"))
         if status is None:
@@ -134,12 +131,22 @@ class ClaimRecordValidator:
                 f"Totals do not add up: insurance_due plus patient_responsibility is {total_due:.2f}, "
                 f"but the net charge is {net:.2f}."
             )
-        paid = amounts["insurance_paid"] + amounts["patient_paid"]
+        for refund, payment, due in (
+            ("insurance_refund", "insurance_paid", "insurance_due"),
+            ("patient_refund", "patient_paid", "patient_responsibility"),
+        ):
+            if amounts[refund] > max(0, amounts[payment] - amounts[due]):
+                errors.append(f"Inconsistent financial value: {refund} exceeds the payer's overpayment.")
+
+        paid = net_paid(row)
+        refunded = amounts["insurance_refund"] + amounts["patient_refund"]
+        if refunded > 0 and paid < net:
+            errors.append("Combined refunds exceed the claim credit.")
         expected_balance = net - paid
         balance = amounts["remaining_balance"]
-        if self._differs(expected_balance, balance):
+        if self._differs(expected_balance, balance) or (refunded > 0 and expected_balance != balance):
             errors.append(
-                f"Totals do not add up: net charge minus payments is {expected_balance:.2f}, "
+                f"Totals do not add up: net charge minus payments after refunds is {expected_balance:.2f}, "
                 f"but remaining_balance is {balance:.2f}."
             )
         # A tolerated one-cent discrepancy must not turn a debt into a settlement or a credit.

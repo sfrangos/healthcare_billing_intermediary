@@ -34,10 +34,19 @@ const totalColumns = [
   ["Charged", amount("charged")],
   ["Adjustments", amount("adjustments")],
   ["Write-offs", amount("write_offs")],
-  ["Net", amount("net_charged")],
-  ["Paid", amount("paid")],
+  ["Net charge", amount("net_charged")],
+  ["Gross paid", amount("paid")],
+  ["Refunds", amount("refunded")],
+  ["Net paid", amount("net_paid")],
+  ["Credits", amount("credits")],
   ["Balance", balance("remaining")],
 ];
+
+function balanceDifference(row) {
+  if (row.balance_difference) {
+    return element("span", `${money.format(Math.abs(row.balance_difference))} difference`, "flag");
+  }
+}
 
 function visibleClaims() {
   return patient ? results.claims.filter((claim) => claim.patient_index === patient.patient_index) : results.claims;
@@ -59,9 +68,14 @@ const views = {
         ["Charged", amount("charge_amount")],
         ["Adjustment", amount("adjustment_amount")],
         ["Write-off", amount("write_off_amount")],
-        ["Net", amount("net_charge")],
-        ["Paid", { value: (row) => money.format(row.insurance_paid + row.patient_paid), className: "number" }],
-        ["Balance", balance("remaining_balance")],
+        ["Net charge", amount("net_charge")],
+        ["Insurer paid", amount("insurance_paid")],
+        ["Patient paid", amount("patient_paid")],
+        ["Insurer refund", amount("insurance_refund")],
+        ["Patient refund", amount("patient_refund")],
+        ["Net paid", amount("net_paid")],
+        ["Calculated credit", amount("credit")],
+        ["Reported balance", { ...balance("remaining_balance"), extra: balanceDifference }],
       ],
     }],
   },
@@ -77,8 +91,11 @@ const views = {
         ["Charged", amount("total_charged")],
         ["Adjustments", amount("total_adjustments")],
         ["Write-offs", amount("total_write_offs")],
-        ["Net", amount("total_net_charged")],
-        ["Paid", amount("total_paid")],
+        ["Net charge", amount("total_net_charged")],
+        ["Gross paid", amount("total_paid")],
+        ["Refunds", amount("total_refunded")],
+        ["Net paid", amount("total_net_paid")],
+        ["Credits", amount("total_credits")],
         ["Balance", balance("total_remaining")],
       ],
     }],
@@ -233,16 +250,21 @@ function drawTables() {
 }
 
 function drawTotals() {
-  const { charged, adjustments, write_offs, net_charged, remaining, paid } = results.totals;
-  const { paid_by_insurers: insurers, paid_by_patients: patients } = results.totals;
+  const { charged, adjustments, write_offs, net_charged, remaining, paid, refunded, net_paid, credits } = results.totals;
+  const { net_from_insurers: insurers, net_from_patients: patients } = results.totals;
   $("owed").textContent = $("still-owed").textContent = money.format(Math.abs(remaining));
-  $("balance-label").textContent = remaining < 0 ? "credit" : "still owed";
-  $("balance-key").textContent = remaining < 0 ? "Credit" : "Still owed";
-  $("payment-bar").hidden = remaining < 0 || net_charged <= 0 || Math.abs(paid + remaining - net_charged) >= 0.005;
+  $("balance-label").textContent = remaining < 0 ? "reported credit" : "reported due";
+  $("balance-key").textContent = remaining < 0 ? "Reported credit" : "Reported due";
+  $("payment-bar").hidden = credits > 0 || remaining < 0 || net_charged <= 0 ||
+    results.claims.some((row) => row.balance_difference);
   $("charged").textContent = money.format(charged);
   $("adjustments").textContent = money.format(adjustments);
   $("write-offs").textContent = money.format(write_offs);
   $("net-charged").textContent = money.format(net_charged);
+  $("gross-paid").textContent = money.format(paid);
+  $("refunded").textContent = money.format(refunded);
+  $("net-paid").textContent = money.format(net_paid);
+  $("credits").textContent = money.format(credits);
   $("paid-insurers").textContent = money.format(insurers);
   $("paid-patients").textContent = money.format(patients);
   for (const [id, value] of [["bar-insurers", insurers], ["bar-patients", patients], ["bar-owed", remaining]]) {

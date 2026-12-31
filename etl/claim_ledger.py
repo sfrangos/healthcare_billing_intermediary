@@ -4,6 +4,7 @@ from collections import defaultdict
 from typing import Any
 
 from etl.billing_validators import payment_status, usable_id
+from etl.money import OPTIONAL_AMOUNTS
 
 Row = dict[str, Any]
 Key = tuple[str, ...]
@@ -33,7 +34,7 @@ def internal_billing_id(row: Row) -> str:
 
 def _content(row: Row) -> Row:
     content = {field: value for field, value in row.items() if field not in _LOAD_FIELDS}
-    for field in ("adjustment_amount", "write_off_amount"):
+    for field in OPTIONAL_AMOUNTS:
         if type(content.get(field)) in (int, float) and content[field] == 0:
             del content[field]
     return content

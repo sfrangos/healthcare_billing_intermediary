@@ -75,7 +75,7 @@ def test_both_schemas_and_report_totals(tmp_path: Path) -> None:
     assert (patient["total_paid"], patient["total_remaining"]) == (132.25, 49.25)
     summary = read(outputs / SUMMARY_NAME)
     expected = {"charged": 195, "adjustments": -2.75, "write_offs": 10.75, "net_charged": 181.5,
-                "paid": 132.25, "remaining": 49.25, "claims": 2}
+                "paid": 132.25, "net_paid": 132.25, "refunded": 0, "credits": 0, "remaining": 49.25, "claims": 2}
     assert summary["totals"] == expected
     for group in ("by_payer", "by_provider"):
         row, = summary[group]
@@ -108,27 +108,33 @@ def test_versions_rejections_and_reversals(tmp_path: Path) -> None:
     assert read(outputs / ERROR_NAME)["erroneous_records"] == []
 
 
-def test_legacy_batch_recovers_and_upgrades_without_version_change(tmp_path: Path) -> None:
+@pytest.mark.parametrize("version", ["3.0", "3.1"])
+def test_legacy_batch_recovers_and_upgrades_without_version_change(tmp_path: Path, version: str) -> None:
     inputs, outputs = tmp_path / "in", tmp_path / "out"
     inputs.mkdir()
     write_rmg_file(inputs / "a.json", {})
     run_pipeline(inputs, outputs)
     fields = {
-        "adjustment_amount", "write_off_amount", "net_charge", "adjustments", "write_offs", "net_charged",
-        "total_adjustments", "total_write_offs", "total_net_charged",
+        "insurance_refund", "patient_refund", "net_paid", "credit", "refunded", "credits",
+        "total_refunded", "total_net_paid", "total_credits",
     }
+    if version == "3.0":
+        fields.update({
+            "adjustment_amount", "write_off_amount", "net_charge", "adjustments", "write_offs", "net_charged",
+            "total_adjustments", "total_write_offs", "total_net_charged",
+        })
     for name in (CONSOLIDATED_NAME, PATIENT_VIEW_NAME, SUMMARY_NAME):
         path = outputs / name
         data = json.loads(path.read_text(encoding="utf-8"),
                           object_hook=lambda row: {k: v for k, v in row.items() if k not in fields})
         if name == CONSOLIDATED_NAME:
-            data["etl_summary"]["target_schema_version"] = "3.0"
+            data["etl_summary"]["target_schema_version"] = version
         path.write_text(json.dumps(data), encoding="utf-8")
     assert check_recovery(inputs, outputs) == 0
     write_rmg_file(inputs / "next.json", {})
     run_pipeline(inputs, outputs)
     data = read(outputs / CONSOLIDATED_NAME)
-    assert data["etl_summary"]["target_schema_version"] == "3.1"
+    assert data["etl_summary"]["target_schema_version"] == "3.2"
     assert data["consolidated_billing_entries"][0]["record_version"] == 1
     assert check_recovery(inputs, outputs) == 0
     del data["consolidated_billing_entries"][0]["write_off_amount"]

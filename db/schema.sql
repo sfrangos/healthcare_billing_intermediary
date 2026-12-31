@@ -29,6 +29,8 @@ CREATE TABLE claims (
     patient_responsibility numeric(12, 2) NOT NULL,
     insurance_paid         numeric(12, 2) NOT NULL,
     patient_paid           numeric(12, 2) NOT NULL,
+    insurance_refund       numeric(12, 2) NOT NULL DEFAULT 0 CHECK (insurance_refund >= 0 AND insurance_refund <> 'NaN'),
+    patient_refund         numeric(12, 2) NOT NULL DEFAULT 0 CHECK (patient_refund >= 0 AND patient_refund <> 'NaN'),
     remaining_balance      numeric(12, 2) NOT NULL,
     source_file            text NOT NULL
 );
