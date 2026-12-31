@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-31T03:17:35.093275+00:00",
-  "source_folder": "billing_input_files",
-  "total_erroneous_records": 15,
+  "generated_at_utc": "2026-12-31T03:34:30.544181+00:00",
+  "source_folder": "input",
+  "total_erroneous_records": 16,
   "erroneous_records": [
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
@@ -42,8 +42,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0099",
-        "internal_billing_id": "mbid_3bb45ec39a816c1a2a51",
-        "record_version": 1
+        "internal_billing_id": "mbid_516b619c1b6d61efb9a1"
       }
     },
     {
@@ -85,8 +84,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0100",
-        "internal_billing_id": "mbid_871cf9681bcaea23560d",
-        "record_version": 1
+        "internal_billing_id": "mbid_c26da6d2e7a5888ca9b3"
       }
     },
     {
@@ -128,8 +126,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0101",
-        "internal_billing_id": "mbid_54afb9a20e34073fe356",
-        "record_version": 1
+        "internal_billing_id": "mbid_f933e3fc7c3c83f73ef9"
       }
     },
     {
@@ -171,8 +168,49 @@
         "payment_status": "Pending",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0102",
-        "internal_billing_id": "mbid_b2b640522856636e9a58",
-        "record_version": 1
+        "internal_billing_id": "mbid_105dacecd6a818f7d87a"
+      }
+    },
+    {
+      "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
+      "source_schema": "schema_rmg",
+      "record_id": "RMG-0103",
+      "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0103",
+      "claim_tracking_id": null,
+      "errors": [
+        "Totals do not add up: insurance_due plus patient_responsibility is 300.00, but charge_amount is 210.00."
+      ],
+      "record": {
+        "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
+        "source_schema": "schema_rmg",
+        "load_order": 4,
+        "provider_id": "NPI-1376592048",
+        "provider_name": "Riverview Medical Group",
+        "provider_type": "Doctor Office",
+        "provider_address": "2450 Westlake Ave, Springfield, IL 62704",
+        "provider_phone": "217-555-0148",
+        "record_id": "RMG-0103",
+        "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0103",
+        "claim_tracking_id": null,
+        "patient_id": "PT-1103",
+        "patient_name": "Over-allocated Insurance Due",
+        "date_of_birth": "1981-08-15",
+        "service_date": "2026-04-02",
+        "department": "Orthopedics",
+        "service_description": "Knee pain evaluation",
+        "cpt_code": "99214",
+        "icd10_code": "M25.561",
+        "insurance_provider": "UnitedHealthcare",
+        "charge_amount": 210.0,
+        "insurance_due": 260.0,
+        "patient_responsibility": 40.0,
+        "insurance_paid": 0.0,
+        "patient_paid": 0.0,
+        "remaining_balance": 210.0,
+        "payment_status": "Pending",
+        "source_native_id_field": "entry_id",
+        "source_native_id": "RMG-0103",
+        "internal_billing_id": "mbid_be5ba7b1f54bd616a38e"
       }
     },
     {
@@ -214,8 +252,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0104",
-        "internal_billing_id": "mbid_f766cbe7c9de30cf21ae",
-        "record_version": 1
+        "internal_billing_id": "mbid_b86783c85d2bf43956b6"
       }
     },
     {
@@ -257,8 +294,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0105",
-        "internal_billing_id": "mbid_55dcb24a234a75589e17",
-        "record_version": 1
+        "internal_billing_id": "mbid_d706951357efcc998058"
       }
     },
     {
@@ -300,8 +336,7 @@
         "payment_status": "Complete",
         "source_native_id_field": "entry_id",
         "source_native_id": "RMG-0106",
-        "internal_billing_id": "mbid_ea22a9f85975d466381e",
-        "record_version": 1
+        "internal_billing_id": "mbid_798f5888504bd8aac103"
       }
     },
     {
@@ -343,8 +378,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0013",
-        "internal_billing_id": "mbid_29e14c76b0ad6f1cf074",
-        "record_version": 1
+        "internal_billing_id": "mbid_c5f38226874ba7eee7b9"
       }
     },
     {
@@ -386,8 +420,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0014",
-        "internal_billing_id": "mbid_340dce659a286a0fee65",
-        "record_version": 1
+        "internal_billing_id": "mbid_8f097716076cf31e5698"
       }
     },
     {
@@ -429,8 +462,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0015",
-        "internal_billing_id": "mbid_1095e46a265d9041d2b6",
-        "record_version": 1
+        "internal_billing_id": "mbid_94e73516a0a69173f38c"
       }
     },
     {
@@ -472,8 +504,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0016",
-        "internal_billing_id": "mbid_5ee2a064ef6678661177",
-        "record_version": 1
+        "internal_billing_id": "mbid_c43104d5d0006ceb469e"
       }
     },
     {
@@ -515,8 +546,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0017",
-        "internal_billing_id": "mbid_87b03437fa467d4f57a5",
-        "record_version": 1
+        "internal_billing_id": "mbid_17eb9bf3c47ed0b23f39"
       }
     },
     {
@@ -558,8 +588,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0018",
-        "internal_billing_id": "mbid_031917ac07ab5b8ac4a8",
-        "record_version": 1
+        "internal_billing_id": "mbid_f693334ab29ff18ddd40"
       }
     },
     {
@@ -601,8 +630,7 @@
         "payment_status": "Pending",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0019",
-        "internal_billing_id": "mbid_657799ae293f2753d7dd",
-        "record_version": 1
+        "internal_billing_id": "mbid_173b25f79b0635a8f654"
       }
     },
     {
@@ -644,8 +672,7 @@
         "payment_status": "Complete",
         "source_native_id_field": "claim_entry_id",
         "source_native_id": "SVP-0020",
-        "internal_billing_id": "mbid_5d6d9d26d4c3a63a16ea",
-        "record_version": 1
+        "internal_billing_id": "mbid_16a1180af470cf5b5932"
       }
     }
   ]

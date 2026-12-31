@@ -15,5 +15,5 @@ The pipeline reads every input file before it changes anything. It then writes t
 
 ## Code
 
-- `build_fresh_consolidated` in `etl/etl_merge_medical_billing.py`
-- Tests: `test_bad_input_file_changes_nothing_and_rerun_recovers`, `test_inputs_stay_unprocessed_when_output_cannot_be_written`, `test_failed_rename_leaves_every_input_unprocessed`
+- `build_consolidated` in `etl/etl_merge_medical_billing.py`
+- Tests: `test_bad_input_file_changes_nothing_and_rerun_recovers`, `test_failed_write_keeps_earlier_results_and_inputs`, `test_failed_rename_leaves_every_input_unprocessed`

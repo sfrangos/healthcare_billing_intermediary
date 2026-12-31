@@ -1,20 +1,24 @@
 {
-  "generated_at_utc": "2026-12-31T03:17:35.100464+00:00",
+  "generated_at_utc": "2026-12-31T03:34:30.548180+00:00",
   "source_file": "medical_billing_consolidated.json",
-  "total_patients": 75,
-  "total_claims": 87,
+  "total_patients": 74,
+  "total_claims": 86,
   "patients": [
     {
       "patient_id": "PT-1020",
       "patient_name": "Abigail Perez",
       "date_of_birth": "1994-12-02",
       "total_claims": 1,
+      "total_charged": 220.0,
+      "total_paid": 0.0,
+      "total_remaining": 220.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_1694ee52e5a290f2d622",
+          "internal_billing_id": "mbid_a7842c6f4325bd7dab88",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0020",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -26,8 +30,11 @@
           "service_description": "Psychotherapy 45 minutes",
           "claim_status": "Pending",
           "charge_amount": 220.0,
+          "insurance_due": 150.0,
+          "patient_responsibility": 70.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 70.0
+          "patient_paid": 0.0,
+          "remaining_balance": 220.0
         }
       ]
     },
@@ -36,12 +43,16 @@
       "patient_name": "Alexander Green",
       "date_of_birth": "1977-11-10",
       "total_claims": 1,
+      "total_charged": 42.0,
+      "total_paid": 0.0,
+      "total_remaining": 42.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_7e879dff9debfd13f9bf",
+          "internal_billing_id": "mbid_3b928d25cdfa1e843fac",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0021",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -53,8 +64,11 @@
           "service_description": "Urinalysis automated",
           "claim_status": "Pending",
           "charge_amount": 42.0,
+          "insurance_due": 28.0,
+          "patient_responsibility": 14.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 14.0
+          "patient_paid": 0.0,
+          "remaining_balance": 42.0
         }
       ]
     },
@@ -63,12 +77,16 @@
       "patient_name": "Alyssa Ford",
       "date_of_birth": "1985-08-23",
       "total_claims": 1,
+      "total_charged": 229.0,
+      "total_paid": 0.0,
+      "total_remaining": 229.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_f490fb46b9309a63bc21",
+          "internal_billing_id": "mbid_b9ffb310ea591a045352",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0007",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -80,8 +98,11 @@
           "service_description": "Tension headache follow-up",
           "claim_status": "Pending",
           "charge_amount": 229.0,
+          "insurance_due": 170.0,
+          "patient_responsibility": 59.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 59.0
+          "patient_paid": 0.0,
+          "remaining_balance": 229.0
         }
       ]
     },
@@ -90,12 +111,16 @@
       "patient_name": "Amelia Robinson",
       "date_of_birth": "1986-09-09",
       "total_claims": 1,
+      "total_charged": 88.0,
+      "total_paid": 0.0,
+      "total_remaining": 88.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_c00d8fc15d36e682cbc3",
+          "internal_billing_id": "mbid_d72ef2858f35b1871887",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0014",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -107,8 +132,11 @@
           "service_description": "Hemoglobin A1c test",
           "claim_status": "Pending",
           "charge_amount": 88.0,
+          "insurance_due": 62.0,
+          "patient_responsibility": 26.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 26.0
+          "patient_paid": 0.0,
+          "remaining_balance": 88.0
         }
       ]
     },
@@ -117,12 +145,16 @@
       "patient_name": "Andrew Powell",
       "date_of_birth": "1992-05-03",
       "total_claims": 1,
+      "total_charged": 145.0,
+      "total_paid": 0.0,
+      "total_remaining": 145.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_ed75c39d432d948e6716",
+          "internal_billing_id": "mbid_492cca857fff25d4d34c",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0047",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -134,8 +166,11 @@
           "service_description": "Physical therapy evaluation",
           "claim_status": "Pending",
           "charge_amount": 145.0,
+          "insurance_due": 102.0,
+          "patient_responsibility": 43.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 43.0
+          "patient_paid": 0.0,
+          "remaining_balance": 145.0
         }
       ]
     },
@@ -144,12 +179,16 @@
       "patient_name": "Anthony Ross",
       "date_of_birth": "1971-11-23",
       "total_claims": 1,
+      "total_charged": 470.0,
+      "total_paid": 0.0,
+      "total_remaining": 470.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_6734e018f4c9df8669eb",
+          "internal_billing_id": "mbid_e46ed7c405765b9e0e16",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0043",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -161,8 +200,11 @@
           "service_description": "Holter monitor hookup and recording",
           "claim_status": "Pending",
           "charge_amount": 470.0,
+          "insurance_due": 348.0,
+          "patient_responsibility": 122.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 122.0
+          "patient_paid": 0.0,
+          "remaining_balance": 470.0
         }
       ]
     },
@@ -171,12 +213,16 @@
       "patient_name": "Aria Bailey",
       "date_of_birth": "1993-10-02",
       "total_claims": 1,
+      "total_charged": 295.0,
+      "total_paid": 0.0,
+      "total_remaining": 295.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_2f3449b8484d458b8d43",
+          "internal_billing_id": "mbid_0bb4cd872ce1150a0352",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0034",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -188,8 +234,11 @@
           "service_description": "Skin biopsy single lesion",
           "claim_status": "Pending",
           "charge_amount": 295.0,
+          "insurance_due": 220.0,
+          "patient_responsibility": 75.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 75.0
+          "patient_paid": 0.0,
+          "remaining_balance": 295.0
         }
       ]
     },
@@ -198,12 +247,16 @@
       "patient_name": "Ariana Mills",
       "date_of_birth": "1993-01-17",
       "total_claims": 1,
+      "total_charged": 262.0,
+      "total_paid": 0.0,
+      "total_remaining": 262.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_409b66a89c90691e6e6a",
+          "internal_billing_id": "mbid_9d8aa78a550fe16857cf",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0063",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -215,8 +268,11 @@
           "service_description": "New patient preventive exam",
           "claim_status": "Pending",
           "charge_amount": 262.0,
+          "insurance_due": 196.0,
+          "patient_responsibility": 66.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 66.0
+          "patient_paid": 0.0,
+          "remaining_balance": 262.0
         }
       ]
     },
@@ -225,12 +281,16 @@
       "patient_name": "Ava Thompson",
       "date_of_birth": "1988-09-14",
       "total_claims": 2,
+      "total_charged": 454.0,
+      "total_paid": 197.5,
+      "total_remaining": 256.5,
       "claims": [
         {
-          "internal_billing_id": "mbid_7d46567aa4563b80a81c",
+          "internal_billing_id": "mbid_58c088b115aa66d0e5c6",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0006",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -242,14 +302,18 @@
           "service_description": "Skin lesion destruction",
           "claim_status": "Pending",
           "charge_amount": 240.0,
+          "insurance_due": 180.0,
+          "patient_responsibility": 60.0,
           "insurance_paid": 90.0,
-          "patient_responsibility": 60.0
+          "patient_paid": 15.0,
+          "remaining_balance": 135.0
         },
         {
-          "internal_billing_id": "mbid_c3932827c2396696db8a",
+          "internal_billing_id": "mbid_a209045c238f0344ccc8",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0056",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -261,8 +325,11 @@
           "service_description": "Atopic dermatitis management",
           "claim_status": "Pending",
           "charge_amount": 214.0,
+          "insurance_due": 156.0,
+          "patient_responsibility": 58.0,
           "insurance_paid": 78.0,
-          "patient_responsibility": 58.0
+          "patient_paid": 14.5,
+          "remaining_balance": 121.5
         }
       ]
     },
@@ -271,12 +338,16 @@
       "patient_name": "Avery Price",
       "date_of_birth": "1984-02-14",
       "total_claims": 1,
+      "total_charged": 198.0,
+      "total_paid": 0.0,
+      "total_remaining": 198.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_aca1b20cf3c4420aeda5",
+          "internal_billing_id": "mbid_bb79bc98dca2085abca9",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0042",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -288,8 +359,11 @@
           "service_description": "Hypertension follow-up visit",
           "claim_status": "Pending",
           "charge_amount": 198.0,
+          "insurance_due": 146.0,
+          "patient_responsibility": 52.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 52.0
+          "patient_paid": 0.0,
+          "remaining_balance": 198.0
         }
       ]
     },
@@ -298,12 +372,16 @@
       "patient_name": "Benjamin Scott",
       "date_of_birth": "1970-01-21",
       "total_claims": 1,
+      "total_charged": 215.0,
+      "total_paid": 0.0,
+      "total_remaining": 215.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_e7e88c3013ef9789e40f",
+          "internal_billing_id": "mbid_2eb6e66618bf3eb0bcde",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0013",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -315,8 +393,11 @@
           "service_description": "Office visit established patient",
           "claim_status": "Pending",
           "charge_amount": 215.0,
+          "insurance_due": 160.0,
+          "patient_responsibility": 55.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 55.0
+          "patient_paid": 0.0,
+          "remaining_balance": 215.0
         }
       ]
     },
@@ -325,12 +406,16 @@
       "patient_name": "Brandon Pike",
       "date_of_birth": "1986-04-06",
       "total_claims": 1,
+      "total_charged": 170.0,
+      "total_paid": 0.0,
+      "total_remaining": 170.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_d29545e9cdc49556c1d7",
+          "internal_billing_id": "mbid_7ae437093acb2ffede21",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0064",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -342,8 +427,11 @@
           "service_description": "Acute otitis media visit",
           "claim_status": "Pending",
           "charge_amount": 170.0,
+          "insurance_due": 123.0,
+          "patient_responsibility": 47.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 47.0
+          "patient_paid": 0.0,
+          "remaining_balance": 170.0
         }
       ]
     },
@@ -352,12 +440,16 @@
       "patient_name": "Calvin Rhodes",
       "date_of_birth": "1976-09-02",
       "total_claims": 1,
+      "total_charged": 392.0,
+      "total_paid": 0.0,
+      "total_remaining": 392.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_a015469c4b23b3cf918a",
+          "internal_billing_id": "mbid_3f73a9af092089711f80",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0002",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -369,8 +461,11 @@
           "service_description": "Palpitations diagnostic consult",
           "claim_status": "Pending",
           "charge_amount": 392.0,
+          "insurance_due": 294.0,
+          "patient_responsibility": 98.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 98.0
+          "patient_paid": 0.0,
+          "remaining_balance": 392.0
         }
       ]
     },
@@ -379,12 +474,16 @@
       "patient_name": "Celine Brooks",
       "date_of_birth": "1979-09-28",
       "total_claims": 1,
+      "total_charged": 308.0,
+      "total_paid": 0.0,
+      "total_remaining": 308.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_ab79db5e5bb4e3c26fec",
+          "internal_billing_id": "mbid_baed5c54e40ffb2667c7",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0065",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -396,8 +495,11 @@
           "service_description": "New patient thyroid evaluation",
           "claim_status": "Pending",
           "charge_amount": 308.0,
+          "insurance_due": 226.0,
+          "patient_responsibility": 82.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 82.0
+          "patient_paid": 0.0,
+          "remaining_balance": 308.0
         }
       ]
     },
@@ -406,12 +508,16 @@
       "patient_name": "Charlotte Adams",
       "date_of_birth": "2004-04-28",
       "total_claims": 2,
+      "total_charged": 224.0,
+      "total_paid": 96.0,
+      "total_remaining": 128.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_b44190cfbfd116c35c4c",
+          "internal_billing_id": "mbid_4293af7ffea390c6a99d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0012",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -423,14 +529,18 @@
           "service_description": "Immunization administration",
           "claim_status": "Pending",
           "charge_amount": 72.0,
+          "insurance_due": 52.0,
+          "patient_responsibility": 20.0,
           "insurance_paid": 26.0,
-          "patient_responsibility": 20.0
+          "patient_paid": 5.0,
+          "remaining_balance": 41.0
         },
         {
-          "internal_billing_id": "mbid_2cf760255afd0fdeb8ef",
+          "internal_billing_id": "mbid_e8187db158af19b6dbb4",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0062",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -442,8 +552,11 @@
           "service_description": "Allergic rhinitis follow-up",
           "claim_status": "Pending",
           "charge_amount": 152.0,
+          "insurance_due": 108.0,
+          "patient_responsibility": 44.0,
           "insurance_paid": 54.0,
-          "patient_responsibility": 44.0
+          "patient_paid": 11.0,
+          "remaining_balance": 87.0
         }
       ]
     },
@@ -452,12 +565,16 @@
       "patient_name": "Chloe Torres",
       "date_of_birth": "1985-11-27",
       "total_claims": 1,
+      "total_charged": 345.0,
+      "total_paid": 0.0,
+      "total_remaining": 345.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_53055dcc6ecaab265447",
+          "internal_billing_id": "mbid_428fd7822e91b5c614a4",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0028",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -469,8 +586,11 @@
           "service_description": "Pelvic ultrasound complete",
           "claim_status": "Pending",
           "charge_amount": 345.0,
+          "insurance_due": 258.0,
+          "patient_responsibility": 87.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 87.0
+          "patient_paid": 0.0,
+          "remaining_balance": 345.0
         }
       ]
     },
@@ -479,12 +599,16 @@
       "patient_name": "Christopher Diaz",
       "date_of_birth": "1960-07-06",
       "total_claims": 1,
+      "total_charged": 285.0,
+      "total_paid": 0.0,
+      "total_remaining": 285.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_51531b4ac37b2a4c5866",
+          "internal_billing_id": "mbid_d03714f1da472a02d229",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0045",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -496,8 +620,11 @@
           "service_description": "Follow-up oncology visit",
           "claim_status": "Pending",
           "charge_amount": 285.0,
+          "insurance_due": 205.0,
+          "patient_responsibility": 80.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 80.0
+          "patient_paid": 0.0,
+          "remaining_balance": 285.0
         }
       ]
     },
@@ -506,12 +633,16 @@
       "patient_name": "Daniel Gonzalez",
       "date_of_birth": "1968-06-29",
       "total_claims": 1,
+      "total_charged": 675.0,
+      "total_paid": 0.0,
+      "total_remaining": 675.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_0bb6790bdba1f3cb28d4",
+          "internal_billing_id": "mbid_749e72dacaff70e0d2ac",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0023",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -523,8 +654,11 @@
           "service_description": "Echocardiography complete",
           "claim_status": "Pending",
           "charge_amount": 675.0,
+          "insurance_due": 500.0,
+          "patient_responsibility": 175.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 175.0
+          "patient_paid": 0.0,
+          "remaining_balance": 675.0
         }
       ]
     },
@@ -533,12 +667,16 @@
       "patient_name": "Darius Holmes",
       "date_of_birth": "1968-12-03",
       "total_claims": 1,
+      "total_charged": 352.0,
+      "total_paid": 0.0,
+      "total_remaining": 352.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_d1f4b67c2df153f8c053",
+          "internal_billing_id": "mbid_d19556625653f7fdd293",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0066",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -550,8 +688,11 @@
           "service_description": "Chest discomfort workup",
           "claim_status": "Pending",
           "charge_amount": 352.0,
+          "insurance_due": 258.0,
+          "patient_responsibility": 94.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 94.0
+          "patient_paid": 0.0,
+          "remaining_balance": 352.0
         }
       ]
     },
@@ -560,12 +701,16 @@
       "patient_name": "David Flores",
       "date_of_birth": "1959-12-16",
       "total_claims": 1,
+      "total_charged": 980.0,
+      "total_paid": 0.0,
+      "total_remaining": 980.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_2160e6242ed7984b74f3",
+          "internal_billing_id": "mbid_f3aa25349b92338cdbeb",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0029",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -577,8 +722,11 @@
           "service_description": "Chemotherapy administration",
           "claim_status": "Pending",
           "charge_amount": 980.0,
+          "insurance_due": 730.0,
+          "patient_responsibility": 250.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 250.0
+          "patient_paid": 0.0,
+          "remaining_balance": 980.0
         }
       ]
     },
@@ -587,12 +735,16 @@
       "patient_name": "Diego Hall",
       "date_of_birth": "1982-12-19",
       "total_claims": 1,
+      "total_charged": 236.0,
+      "total_paid": 0.0,
+      "total_remaining": 236.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_af02f34044f868f0c874",
+          "internal_billing_id": "mbid_6275048c6edda3df4d57",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0004",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -604,8 +756,11 @@
           "service_description": "Rotator cuff pain evaluation",
           "claim_status": "Pending",
           "charge_amount": 236.0,
+          "insurance_due": 175.0,
+          "patient_responsibility": 61.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 61.0
+          "patient_paid": 0.0,
+          "remaining_balance": 236.0
         }
       ]
     },
@@ -614,12 +769,16 @@
       "patient_name": "Elijah King",
       "date_of_birth": "1999-03-31",
       "total_claims": 1,
+      "total_charged": 69.0,
+      "total_paid": 0.0,
+      "total_remaining": 69.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_5c635a11b6d0218f825d",
+          "internal_billing_id": "mbid_4a54a4079ddfeb0403c7",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0015",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -631,8 +790,11 @@
           "service_description": "Rapid strep test",
           "claim_status": "Pending",
           "charge_amount": 69.0,
+          "insurance_due": 48.0,
+          "patient_responsibility": 21.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 21.0
+          "patient_paid": 0.0,
+          "remaining_balance": 69.0
         }
       ]
     },
@@ -641,12 +803,16 @@
       "patient_name": "Elise Turner",
       "date_of_birth": "1998-08-13",
       "total_claims": 1,
+      "total_charged": 208.0,
+      "total_paid": 0.0,
+      "total_remaining": 208.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_d4c3608efebd294a4a04",
+          "internal_billing_id": "mbid_361c94082997c066fbca",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0067",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -658,8 +824,11 @@
           "service_description": "New patient eczema consultation",
           "claim_status": "Pending",
           "charge_amount": 208.0,
+          "insurance_due": 150.0,
+          "patient_responsibility": 58.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 58.0
+          "patient_paid": 0.0,
+          "remaining_balance": 208.0
         }
       ]
     },
@@ -668,12 +837,16 @@
       "patient_name": "Ella Baker",
       "date_of_birth": "1989-01-05",
       "total_claims": 1,
+      "total_charged": 430.0,
+      "total_paid": 0.0,
+      "total_remaining": 430.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_f945603ebb74bf3bd350",
+          "internal_billing_id": "mbid_83233be33bf058649a5b",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0022",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -685,8 +858,11 @@
           "service_description": "Nerve conduction study",
           "claim_status": "Pending",
           "charge_amount": 430.0,
+          "insurance_due": 318.0,
+          "patient_responsibility": 112.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 112.0
+          "patient_paid": 0.0,
+          "remaining_balance": 430.0
         }
       ]
     },
@@ -695,12 +871,16 @@
       "patient_name": "Emma Lewis",
       "date_of_birth": "1996-05-22",
       "total_claims": 2,
+      "total_charged": 488.0,
+      "total_paid": 405.75,
+      "total_remaining": 82.25,
       "claims": [
         {
-          "internal_billing_id": "mbid_066b7da8cedc81517134",
+          "internal_billing_id": "mbid_300cfe7c07e4cdc092be",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0008",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -712,14 +892,18 @@
           "service_description": "Preventive medicine evaluation",
           "claim_status": "Pending",
           "charge_amount": 260.0,
+          "insurance_due": 205.0,
+          "patient_responsibility": 55.0,
           "insurance_paid": 164.0,
-          "patient_responsibility": 55.0
+          "patient_paid": 13.75,
+          "remaining_balance": 82.25
         },
         {
-          "internal_billing_id": "mbid_bb9c37cd4e1302ace7bb",
+          "internal_billing_id": "mbid_345a1aa151085bb9ac25",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0058",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -731,8 +915,11 @@
           "service_description": "PCOS follow-up consultation",
           "claim_status": "Complete",
           "charge_amount": 228.0,
+          "insurance_due": 168.0,
+          "patient_responsibility": 60.0,
           "insurance_paid": 168.0,
-          "patient_responsibility": 60.0
+          "patient_paid": 60.0,
+          "remaining_balance": 0.0
         }
       ]
     },
@@ -741,12 +928,16 @@
       "patient_name": "Ethan Brooks",
       "date_of_birth": "2001-10-30",
       "total_claims": 2,
+      "total_charged": 371.0,
+      "total_paid": 321.1,
+      "total_remaining": 49.9,
       "claims": [
         {
-          "internal_billing_id": "mbid_2b901dcd534293a1b5dd",
+          "internal_billing_id": "mbid_ee94590f2c5146e9592c",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0005",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -758,14 +949,18 @@
           "service_description": "New patient office visit",
           "claim_status": "Complete",
           "charge_amount": 195.0,
+          "insurance_due": 140.0,
+          "patient_responsibility": 55.0,
           "insurance_paid": 140.0,
-          "patient_responsibility": 55.0
+          "patient_paid": 55.0,
+          "remaining_balance": 0.0
         },
         {
-          "internal_billing_id": "mbid_9b3795b9e7908f3d19ea",
+          "internal_billing_id": "mbid_32b6b926fd7604164179",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0055",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -777,8 +972,11 @@
           "service_description": "Ankle sprain follow-up",
           "claim_status": "Pending",
           "charge_amount": 176.0,
+          "insurance_due": 127.0,
+          "patient_responsibility": 49.0,
           "insurance_paid": 101.6,
-          "patient_responsibility": 49.0
+          "patient_paid": 24.5,
+          "remaining_balance": 49.9
         }
       ]
     },
@@ -787,12 +985,16 @@
       "patient_name": "Evan Park",
       "date_of_birth": "2002-11-11",
       "total_claims": 1,
+      "total_charged": 174.0,
+      "total_paid": 0.0,
+      "total_remaining": 174.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_823a1ccbe8bfb41ff107",
+          "internal_billing_id": "mbid_611f91feaa2c58b1412c",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0008",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -804,8 +1006,11 @@
           "service_description": "Acute bronchitis visit",
           "claim_status": "Pending",
           "charge_amount": 174.0,
+          "insurance_due": 126.0,
+          "patient_responsibility": 48.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 48.0
+          "patient_paid": 0.0,
+          "remaining_balance": 174.0
         }
       ]
     },
@@ -814,12 +1019,16 @@
       "patient_name": "Evelyn Young",
       "date_of_birth": "1958-08-27",
       "total_claims": 1,
+      "total_charged": 265.0,
+      "total_paid": 0.0,
+      "total_remaining": 265.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_44930827453376122a01",
+          "internal_billing_id": "mbid_3c78ddf7bf7a73fc8aa7",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0018",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -831,8 +1040,11 @@
           "service_description": "Bone density study",
           "claim_status": "Pending",
           "charge_amount": 265.0,
+          "insurance_due": 198.0,
+          "patient_responsibility": 67.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 67.0
+          "patient_paid": 0.0,
+          "remaining_balance": 265.0
         }
       ]
     },
@@ -841,12 +1053,16 @@
       "patient_name": "Felix Norris",
       "date_of_birth": "1981-06-24",
       "total_claims": 1,
+      "total_charged": 296.0,
+      "total_paid": 0.0,
+      "total_remaining": 296.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_441267f4dbf08f8a227f",
+          "internal_billing_id": "mbid_8b83f95f69ade33141ba",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0068",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -858,8 +1074,11 @@
           "service_description": "Chronic cough evaluation",
           "claim_status": "Pending",
           "charge_amount": 296.0,
+          "insurance_due": 218.0,
+          "patient_responsibility": 78.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 78.0
+          "patient_paid": 0.0,
+          "remaining_balance": 296.0
         }
       ]
     },
@@ -868,12 +1087,16 @@
       "patient_name": "Gabriel Reed",
       "date_of_birth": "1974-04-24",
       "total_claims": 1,
+      "total_charged": 95.0,
+      "total_paid": 0.0,
+      "total_remaining": 95.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_aa353e1378963ba5b50a",
+          "internal_billing_id": "mbid_e4190ec2149c3c880e20",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0031",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -885,8 +1108,11 @@
           "service_description": "Post-op follow-up visit",
           "claim_status": "Pending",
           "charge_amount": 95.0,
+          "insurance_due": 68.0,
+          "patient_responsibility": 27.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 27.0
+          "patient_paid": 0.0,
+          "remaining_balance": 95.0
         }
       ]
     },
@@ -895,12 +1121,16 @@
       "patient_name": "Gia Wallace",
       "date_of_birth": "1995-10-05",
       "total_claims": 1,
+      "total_charged": 312.0,
+      "total_paid": 0.0,
+      "total_remaining": 312.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_c978c34cc388cb52647d",
+          "internal_billing_id": "mbid_d3242add6bdc43f13a44",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0069",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -912,8 +1142,11 @@
           "service_description": "Prenatal intake visit",
           "claim_status": "Pending",
           "charge_amount": 312.0,
+          "insurance_due": 232.0,
+          "patient_responsibility": 80.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 80.0
+          "patient_paid": 0.0,
+          "remaining_balance": 312.0
         }
       ]
     },
@@ -922,12 +1155,16 @@
       "patient_name": "Grace Ramirez",
       "date_of_birth": "1972-03-01",
       "total_claims": 1,
+      "total_charged": 115.0,
+      "total_paid": 0.0,
+      "total_remaining": 115.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_97cf160f2564ffd11ace",
+          "internal_billing_id": "mbid_410da1c6dc2d9be6348f",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0026",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -939,8 +1176,11 @@
           "service_description": "Kidney function panel",
           "claim_status": "Pending",
           "charge_amount": 115.0,
+          "insurance_due": 82.0,
+          "patient_responsibility": 33.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 33.0
+          "patient_paid": 0.0,
+          "remaining_balance": 115.0
         }
       ]
     },
@@ -949,12 +1189,16 @@
       "patient_name": "Grant Meyer",
       "date_of_birth": "1969-02-07",
       "total_claims": 1,
+      "total_charged": 188.0,
+      "total_paid": 0.0,
+      "total_remaining": 188.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_c546f3db6ded6aa8c870",
+          "internal_billing_id": "mbid_5aac5cec68a076b8eb02",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0006",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -966,8 +1210,11 @@
           "service_description": "Shortness of breath workup",
           "claim_status": "Pending",
           "charge_amount": 188.0,
+          "insurance_due": 136.0,
+          "patient_responsibility": 52.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 52.0
+          "patient_paid": 0.0,
+          "remaining_balance": 188.0
         }
       ]
     },
@@ -976,12 +1223,16 @@
       "patient_name": "Hannah Cook",
       "date_of_birth": "1987-01-13",
       "total_claims": 1,
+      "total_charged": 79.0,
+      "total_paid": 0.0,
+      "total_remaining": 79.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_dbcb5921db1ca1599741",
+          "internal_billing_id": "mbid_b506dd4a1feb25813fb7",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0032",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -993,8 +1244,11 @@
           "service_description": "Thyroid stimulating hormone test",
           "claim_status": "Pending",
           "charge_amount": 79.0,
+          "insurance_due": 56.0,
+          "patient_responsibility": 23.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 23.0
+          "patient_paid": 0.0,
+          "remaining_balance": 79.0
         }
       ]
     },
@@ -1003,12 +1257,16 @@
       "patient_name": "Harper Wright",
       "date_of_birth": "1973-10-12",
       "total_claims": 1,
+      "total_charged": 145.0,
+      "total_paid": 0.0,
+      "total_remaining": 145.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_9abe5b4fcdd7c6d731bc",
+          "internal_billing_id": "mbid_08d85f799424b6601bef",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0016",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1020,8 +1278,11 @@
           "service_description": "Spirometry",
           "claim_status": "Pending",
           "charge_amount": 145.0,
+          "insurance_due": 104.0,
+          "patient_responsibility": 41.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 41.0
+          "patient_paid": 0.0,
+          "remaining_balance": 145.0
         }
       ]
     },
@@ -1030,12 +1291,16 @@
       "patient_name": "Hector Dean",
       "date_of_birth": "1972-11-19",
       "total_claims": 1,
+      "total_charged": 366.0,
+      "total_paid": 0.0,
+      "total_remaining": 366.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_12bfeaa2ed9df1ea6390",
+          "internal_billing_id": "mbid_829e3fe7f3b3759f8d09",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0070",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -1047,8 +1312,11 @@
           "service_description": "Tremor initial evaluation",
           "claim_status": "Pending",
           "charge_amount": 366.0,
+          "insurance_due": 268.0,
+          "patient_responsibility": 98.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 98.0
+          "patient_paid": 0.0,
+          "remaining_balance": 366.0
         }
       ]
     },
@@ -1057,12 +1325,16 @@
       "patient_name": "Henry Martinez",
       "date_of_birth": "1981-02-06",
       "total_claims": 1,
+      "total_charged": 80.0,
+      "total_paid": 0.0,
+      "total_remaining": 80.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_ae4feb0d54647f3f4042",
+          "internal_billing_id": "mbid_0ff2175b9f131df01537",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0019",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1074,8 +1346,11 @@
           "service_description": "Tobacco cessation counseling",
           "claim_status": "Pending",
           "charge_amount": 80.0,
+          "insurance_due": 55.0,
+          "patient_responsibility": 25.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 25.0
+          "patient_paid": 0.0,
+          "remaining_balance": 80.0
         }
       ]
     },
@@ -1084,12 +1359,16 @@
       "patient_name": "Isaac Ramirez",
       "date_of_birth": "1997-09-11",
       "total_claims": 1,
+      "total_charged": 360.0,
+      "total_paid": 0.0,
+      "total_remaining": 360.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_88a5a6d211b17bf51bfc",
+          "internal_billing_id": "mbid_bf2cd59ca5182d5577cc",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0041",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1101,8 +1380,11 @@
           "service_description": "Laceration repair simple",
           "claim_status": "Pending",
           "charge_amount": 360.0,
+          "insurance_due": 268.0,
+          "patient_responsibility": 92.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 92.0
+          "patient_paid": 0.0,
+          "remaining_balance": 360.0
         }
       ]
     },
@@ -1111,12 +1393,16 @@
       "patient_name": "Isla Kemp",
       "date_of_birth": "2000-05-30",
       "total_claims": 1,
+      "total_charged": 325.0,
+      "total_paid": 0.0,
+      "total_remaining": 325.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_43b9ed56c7c708c47b62",
+          "internal_billing_id": "mbid_1fe22219a9598f59d78d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0071",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -1128,8 +1414,11 @@
           "service_description": "Anxiety intake assessment",
           "claim_status": "Pending",
           "charge_amount": 325.0,
+          "insurance_due": 238.0,
+          "patient_responsibility": 87.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 87.0
+          "patient_paid": 0.0,
+          "remaining_balance": 325.0
         }
       ]
     },
@@ -1138,12 +1427,16 @@
       "patient_name": "Ivy Carter",
       "date_of_birth": "1997-03-09",
       "total_claims": 1,
+      "total_charged": 274.0,
+      "total_paid": 0.0,
+      "total_remaining": 274.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_ce5747505885f1a09731",
+          "internal_billing_id": "mbid_5e90cc3defeb92677fb8",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0009",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -1155,8 +1448,11 @@
           "service_description": "Prediabetes intake consultation",
           "claim_status": "Pending",
           "charge_amount": 274.0,
+          "insurance_due": 204.0,
+          "patient_responsibility": 70.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 70.0
+          "patient_paid": 0.0,
+          "remaining_balance": 274.0
         }
       ]
     },
@@ -1165,12 +1461,16 @@
       "patient_name": "Jack Murphy",
       "date_of_birth": "1966-07-08",
       "total_claims": 1,
+      "total_charged": 188.0,
+      "total_paid": 0.0,
+      "total_remaining": 188.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_1a509d385b58b33eca66",
+          "internal_billing_id": "mbid_fa24dc4649f3cc05e7f3",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0033",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1182,8 +1482,11 @@
           "service_description": "Bronchodilator responsiveness spirometry",
           "claim_status": "Pending",
           "charge_amount": 188.0,
+          "insurance_due": 138.0,
+          "patient_responsibility": 50.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 50.0
+          "patient_paid": 0.0,
+          "remaining_balance": 188.0
         }
       ]
     },
@@ -1192,12 +1495,16 @@
       "patient_name": "James Carter",
       "date_of_birth": "1984-03-12",
       "total_claims": 2,
+      "total_charged": 390.0,
+      "total_paid": 237.75,
+      "total_remaining": 152.25,
       "claims": [
         {
-          "internal_billing_id": "mbid_54cbb0651289da78cac9",
+          "internal_billing_id": "mbid_3cb954b291d20e3c7d7e",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0001",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1209,14 +1516,18 @@
           "service_description": "Established patient office visit",
           "claim_status": "Pending",
           "charge_amount": 165.0,
+          "insurance_due": 120.0,
+          "patient_responsibility": 45.0,
           "insurance_paid": 78.0,
-          "patient_responsibility": 45.0
+          "patient_paid": 22.5,
+          "remaining_balance": 64.5
         },
         {
-          "internal_billing_id": "mbid_0a26791be83b61a8b63f",
+          "internal_billing_id": "mbid_6ce83db3c452ec765265",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0051",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1228,8 +1539,11 @@
           "service_description": "Shoulder pain evaluation",
           "claim_status": "Pending",
           "charge_amount": 225.0,
+          "insurance_due": 165.0,
+          "patient_responsibility": 60.0,
           "insurance_paid": 107.25,
-          "patient_responsibility": 60.0
+          "patient_paid": 30.0,
+          "remaining_balance": 87.75
         }
       ]
     },
@@ -1238,12 +1552,16 @@
       "patient_name": "Jasper Lane",
       "date_of_birth": "1989-03-15",
       "total_claims": 1,
+      "total_charged": 284.0,
+      "total_paid": 0.0,
+      "total_remaining": 284.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_eb4c2c49e1401646b13a",
+          "internal_billing_id": "mbid_293dd14ab40a6b4442b3",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0072",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -1255,8 +1573,11 @@
           "service_description": "Abdominal pain consultation",
           "claim_status": "Pending",
           "charge_amount": 284.0,
+          "insurance_due": 206.0,
+          "patient_responsibility": 78.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 78.0
+          "patient_paid": 0.0,
+          "remaining_balance": 284.0
         }
       ]
     },
@@ -1265,12 +1586,16 @@
       "patient_name": "Joseph Evans",
       "date_of_birth": "1991-07-19",
       "total_claims": 1,
+      "total_charged": 205.0,
+      "total_paid": 0.0,
+      "total_remaining": 205.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_3a183a027340b3975ceb",
+          "internal_billing_id": "mbid_ad1a9a80f318bc0e38a9",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0027",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1282,8 +1607,11 @@
           "service_description": "Knee X-ray three views",
           "claim_status": "Pending",
           "charge_amount": 205.0,
+          "insurance_due": 152.0,
+          "patient_responsibility": 53.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 53.0
+          "patient_paid": 0.0,
+          "remaining_balance": 205.0
         }
       ]
     },
@@ -1292,12 +1620,16 @@
       "patient_name": "Julian Peterson",
       "date_of_birth": "1965-01-30",
       "total_claims": 1,
+      "total_charged": 64.0,
+      "total_paid": 0.0,
+      "total_remaining": 64.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_87edafc0ddc95545593c",
+          "internal_billing_id": "mbid_c703b8a68d8d9da955ab",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0039",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1309,8 +1641,11 @@
           "service_description": "Urine microalbumin test",
           "claim_status": "Pending",
           "charge_amount": 64.0,
+          "insurance_due": 43.0,
+          "patient_responsibility": 21.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 21.0
+          "patient_paid": 0.0,
+          "remaining_balance": 64.0
         }
       ]
     },
@@ -1319,12 +1654,16 @@
       "patient_name": "Kyla Ross",
       "date_of_birth": "1991-07-09",
       "total_claims": 1,
+      "total_charged": 232.0,
+      "total_paid": 0.0,
+      "total_remaining": 232.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_0105875ed656b5f9ecea",
+          "internal_billing_id": "mbid_3df6c754f230270f8d04",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0073",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -1336,8 +1675,11 @@
           "service_description": "Microscopic hematuria follow-up",
           "claim_status": "Pending",
           "charge_amount": 232.0,
+          "insurance_due": 170.0,
+          "patient_responsibility": 62.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 62.0
+          "patient_paid": 0.0,
+          "remaining_balance": 232.0
         }
       ]
     },
@@ -1346,12 +1688,16 @@
       "patient_name": "Layla Gray",
       "date_of_birth": "1979-06-22",
       "total_claims": 1,
+      "total_charged": 890.0,
+      "total_paid": 0.0,
+      "total_remaining": 890.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_43f379479d2b8594bfde",
+          "internal_billing_id": "mbid_7a1fb2aa500c8ee97826",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0040",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1363,8 +1709,11 @@
           "service_description": "Colonoscopy screening",
           "claim_status": "Pending",
           "charge_amount": 890.0,
+          "insurance_due": 660.0,
+          "patient_responsibility": 230.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 230.0
+          "patient_paid": 0.0,
+          "remaining_balance": 890.0
         }
       ]
     },
@@ -1373,12 +1722,16 @@
       "patient_name": "Leah Vaughn",
       "date_of_birth": "1990-06-10",
       "total_claims": 1,
+      "total_charged": 214.0,
+      "total_paid": 0.0,
+      "total_remaining": 214.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_1feec6512ef59151acbc",
+          "internal_billing_id": "mbid_ded24a4686db1d151404",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0005",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -1390,8 +1743,11 @@
           "service_description": "Prenatal follow-up",
           "claim_status": "Pending",
           "charge_amount": 214.0,
+          "insurance_due": 160.0,
+          "patient_responsibility": 54.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 54.0
+          "patient_paid": 0.0,
+          "remaining_balance": 214.0
         }
       ]
     },
@@ -1400,12 +1756,16 @@
       "patient_name": "Liam Johnson",
       "date_of_birth": "1982-12-11",
       "total_claims": 2,
+      "total_charged": 153.0,
+      "total_paid": 76.5,
+      "total_remaining": 76.5,
       "claims": [
         {
-          "internal_billing_id": "mbid_ef8e40d5267d145d5252",
+          "internal_billing_id": "mbid_fc39a51fdec457aa583f",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0009",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1417,14 +1777,18 @@
           "service_description": "Venipuncture",
           "claim_status": "Pending",
           "charge_amount": 35.0,
+          "insurance_due": 24.0,
+          "patient_responsibility": 11.0,
           "insurance_paid": 12.0,
-          "patient_responsibility": 11.0
+          "patient_paid": 5.5,
+          "remaining_balance": 17.5
         },
         {
-          "internal_billing_id": "mbid_d52ff7cf6b1a39d48b95",
+          "internal_billing_id": "mbid_80006e980edaef41d0e5",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0059",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1436,8 +1800,11 @@
           "service_description": "Prediabetes counseling session",
           "claim_status": "Pending",
           "charge_amount": 118.0,
+          "insurance_due": 84.0,
+          "patient_responsibility": 34.0,
           "insurance_paid": 42.0,
-          "patient_responsibility": 34.0
+          "patient_paid": 17.0,
+          "remaining_balance": 59.0
         }
       ]
     },
@@ -1446,12 +1813,16 @@
       "patient_name": "Lily Morris",
       "date_of_birth": "1998-06-10",
       "total_claims": 1,
+      "total_charged": 170.0,
+      "total_paid": 0.0,
+      "total_remaining": 170.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_d9d32ab9da0b8ed17a67",
+          "internal_billing_id": "mbid_582b0e31d4223b58279d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0030",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1463,8 +1834,11 @@
           "service_description": "Well child visit",
           "claim_status": "Pending",
           "charge_amount": 170.0,
+          "insurance_due": 125.0,
+          "patient_responsibility": 45.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 45.0
+          "patient_paid": 0.0,
+          "remaining_balance": 170.0
         }
       ]
     },
@@ -1473,12 +1847,16 @@
       "patient_name": "Luca Bryant",
       "date_of_birth": "1977-02-21",
       "total_claims": 1,
+      "total_charged": 214.0,
+      "total_paid": 0.0,
+      "total_remaining": 214.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_f29790755681e6e42c2b",
+          "internal_billing_id": "mbid_8f4f59835882c761b86e",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0074",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
           "source_native_id_field": "entry_id",
@@ -1490,8 +1868,11 @@
           "service_description": "Wrist pain initial evaluation",
           "claim_status": "Pending",
           "charge_amount": 214.0,
+          "insurance_due": 156.0,
+          "patient_responsibility": 58.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 58.0
+          "patient_paid": 0.0,
+          "remaining_balance": 214.0
         }
       ]
     },
@@ -1500,12 +1881,16 @@
       "patient_name": "Lucas Hall",
       "date_of_birth": "1961-05-15",
       "total_claims": 1,
+      "total_charged": 180.0,
+      "total_paid": 0.0,
+      "total_remaining": 180.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_4e8f17181b2f424e4a32",
+          "internal_billing_id": "mbid_888f1c95ac25a3dee79a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0017",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1517,8 +1902,11 @@
           "service_description": "Eye exam comprehensive",
           "claim_status": "Pending",
           "charge_amount": 180.0,
+          "insurance_due": 130.0,
+          "patient_responsibility": 50.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 50.0
+          "patient_paid": 0.0,
+          "remaining_balance": 180.0
         }
       ]
     },
@@ -1527,12 +1915,16 @@
       "patient_name": "Matthew Carter",
       "date_of_birth": "1983-04-07",
       "total_claims": 1,
+      "total_charged": 235.0,
+      "total_paid": 0.0,
+      "total_remaining": 235.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_80b8bcdfbee682fdba4a",
+          "internal_billing_id": "mbid_be711a2bc188d13b96c1",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0025",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1544,8 +1936,11 @@
           "service_description": "Annual wellness visit",
           "claim_status": "Pending",
           "charge_amount": 235.0,
+          "insurance_due": 175.0,
+          "patient_responsibility": 60.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 60.0
+          "patient_paid": 0.0,
+          "remaining_balance": 235.0
         }
       ]
     },
@@ -1554,12 +1949,16 @@
       "patient_name": "Mia Hernandez",
       "date_of_birth": "1990-08-03",
       "total_claims": 2,
+      "total_charged": 679.0,
+      "total_paid": 548.4,
+      "total_remaining": 130.6,
       "claims": [
         {
-          "internal_billing_id": "mbid_66847ff41fd1d9737907",
+          "internal_billing_id": "mbid_9977ed775059599bcda5",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0010",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1571,14 +1970,18 @@
           "service_description": "Office consultation",
           "claim_status": "Complete",
           "charge_amount": 395.0,
+          "insurance_due": 290.0,
+          "patient_responsibility": 105.0,
           "insurance_paid": 290.0,
-          "patient_responsibility": 105.0
+          "patient_paid": 105.0,
+          "remaining_balance": 0.0
         },
         {
-          "internal_billing_id": "mbid_e8f5ecf8aadeef2c9c88",
+          "internal_billing_id": "mbid_813de59963318398ca46",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0060",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1590,8 +1993,11 @@
           "service_description": "Cluster headache assessment",
           "claim_status": "Pending",
           "charge_amount": 284.0,
+          "insurance_due": 206.0,
+          "patient_responsibility": 78.0,
           "insurance_paid": 133.9,
-          "patient_responsibility": 78.0
+          "patient_paid": 19.5,
+          "remaining_balance": 130.6
         }
       ]
     },
@@ -1600,12 +2006,16 @@
       "patient_name": "Michael Rivera",
       "date_of_birth": "1978-11-04",
       "total_claims": 2,
+      "total_charged": 448.0,
+      "total_paid": 343.0,
+      "total_remaining": 105.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_3effa532b64e06b82574",
+          "internal_billing_id": "mbid_702142e3117af0844656",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0003",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1617,14 +2027,18 @@
           "service_description": "Electrocardiogram routine ECG",
           "claim_status": "Pending",
           "charge_amount": 210.0,
+          "insurance_due": 158.0,
+          "patient_responsibility": 52.0,
           "insurance_paid": 79.0,
-          "patient_responsibility": 52.0
+          "patient_paid": 26.0,
+          "remaining_balance": 105.0
         },
         {
-          "internal_billing_id": "mbid_58e24b83ac0c5ad140ca",
+          "internal_billing_id": "mbid_53edc3d61e4761133f1a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0053",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1636,8 +2050,11 @@
           "service_description": "Hypertension medication adjustment",
           "claim_status": "Complete",
           "charge_amount": 238.0,
+          "insurance_due": 176.0,
+          "patient_responsibility": 62.0,
           "insurance_paid": 176.0,
-          "patient_responsibility": 62.0
+          "patient_paid": 62.0,
+          "remaining_balance": 0.0
         }
       ]
     },
@@ -1646,12 +2063,16 @@
       "patient_name": "Mila Sutton",
       "date_of_birth": "1994-04-28",
       "total_claims": 1,
+      "total_charged": 168.0,
+      "total_paid": 0.0,
+      "total_remaining": 168.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_d402232014e051acd850",
+          "internal_billing_id": "mbid_9b3b615697a699ed23b6",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0003",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -1663,8 +2084,11 @@
           "service_description": "Eczema flare follow-up",
           "claim_status": "Pending",
           "charge_amount": 168.0,
+          "insurance_due": 121.0,
+          "patient_responsibility": 47.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 47.0
+          "patient_paid": 0.0,
+          "remaining_balance": 168.0
         }
       ]
     },
@@ -1673,12 +2097,16 @@
       "patient_name": "Natalie Long",
       "date_of_birth": "1976-03-15",
       "total_claims": 1,
+      "total_charged": 205.0,
+      "total_paid": 0.0,
+      "total_remaining": 205.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_8603779f08110c962aa0",
+          "internal_billing_id": "mbid_9ce30028a47275dfd108",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0048",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1690,8 +2118,11 @@
           "service_description": "Insulin management visit",
           "claim_status": "Pending",
           "charge_amount": 205.0,
+          "insurance_due": 150.0,
+          "patient_responsibility": 55.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 55.0
+          "patient_paid": 0.0,
+          "remaining_balance": 205.0
         }
       ]
     },
@@ -1700,12 +2131,16 @@
       "patient_name": "Noah Wilson",
       "date_of_birth": "1975-01-08",
       "total_claims": 2,
+      "total_charged": 556.0,
+      "total_paid": 339.95,
+      "total_remaining": 216.05,
       "claims": [
         {
-          "internal_billing_id": "mbid_014982e14e593b4aeb6a",
+          "internal_billing_id": "mbid_d9f327795e7ee72311c5",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0007",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1717,14 +2152,18 @@
           "service_description": "Joint injection major joint",
           "claim_status": "Pending",
           "charge_amount": 310.0,
+          "insurance_due": 232.0,
+          "patient_responsibility": 78.0,
           "insurance_paid": 150.8,
-          "patient_responsibility": 78.0
+          "patient_paid": 39.0,
+          "remaining_balance": 120.2
         },
         {
-          "internal_billing_id": "mbid_1c214e21de1aaa7e7814",
+          "internal_billing_id": "mbid_3211b3d55f3eadf77e2d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0057",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1736,8 +2175,11 @@
           "service_description": "Meniscus injury evaluation",
           "claim_status": "Pending",
           "charge_amount": 246.0,
+          "insurance_due": 181.0,
+          "patient_responsibility": 65.0,
           "insurance_paid": 117.65,
-          "patient_responsibility": 65.0
+          "patient_paid": 32.5,
+          "remaining_balance": 95.85
         }
       ]
     },
@@ -1746,12 +2188,16 @@
       "patient_name": "Noel Foster",
       "date_of_birth": "1974-05-30",
       "total_claims": 1,
+      "total_charged": 265.0,
+      "total_paid": 0.0,
+      "total_remaining": 265.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_5eee020f97dd47ef1d24",
+          "internal_billing_id": "mbid_4b66ab9f526591465892",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0010",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -1763,8 +2209,11 @@
           "service_description": "GERD initial assessment",
           "claim_status": "Pending",
           "charge_amount": 265.0,
+          "insurance_due": 196.0,
+          "patient_responsibility": 69.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 69.0
+          "patient_paid": 0.0,
+          "remaining_balance": 265.0
         }
       ]
     },
@@ -1773,12 +2222,16 @@
       "patient_name": "Nora Ellis",
       "date_of_birth": "1988-01-14",
       "total_claims": 1,
+      "total_charged": 285.0,
+      "total_paid": 0.0,
+      "total_remaining": 285.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_1f9c168cc0e356436a28",
+          "internal_billing_id": "mbid_0ae0560959e8a117bab5",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0001",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -1790,8 +2243,11 @@
           "service_description": "New patient annual wellness exam",
           "claim_status": "Pending",
           "charge_amount": 285.0,
+          "insurance_due": 214.0,
+          "patient_responsibility": 71.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 71.0
+          "patient_paid": 0.0,
+          "remaining_balance": 285.0
         }
       ]
     },
@@ -1800,12 +2256,16 @@
       "patient_name": "Nora Richardson",
       "date_of_birth": "1957-05-26",
       "total_claims": 1,
+      "total_charged": 210.0,
+      "total_paid": 0.0,
+      "total_remaining": 210.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_0850400f6280ad70e67a",
+          "internal_billing_id": "mbid_e069fb31e859497045d9",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0036",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1817,8 +2277,11 @@
           "service_description": "Glaucoma screening",
           "claim_status": "Pending",
           "charge_amount": 210.0,
+          "insurance_due": 155.0,
+          "patient_responsibility": 55.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 55.0
+          "patient_paid": 0.0,
+          "remaining_balance": 210.0
         }
       ]
     },
@@ -1827,12 +2290,16 @@
       "patient_name": "Olivia Patel",
       "date_of_birth": "1969-02-19",
       "total_claims": 2,
+      "total_charged": 500.0,
+      "total_paid": 274.6,
+      "total_remaining": 225.4,
       "claims": [
         {
-          "internal_billing_id": "mbid_5b75a62ed050a66110ed",
+          "internal_billing_id": "mbid_8ed19ea7e6d7900f8751",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0004",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1844,14 +2311,18 @@
           "service_description": "Chest X-ray two views",
           "claim_status": "Pending",
           "charge_amount": 185.0,
+          "insurance_due": 138.0,
+          "patient_responsibility": 47.0,
           "insurance_paid": 89.7,
-          "patient_responsibility": 47.0
+          "patient_paid": 11.75,
+          "remaining_balance": 83.55
         },
         {
-          "internal_billing_id": "mbid_4fe69787bcc0c1f8f636",
+          "internal_billing_id": "mbid_7b26ee821fb869f8eee2",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0054",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -1863,35 +2334,11 @@
           "service_description": "Diagnostic abdominal ultrasound",
           "claim_status": "Pending",
           "charge_amount": 315.0,
+          "insurance_due": 236.0,
+          "patient_responsibility": 79.0,
           "insurance_paid": 153.4,
-          "patient_responsibility": 79.0
-        }
-      ]
-    },
-    {
-      "patient_id": "PT-1103",
-      "patient_name": "Over-allocated Insurance Due",
-      "date_of_birth": "1981-08-15",
-      "total_claims": 1,
-      "claims": [
-        {
-          "internal_billing_id": "mbid_b0efafa8797b73852cc7",
-          "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0103",
-          "claim_tracking_id": null,
-          "record_version": 1,
-          "source_schema": "schema_rmg",
-          "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
-          "source_native_id_field": "entry_id",
-          "source_native_id": "RMG-0103",
-          "claim_id": "RMG-0103",
-          "service_date": "2026-04-02",
-          "provider_name": "Riverview Medical Group",
-          "department": "Orthopedics",
-          "service_description": "Knee pain evaluation",
-          "claim_status": "Pending",
-          "charge_amount": 210.0,
-          "insurance_paid": 0.0,
-          "patient_responsibility": 40.0
+          "patient_paid": 19.75,
+          "remaining_balance": 141.85
         }
       ]
     },
@@ -1900,12 +2347,16 @@
       "patient_name": "Owen Cox",
       "date_of_birth": "1995-03-17",
       "total_claims": 1,
+      "total_charged": 160.0,
+      "total_paid": 0.0,
+      "total_remaining": 160.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_8461b5fcb49e56fc6b88",
+          "internal_billing_id": "mbid_b91b5ea1b21de4d24e97",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0037",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1917,8 +2368,11 @@
           "service_description": "Audiometry threshold evaluation",
           "claim_status": "Pending",
           "charge_amount": 160.0,
+          "insurance_due": 114.0,
+          "patient_responsibility": 46.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 46.0
+          "patient_paid": 0.0,
+          "remaining_balance": 160.0
         }
       ]
     },
@@ -1927,12 +2381,16 @@
       "patient_name": "Penelope Foster",
       "date_of_birth": "1955-10-21",
       "total_claims": 1,
+      "total_charged": 125.0,
+      "total_paid": 0.0,
+      "total_remaining": 125.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_51c92af4e6e9cf67a90d",
+          "internal_billing_id": "mbid_f46efc340edc4e588511",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0050",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1944,8 +2402,11 @@
           "service_description": "Chronic care management",
           "claim_status": "Pending",
           "charge_amount": 125.0,
+          "insurance_due": 88.0,
+          "patient_responsibility": 37.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 37.0
+          "patient_paid": 0.0,
+          "remaining_balance": 125.0
         }
       ]
     },
@@ -1954,12 +2415,16 @@
       "patient_name": "Riley Monroe",
       "date_of_birth": "1983-07-16",
       "total_claims": 1,
+      "total_charged": 338.0,
+      "total_paid": 0.0,
+      "total_remaining": 338.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_6eda2e9e61d00c55bcad",
+          "internal_billing_id": "mbid_469fcdfe2be0a9f78b52",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0011",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -1971,8 +2436,11 @@
           "service_description": "Generalized anxiety intake",
           "claim_status": "Pending",
           "charge_amount": 338.0,
+          "insurance_due": 249.0,
+          "patient_responsibility": 89.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 89.0
+          "patient_paid": 0.0,
+          "remaining_balance": 338.0
         }
       ]
     },
@@ -1981,12 +2449,16 @@
       "patient_name": "Ryan Hughes",
       "date_of_birth": "1989-08-08",
       "total_claims": 1,
+      "total_charged": 155.0,
+      "total_paid": 0.0,
+      "total_remaining": 155.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_7394c15af5e26448bc3c",
+          "internal_billing_id": "mbid_127ce0606578fc1f490b",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0049",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -1998,8 +2470,11 @@
           "service_description": "Acne follow-up visit",
           "claim_status": "Pending",
           "charge_amount": 155.0,
+          "insurance_due": 112.0,
+          "patient_responsibility": 43.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 43.0
+          "patient_paid": 0.0,
+          "remaining_balance": 155.0
         }
       ]
     },
@@ -2008,12 +2483,16 @@
       "patient_name": "Samuel Cooper",
       "date_of_birth": "1980-08-20",
       "total_claims": 1,
+      "total_charged": 92.0,
+      "total_paid": 0.0,
+      "total_remaining": 92.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_a48975700687261e1906",
+          "internal_billing_id": "mbid_e183dd9e114357180220",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0035",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -2025,8 +2504,11 @@
           "service_description": "Lipid panel",
           "claim_status": "Pending",
           "charge_amount": 92.0,
+          "insurance_due": 66.0,
+          "patient_responsibility": 26.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 26.0
+          "patient_paid": 0.0,
+          "remaining_balance": 92.0
         }
       ]
     },
@@ -2035,12 +2517,16 @@
       "patient_name": "Scarlett Nelson",
       "date_of_birth": "2002-09-18",
       "total_claims": 1,
+      "total_charged": 250.0,
+      "total_paid": 0.0,
+      "total_remaining": 250.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_2ffd77859cd738470712",
+          "internal_billing_id": "mbid_96f80f7118a515bf9658",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0024",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -2052,8 +2538,11 @@
           "service_description": "Nasal endoscopy diagnostic",
           "claim_status": "Pending",
           "charge_amount": 250.0,
+          "insurance_due": 184.0,
+          "patient_responsibility": 66.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 66.0
+          "patient_paid": 0.0,
+          "remaining_balance": 250.0
         }
       ]
     },
@@ -2062,12 +2551,16 @@
       "patient_name": "Sophia Nguyen",
       "date_of_birth": "1992-07-25",
       "total_claims": 2,
+      "total_charged": 266.0,
+      "total_paid": 174.3,
+      "total_remaining": 91.7,
       "claims": [
         {
-          "internal_billing_id": "mbid_0930e4ff058845710cc6",
+          "internal_billing_id": "mbid_2d0777c37f3a0e2428db",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0002",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -2079,14 +2572,18 @@
           "service_description": "Comprehensive metabolic panel",
           "claim_status": "Pending",
           "charge_amount": 98.0,
+          "insurance_due": 74.0,
+          "patient_responsibility": 24.0,
           "insurance_paid": 59.2,
-          "patient_responsibility": 24.0
+          "patient_paid": 6.0,
+          "remaining_balance": 32.8
         },
         {
-          "internal_billing_id": "mbid_32bb4636864e78cea6e8",
+          "internal_billing_id": "mbid_1b5caabe7ae9671cbd8d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0052",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -2098,8 +2595,11 @@
           "service_description": "Contraceptive management follow-up",
           "claim_status": "Pending",
           "charge_amount": 168.0,
+          "insurance_due": 122.0,
+          "patient_responsibility": 46.0,
           "insurance_paid": 97.6,
-          "patient_responsibility": 46.0
+          "patient_paid": 11.5,
+          "remaining_balance": 58.9
         }
       ]
     },
@@ -2108,12 +2608,16 @@
       "patient_name": "Stella Bennett",
       "date_of_birth": "2000-04-09",
       "total_claims": 1,
+      "total_charged": 58.0,
+      "total_paid": 0.0,
+      "total_remaining": 58.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_93587dc9a70f4baa1c46",
+          "internal_billing_id": "mbid_e076b1a5cdadbc83a71d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0044",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -2125,8 +2629,11 @@
           "service_description": "Influenza vaccine administration",
           "claim_status": "Pending",
           "charge_amount": 58.0,
+          "insurance_due": 40.0,
+          "patient_responsibility": 18.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 18.0
+          "patient_paid": 0.0,
+          "remaining_balance": 58.0
         }
       ]
     },
@@ -2135,12 +2642,16 @@
       "patient_name": "Troy Bennett",
       "date_of_birth": "1966-10-12",
       "total_claims": 1,
+      "total_charged": 289.0,
+      "total_paid": 0.0,
+      "total_remaining": 289.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_8965592892ab3c087744",
+          "internal_billing_id": "mbid_2735a19adecbda38ab59",
           "claim_lifecycle_id": null,
           "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0012",
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
           "source_native_id_field": "claim_entry_id",
@@ -2152,8 +2663,11 @@
           "service_description": "Chronic kidney disease consult",
           "claim_status": "Pending",
           "charge_amount": 289.0,
+          "insurance_due": 214.0,
+          "patient_responsibility": 75.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 75.0
+          "patient_paid": 0.0,
+          "remaining_balance": 289.0
         }
       ]
     },
@@ -2162,12 +2676,16 @@
       "patient_name": "Victoria Sanders",
       "date_of_birth": "1983-01-27",
       "total_claims": 1,
+      "total_charged": 132.0,
+      "total_paid": 0.0,
+      "total_remaining": 132.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_1ab348cace7b9c633b33",
+          "internal_billing_id": "mbid_4cc6a5b869ab75059dd7",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0046",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -2179,8 +2697,11 @@
           "service_description": "Cervical cancer screening Pap smear",
           "claim_status": "Pending",
           "charge_amount": 132.0,
+          "insurance_due": 96.0,
+          "patient_responsibility": 36.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 36.0
+          "patient_paid": 0.0,
+          "remaining_balance": 132.0
         }
       ]
     },
@@ -2189,12 +2710,16 @@
       "patient_name": "William Clark",
       "date_of_birth": "1963-06-17",
       "total_claims": 2,
+      "total_charged": 762.0,
+      "total_paid": 551.4,
+      "total_remaining": 210.6,
       "claims": [
         {
-          "internal_billing_id": "mbid_372874d679026c6c4829",
+          "internal_billing_id": "mbid_62a475c7d4a7397ff730",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0011",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -2206,14 +2731,18 @@
           "service_description": "Stress test cardiovascular",
           "claim_status": "Pending",
           "charge_amount": 520.0,
+          "insurance_due": 390.0,
+          "patient_responsibility": 130.0,
           "insurance_paid": 312.0,
-          "patient_responsibility": 130.0
+          "patient_paid": 65.0,
+          "remaining_balance": 143.0
         },
         {
-          "internal_billing_id": "mbid_37082b29c098ce72d685",
+          "internal_billing_id": "mbid_ade97d0da3899012c0a1",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0061",
           "claim_tracking_id": null,
-          "record_version": 1,
+          "record_version": 2,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
           "source_native_id_field": "entry_id",
@@ -2225,8 +2754,11 @@
           "service_description": "Atrial fibrillation follow-up",
           "claim_status": "Pending",
           "charge_amount": 242.0,
+          "insurance_due": 178.0,
+          "patient_responsibility": 64.0,
           "insurance_paid": 142.4,
-          "patient_responsibility": 64.0
+          "patient_paid": 32.0,
+          "remaining_balance": 67.6
         }
       ]
     },
@@ -2235,12 +2767,16 @@
       "patient_name": "Zoey Ward",
       "date_of_birth": "1988-12-05",
       "total_claims": 1,
+      "total_charged": 275.0,
+      "total_paid": 0.0,
+      "total_remaining": 275.0,
       "claims": [
         {
-          "internal_billing_id": "mbid_24fc753d486938d876d3",
+          "internal_billing_id": "mbid_fa38a3088a302a4e8cec",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0038",
           "claim_tracking_id": null,
           "record_version": 1,
+          "has_rejected_update": false,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
           "source_native_id_field": "entry_id",
@@ -2252,8 +2788,11 @@
           "service_description": "Psychiatric diagnostic evaluation",
           "claim_status": "Pending",
           "charge_amount": 275.0,
+          "insurance_due": 198.0,
+          "patient_responsibility": 77.0,
           "insurance_paid": 0.0,
-          "patient_responsibility": 77.0
+          "patient_paid": 0.0,
+          "remaining_balance": 275.0
         }
       ]
     }

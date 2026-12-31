@@ -1,2 +1,2 @@
-psycopg[binary]
-pytest
+psycopg[binary]==3.3.11
+pytest==9.2.0

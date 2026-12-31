@@ -1,13 +1,8 @@
 # 013 Run with command line options
 
-**Status:** Open  
-**Priority:** Medium
+**Status:** Done
 
 As an operator, I want to choose folders and preview a run from the command line, so that I can use the pipeline without editing code.
-
-## Today
-
-`main.py` ignores its arguments. Even `python main.py --help` runs the pipeline and renames the input files.
 
 ## Acceptance criteria
 
@@ -19,4 +14,4 @@ As an operator, I want to choose folders and preview a run from the command line
 ## Code
 
 - `main.py`
-- `etl/paths.py`
+- Tests: `tests/test_cli.py`

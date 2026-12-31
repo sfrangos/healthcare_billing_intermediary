@@ -14,5 +14,5 @@ As a billing analyst, I want only the newest version of each claim, so that bala
 
 ## Code
 
-- `etl/etl_merge_medical_billing.py`
-- Test: `test_lifecycle_dedupe_key_prefers_lifecycle_id`
+- `claim_key` and `ClaimLedger` in `etl/claim_ledger.py`
+- Tests: `test_claim_key_prefers_the_tracking_id`, `test_new_file_updates_an_earlier_claim`

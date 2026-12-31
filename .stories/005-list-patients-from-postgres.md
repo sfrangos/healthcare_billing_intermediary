@@ -1,10 +1,10 @@
 # 005 List patients from PostgreSQL
 
-**Status:** Needs a database check
+**Status:** Done
 
 As a developer, I want to print every row of the `patients` table, so that I can check what is in the database.
 
-The pipeline does not use this script, and nothing in this repo creates the `patients` table. It has to exist in your database already.
+`python -m db.setup_database` creates the table and `python -m db.load_claims` fills it.
 
 ## Acceptance criteria
 
@@ -15,3 +15,4 @@ The pipeline does not use this script, and nothing in this repo creates the `pat
 
 - `db/query_patients.py`
 - `db/postgres_connection.py`
+- Test: `test_patients_are_printed`

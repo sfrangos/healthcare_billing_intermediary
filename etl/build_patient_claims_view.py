@@ -1,11 +1,12 @@
-import json
 import logging
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from etl.paths import CONSOLIDATED_FILE, PATIENT_VIEW_FILE
+from etl.json_files import read_rows, write_json
+from etl.money import add_up
+from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, PATIENT_VIEW_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -18,15 +19,11 @@ def _patient_key(row: dict[str, Any]) -> tuple[Any, Any, Any]:
 
 
 def build_patient_view(
-    consolidated_path: Path | None = None,
-    output_path: Path | None = None,
+    source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
+    target: Path = OUTPUT_FOLDER / PATIENT_VIEW_NAME,
 ) -> Path:
-    source = consolidated_path or CONSOLIDATED_FILE
-    target = output_path or PATIENT_VIEW_FILE
-
     logger.info("Building patient view from %s", source.name)
-    payload = json.loads(source.read_text(encoding="utf-8"))
-    rows: list[dict[str, Any]] = payload.get("consolidated_billing_entries", [])
+    rows = read_rows(source, "consolidated_billing_entries")
 
     claims_by_patient: dict[tuple[Any, Any, Any], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -36,6 +33,7 @@ def build_patient_view(
                 "claim_lifecycle_id": row.get("claim_lifecycle_id"),
                 "claim_tracking_id": row.get("claim_tracking_id"),
                 "record_version": row.get("record_version"),
+                "has_rejected_update": row.get("has_rejected_update", False),
                 "source_schema": row.get("source_schema"),
                 "source_file": row.get("source_file"),
                 "source_native_id_field": row.get("source_native_id_field"),
@@ -47,8 +45,11 @@ def build_patient_view(
                 "service_description": row.get("service_description"),
                 "claim_status": row.get("payment_status"),
                 "charge_amount": row.get("charge_amount"),
-                "insurance_paid": row.get("insurance_paid"),
+                "insurance_due": row.get("insurance_due"),
                 "patient_responsibility": row.get("patient_responsibility"),
+                "insurance_paid": row.get("insurance_paid"),
+                "patient_paid": row.get("patient_paid"),
+                "remaining_balance": row.get("remaining_balance"),
             }
         )
 
@@ -60,6 +61,9 @@ def build_patient_view(
                 "patient_name": patient_name,
                 "date_of_birth": date_of_birth,
                 "total_claims": len(claims),
+                "total_charged": add_up(claims, "charge_amount"),
+                "total_paid": add_up(claims, "insurance_paid", "patient_paid"),
+                "total_remaining": add_up(claims, "remaining_balance"),
                 "claims": sorted(claims, key=lambda c: (c["service_date"] or "", str(c["claim_id"] or ""))),
             }
         )
@@ -75,13 +79,11 @@ def build_patient_view(
         ),
     }
 
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(output, indent=2), encoding="utf-8")
+    write_json(target, output)
     logger.info("Patient view complete: %d patients, %d claims", len(patients), len(rows))
     return target
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    path = build_patient_view()
-    print(f"Wrote patient-driven JSON to: {path}")
+    build_patient_view()

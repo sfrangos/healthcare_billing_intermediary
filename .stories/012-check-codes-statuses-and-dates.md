@@ -1,13 +1,8 @@
 # 012 Check codes, statuses and dates
 
-**Status:** Open  
-**Priority:** Medium
+**Status:** Done
 
 As a billing analyst, I want impossible codes, statuses and dates rejected, so that payers do not return the claims later.
-
-## Today
-
-These values are all accepted today: a missing or misspelled `payment_status`, a `cpt_code` of `nonsense`, a missing `icd10_code`, and a `service_date` in 2099 or before the patient was born. A status of `complete` in lower case also skips the balance check for completed claims.
 
 ## Acceptance criteria
 
@@ -15,10 +10,11 @@ These values are all accepted today: a missing or misspelled `payment_status`, a
 - Given a CPT or ICD-10 code in the wrong format, then the record is rejected.
 - Given a `service_date` in the future or before `date_of_birth`, then the record is rejected.
 
-## Before starting
+## Assumption to confirm
 
-Which statuses do providers use besides Pending and Complete?
+Only Pending and Complete are accepted, because those are the only statuses in the sample data. If providers send others, add them to `ALLOWED_STATUSES`. Codes are checked for format only, so a well-formed code that does not exist is accepted.
 
 ## Code
 
 - `etl/billing_validators.py`
+- Tests: `test_unknown_status_is_rejected`, `test_status_ignores_case`, `test_lower_case_complete_still_needs_a_zero_balance`, `test_code_formats`, `test_service_date_must_not_be_in_the_future`, `test_service_date_must_not_be_before_birth`

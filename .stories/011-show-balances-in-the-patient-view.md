@@ -1,13 +1,8 @@
 # 011 Show balances in the patient view
 
-**Status:** Open  
-**Priority:** Medium
+**Status:** Done
 
 As a patient services representative, I want to see what a patient has paid and still owes, so that I can answer the most common billing question from one file.
-
-## Today
-
-The patient view leaves out `insurance_due`, `patient_paid` and `remaining_balance`, and has no totals per patient.
 
 ## Acceptance criteria
 
@@ -17,3 +12,5 @@ The patient view leaves out `insurance_due`, `patient_paid` and `remaining_balan
 ## Code
 
 - `etl/build_patient_claims_view.py`
+- `etl/money.py`
+- Test: `test_patient_view_shows_balances_and_totals`

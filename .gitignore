@@ -12,3 +12,12 @@ venv/
 
 # Input files the pipeline has already read
 *.processed
+
+# Real billing data. Only the made-up files in sample_data belong in Git.
+/billing_input_files/*
+/billing_output_files/*
+!/billing_input_files/.gitkeep
+!/billing_output_files/.gitkeep
+
+# Unfinished output files
+*.json.tmp

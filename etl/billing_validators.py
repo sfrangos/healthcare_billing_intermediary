@@ -1,6 +1,15 @@
 import math
-from datetime import datetime
+import re
+from datetime import date, datetime
 from typing import Any
+
+
+# The statuses providers are known to send. Add new ones here, in lower case.
+ALLOWED_STATUSES = {"pending", "complete"}
+
+# CPT codes are four digits and a digit or letter. HCPCS codes are a letter and four digits.
+CPT_FORMAT = re.compile(r"[0-9]{4}[0-9A-Z]|[A-Z][0-9]{4}")
+ICD10_FORMAT = re.compile(r"[A-Z][0-9][0-9A-Z](\.?[0-9A-Z]{1,4})?")
 
 
 class ClaimRecordValidator:
@@ -13,7 +22,14 @@ class ClaimRecordValidator:
         "patient_paid",
         "remaining_balance",
     )
-    _NON_NEGATIVE_FIELDS = ("charge_amount", "insurance_due", "patient_responsibility")
+    _NON_NEGATIVE_FIELDS = (
+        "charge_amount",
+        "insurance_due",
+        "patient_responsibility",
+        "insurance_paid",
+        "patient_paid",
+    )
+    _TOTALS_TOLERANCE = 0.01
 
     def validate(self, row: dict[str, Any]) -> list[str]:
         errors: list[str] = []
@@ -35,6 +51,17 @@ class ClaimRecordValidator:
             errors.append("Invalid date_of_birth format or impossible date (expected YYYY-MM-DD).")
         if not self._is_valid_date(row.get("service_date")):
             errors.append("Invalid service_date format or impossible date (expected YYYY-MM-DD).")
+        else:
+            # Valid dates are zero-padded text, so they compare in date order.
+            if row["service_date"] > date.today().isoformat():
+                errors.append("Impossible date: service_date is in the future.")
+            if self._is_valid_date(row.get("date_of_birth")) and row["service_date"] < row["date_of_birth"]:
+                errors.append("Impossible date: service_date is before date_of_birth.")
+
+        for field, code_format in (("cpt_code", CPT_FORMAT), ("icd10_code", ICD10_FORMAT)):
+            code = row.get(field)
+            if not isinstance(code, str) or not code_format.fullmatch(code):
+                errors.append(f"Missing or invalid code format: {field}.")
 
         for field in self._NUMERIC_FIELDS:
             if not self._is_number(row.get(field)):
@@ -50,11 +77,43 @@ class ClaimRecordValidator:
         if self._is_number(insurance_due) and self._is_number(insurance_paid) and insurance_paid > insurance_due:
             errors.append("Inconsistent financial value: insurance_paid exceeds insurance_due.")
 
+        errors.extend(self._total_errors(row))
+
+        status = str(row.get("payment_status")).lower()
+        if status not in ALLOWED_STATUSES:
+            errors.append(f"Unknown payment_status (expected one of: {', '.join(sorted(ALLOWED_STATUSES))}).")
+
         remaining_balance = row.get("remaining_balance")
-        if row.get("payment_status") == "Complete" and self._is_number(remaining_balance) and remaining_balance > 0:
+        if status == "complete" and self._is_number(remaining_balance) and remaining_balance > 0:
             errors.append("Status/balance mismatch: payment_status is Complete while remaining_balance is positive.")
 
         return errors
+
+    def _total_errors(self, row: dict[str, Any]) -> list[str]:
+        if not all(self._is_number(row.get(field)) for field in self._NUMERIC_FIELDS):
+            return []
+        charge, insurance_due, patient_due, insurance_paid, patient_paid, balance = (
+            float(row[field]) for field in self._NUMERIC_FIELDS
+        )
+
+        errors: list[str] = []
+        total_due = insurance_due + patient_due
+        if self._differs(total_due, charge):
+            errors.append(
+                f"Totals do not add up: insurance_due plus patient_responsibility is {total_due:.2f}, "
+                f"but charge_amount is {charge:.2f}."
+            )
+        expected_balance = charge - insurance_paid - patient_paid
+        if self._differs(expected_balance, balance):
+            errors.append(
+                f"Totals do not add up: charge_amount minus payments is {expected_balance:.2f}, "
+                f"but remaining_balance is {balance:.2f}."
+            )
+        return errors
+
+    def _differs(self, first: float, second: float) -> bool:
+        # Rounding removes float noise, so a difference of exactly one cent is allowed.
+        return round(abs(first - second), 6) > self._TOTALS_TOLERANCE
 
     @staticmethod
     def _is_number(value: Any) -> bool:

@@ -1,22 +1,24 @@
-import hashlib
-import json
 import logging
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
-from etl.paths import CONSOLIDATED_FILE, ERROR_FILE, INPUT_FOLDER
+from etl.claim_ledger import ClaimLedger, internal_billing_id
+from etl.json_files import read_rows, write_json
+from etl.paths import CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER
 
 logger = logging.getLogger(__name__)
 
 
-def _default_input_files(input_folder: Path | None = None) -> list[str]:
-    folder = input_folder or INPUT_FOLDER
+def default_input_files(input_folder: Path) -> list[str]:
+    if not input_folder.is_dir():
+        raise ValueError(f"Input folder not found: {input_folder}")
     return sorted(
         path.name
-        for path in folder.iterdir()
+        for path in input_folder.iterdir()
         if path.is_file() and path.suffix.lower() == ".json"
     )
 
@@ -32,7 +34,7 @@ def _processed_path(source_path: Path) -> Path:
 
 
 def _mark_processed(source_paths: list[Path]) -> None:
-    """Rename every file, or none: a partly marked set would lose claims on the next run."""
+    """Rename every file, or none, so a failed run can be repeated."""
     renamed: list[tuple[Path, Path]] = []
     try:
         for source_path in source_paths:
@@ -45,166 +47,137 @@ def _mark_processed(source_paths: list[Path]) -> None:
         raise
 
 
-def _source_id_field_name(source_schema: str) -> str:
-    if source_schema == "schema_svp":
-        return "claim_entry_id"
-    return "entry_id"
-
-
-def _compute_internal_billing_id(row: dict[str, Any]) -> str:
-    native_id = row.get("record_id") or row.get("claim_lifecycle_id") or row.get("claim_tracking_id")
-    key_parts = (
-        str(row.get("source_schema") or ""),
-        str(row.get("provider_id") or ""),
-        str(native_id or ""),
-    )
-    digest = hashlib.sha256("|".join(key_parts).encode("utf-8")).hexdigest()[:20]
-    return f"mbid_{digest}"
-
-
 def _enrich_row(row: dict[str, Any]) -> dict[str, Any]:
     return {
         **row,
-        "source_native_id_field": _source_id_field_name(row["source_schema"]),
+        "source_native_id_field": "claim_entry_id" if row["source_schema"] == "schema_svp" else "entry_id",
         "source_native_id": row.get("record_id"),
-        "internal_billing_id": _compute_internal_billing_id(row),
-        "record_version": 1,
+        "internal_billing_id": internal_billing_id(row),
     }
 
 
-def _lifecycle_dedupe_key(row: dict[str, Any]) -> tuple[Any, ...]:
-    if row.get("claim_lifecycle_id"):
-        return ("claim_lifecycle_id", row["claim_lifecycle_id"])
-    if row.get("claim_tracking_id"):
-        return ("claim_tracking_id", row["claim_tracking_id"])
-    return ("fallback", row.get("source_schema"), row.get("provider_id"), row.get("record_id"))
+def _error_entry(row: dict[str, Any], errors: list[str]) -> dict[str, Any]:
+    fields = ("source_file", "source_schema", "record_id", "claim_lifecycle_id", "claim_tracking_id")
+    return {**{field: row.get(field) for field in fields}, "errors": errors, "record": row}
 
 
-def _split_by_validity(
-    rows: list[dict[str, Any]], filename: str
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Return the valid rows and an error entry for each invalid one."""
-    valid_rows: list[dict[str, Any]] = []
-    error_entries: list[dict[str, Any]] = []
-    for row in rows:
-        errors = DEFAULT_RECORD_VALIDATOR.validate(row)
-        if not errors:
-            valid_rows.append(row)
-            continue
-        error_entries.append(
-            {
-                "source_file": filename,
-                "source_schema": row.get("source_schema"),
-                "record_id": row.get("record_id"),
-                "claim_lifecycle_id": row.get("claim_lifecycle_id"),
-                "claim_tracking_id": row.get("claim_tracking_id"),
-                "errors": errors,
-                "record": row,
-            }
-        )
-    return valid_rows, error_entries
+def _load_ledger(consolidated_path: Path, error_path: Path) -> ClaimLedger:
+    try:
+        claims = read_rows(consolidated_path, "consolidated_billing_entries") if consolidated_path.exists() else []
+        rejected = read_rows(error_path, "erroneous_records") if error_path.exists() else []
+        if not all(isinstance(entry.get("record"), dict) for entry in rejected):
+            raise ValueError(f"{error_path.name} has an entry without its record")
+    except ValueError as exc:
+        raise ValueError(
+            f"Cannot add to the earlier results: {exc}. Restore the file, or use --rebuild to start over."
+        ) from exc
+    return ClaimLedger(claims, rejected)
 
 
-def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-
-
-def build_fresh_consolidated(
+def build_consolidated(
+    input_folder: Path = INPUT_FOLDER,
+    output_folder: Path = OUTPUT_FOLDER,
     input_files: list[str] | None = None,
-    output_path: Path | None = None,
-    error_output_path: Path | None = None,
+    *,
+    rebuild: bool = False,
+    keep_input: bool = False,
+    dry_run: bool = False,
 ) -> Path:
-    files = _default_input_files() if input_files is None else input_files
+    """Add input files to the consolidated claims and return the consolidated file's path.
+
+    rebuild ignores the earlier results, keep_input leaves the input files in place,
+    and dry_run only logs the counts.
+    """
+    if input_folder.resolve() == output_folder.resolve():
+        raise ValueError("Input and output must be different folders")
+    files = default_input_files(input_folder) if input_files is None else input_files
     if not files:
-        raise ValueError(f"No JSON input files found in: {INPUT_FOLDER}")
-    target = output_path or CONSOLIDATED_FILE
-    error_target = error_output_path or ERROR_FILE
+        raise ValueError(f"No JSON input files found in: {input_folder}")
 
-    logger.info("Processing %d input file(s)", len(files))
+    consolidated_path = output_folder / CONSOLIDATED_NAME
+    error_path = output_folder / ERROR_NAME
+    ledger = ClaimLedger([], []) if rebuild else _load_ledger(consolidated_path, error_path)
+    carried_over = len(ledger.claims)
+    logger.info("Processing %d input file(s), %d claims carried over", len(files), carried_over)
 
-    # A replaced claim keeps the position where its key was first seen.
-    claims_by_key: dict[tuple[Any, ...], dict[str, Any]] = {}
     input_stats: list[dict[str, Any]] = []
-    erroneous_entries: list[dict[str, Any]] = []
-    replacements = 0
-
+    totals: Counter[str] = Counter()
     for load_order, filename in enumerate(files, start=1):
-        source_path = INPUT_FOLDER / filename
+        source_path = input_folder / filename
         if not source_path.exists():
             raise FileNotFoundError(f"Input file not found: {source_path}")
 
-        rows = [
-            _enrich_row(row)
-            for row in DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source_path, load_order)
-        ]
-        valid_rows, file_errors = _split_by_validity(rows, filename)
-        erroneous_entries.extend(file_errors)
+        counts: Counter[str] = Counter()
+        for normalized_row in DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source_path, load_order):
+            row = _enrich_row(normalized_row)
+            errors = DEFAULT_RECORD_VALIDATOR.validate(row)
+            if errors:
+                ledger.add_rejected(_error_entry(row, errors))
+                counts["erroneous"] += 1
+            else:
+                counts[ledger.add_valid(row)] += 1
 
-        count_before_file = len(claims_by_key)
-        for row in valid_rows:
-            claims_by_key[_lifecycle_dedupe_key(row)] = row
-        new_claims = len(claims_by_key) - count_before_file
-        replaced_claims = len(valid_rows) - new_claims
-        replacements += replaced_claims
-
+        totals += counts
+        valid = counts["new"] + counts["replaced"] + counts["unchanged"]
         input_stats.append(
             {
                 "load_order": load_order,
                 "source_file": filename,
-                "records_read": len(rows),
-                "records_valid": len(valid_rows),
-                "records_erroneous": len(file_errors),
-                "records_after_file": len(claims_by_key),
-                "new_from_file": new_claims,
-                "replaced_from_file": replaced_claims,
-                "processed_file": _processed_path(source_path).name,
+                "records_read": valid + counts["erroneous"],
+                "records_valid": valid,
+                "records_erroneous": counts["erroneous"],
+                "records_after_file": len(ledger.claims),
+                "new_from_file": counts["new"],
+                "replaced_from_file": counts["replaced"],
+                "unchanged_from_file": counts["unchanged"],
+                "processed_file": None if keep_input else _processed_path(source_path).name,
             }
         )
-        logger.info(
-            "Processed %s: %d valid, %d erroneous",
-            filename, len(valid_rows), len(file_errors),
-        )
+        logger.info("Read %s: %d valid, %d erroneous", filename, valid, counts["erroneous"])
 
-    consolidated_rows = list(claims_by_key.values())
-    _write_json(
-        target,
-        {
-            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-            "etl_summary": {
-                "loaded_sequentially": True,
-                "input_file_sequence": files,
-                "input_stats": input_stats,
-                "dedupe_rule": "latest file wins by claim_lifecycle_id or claim_tracking_id",
-                "total_records_loaded": len(consolidated_rows),
-                "replacements_applied": replacements,
-                "erroneous_records_filtered": len(erroneous_entries),
-                "target_schema_version": "2.0",
+    flagged = sum(row["has_rejected_update"] for row in ledger.claims)
+    if not dry_run:
+        generated_at = datetime.now(timezone.utc).isoformat()
+        write_json(
+            error_path,
+            {
+                "generated_at_utc": generated_at,
+                "source_folder": input_folder.name,
+                "total_erroneous_records": len(ledger.rejected),
+                "erroneous_records": ledger.rejected,
             },
-            "consolidated_billing_entries": consolidated_rows,
-        },
-    )
-    _write_json(
-        error_target,
-        {
-            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-            "source_folder": INPUT_FOLDER.name,
-            "total_erroneous_records": len(erroneous_entries),
-            "erroneous_records": erroneous_entries,
-        },
-    )
-
-    # Mark inputs only once their claims are saved, so a failed run can be repeated.
-    _mark_processed([INPUT_FOLDER / filename for filename in files])
+        )
+        write_json(
+            consolidated_path,
+            {
+                "generated_at_utc": generated_at,
+                "etl_summary": {
+                    "rebuilt": rebuild,
+                    "input_file_sequence": files,
+                    "input_stats": input_stats,
+                    "dedupe_rule": "latest file wins by claim_lifecycle_id or claim_tracking_id",
+                    "claims_carried_over": carried_over,
+                    "total_records_loaded": len(ledger.claims),
+                    "replacements_applied": totals["replaced"],
+                    "erroneous_records_filtered": totals["erroneous"],
+                    "claims_with_rejected_update": flagged,
+                    "target_schema_version": "3.0",
+                },
+                "consolidated_billing_entries": ledger.claims,
+            },
+        )
+        # Mark inputs only once their claims are saved, so a failed run can be repeated.
+        if not keep_input:
+            _mark_processed([input_folder / filename for filename in files])
 
     logger.info(
-        "ETL complete: %d consolidated, %d erroneous, %d dedup replacements",
-        len(consolidated_rows), len(erroneous_entries), replacements,
+        "%s: %d consolidated, %d erroneous, %d replaced, %d with a rejected update",
+        "Dry run, nothing was changed" if dry_run else "ETL complete",
+        len(ledger.claims), len(ledger.rejected), totals["replaced"], flagged,
     )
-    return target
+    return consolidated_path
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    out = build_fresh_consolidated()
-    print(f"ETL complete. Wrote consolidated output to: {out}")
+    build_consolidated()

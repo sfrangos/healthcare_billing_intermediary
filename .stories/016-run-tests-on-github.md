@@ -1,13 +1,10 @@
 # 016 Run the tests on every push
 
-**Status:** Open  
-**Priority:** Medium
+**Status:** Built, not yet run on GitHub
 
 As a developer, I want GitHub to run the tests on each push, so that a broken change is caught before it is merged.
 
-## Today
-
-The tests run only when someone remembers to. `requirements.txt` does not pin versions, so a new release of a package can break a fresh install.
+The workflow runs on Python 3.10 and 3.14 with a PostgreSQL server for the database tests. `requirements.txt` pins the versions the tests passed with.
 
 ## Acceptance criteria
 
@@ -17,5 +14,5 @@ The tests run only when someone remembers to. `requirements.txt` does not pin ve
 
 ## Code
 
-- `.github/workflows/`, which does not exist yet
+- `.github/workflows/tests.yml`
 - `requirements.txt`

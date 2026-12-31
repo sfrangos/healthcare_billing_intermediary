@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-31T03:17:35.092158+00:00",
+  "generated_at_utc": "2026-12-31T03:34:30.544181+00:00",
   "etl_summary": {
-    "loaded_sequentially": true,
+    "rebuilt": true,
     "input_file_sequence": [
       "medical_billing_entries_NPI-1376592048_20260219_035018.json",
       "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -20,7 +20,8 @@
         "records_after_file": 50,
         "new_from_file": 50,
         "replaced_from_file": 0,
-        "processed_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json.processed"
+        "unchanged_from_file": 0,
+        "processed_file": null
       },
       {
         "load_order": 2,
@@ -31,7 +32,8 @@
         "records_after_file": 74,
         "new_from_file": 24,
         "replaced_from_file": 0,
-        "processed_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json.processed"
+        "unchanged_from_file": 0,
+        "processed_file": null
       },
       {
         "load_order": 3,
@@ -42,18 +44,20 @@
         "records_after_file": 74,
         "new_from_file": 0,
         "replaced_from_file": 24,
-        "processed_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json.processed"
+        "unchanged_from_file": 0,
+        "processed_file": null
       },
       {
         "load_order": 4,
         "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
         "records_read": 8,
-        "records_valid": 1,
-        "records_erroneous": 7,
-        "records_after_file": 75,
-        "new_from_file": 1,
+        "records_valid": 0,
+        "records_erroneous": 8,
+        "records_after_file": 74,
+        "new_from_file": 0,
         "replaced_from_file": 0,
-        "processed_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json.processed"
+        "unchanged_from_file": 0,
+        "processed_file": null
       },
       {
         "load_order": 5,
@@ -61,10 +65,11 @@
         "records_read": 12,
         "records_valid": 12,
         "records_erroneous": 0,
-        "records_after_file": 87,
+        "records_after_file": 86,
         "new_from_file": 12,
         "replaced_from_file": 0,
-        "processed_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json.processed"
+        "unchanged_from_file": 0,
+        "processed_file": null
       },
       {
         "load_order": 6,
@@ -72,17 +77,20 @@
         "records_read": 8,
         "records_valid": 0,
         "records_erroneous": 8,
-        "records_after_file": 87,
+        "records_after_file": 86,
         "new_from_file": 0,
         "replaced_from_file": 0,
-        "processed_file": "medical_billing_entries_NPI-2489013576_20260219_050600.json.processed"
+        "unchanged_from_file": 0,
+        "processed_file": null
       }
     ],
     "dedupe_rule": "latest file wins by claim_lifecycle_id or claim_tracking_id",
-    "total_records_loaded": 87,
+    "claims_carried_over": 0,
+    "total_records_loaded": 86,
     "replacements_applied": 24,
-    "erroneous_records_filtered": 15,
-    "target_schema_version": "2.0"
+    "erroneous_records_filtered": 16,
+    "claims_with_rejected_update": 0,
+    "target_schema_version": "3.0"
   },
   "consolidated_billing_entries": [
     {
@@ -115,8 +123,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0075",
-      "internal_billing_id": "mbid_54cbb0651289da78cac9",
-      "record_version": 1
+      "internal_billing_id": "mbid_3cb954b291d20e3c7d7e",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -148,8 +157,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0076",
-      "internal_billing_id": "mbid_0930e4ff058845710cc6",
-      "record_version": 1
+      "internal_billing_id": "mbid_2d0777c37f3a0e2428db",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -181,8 +191,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0077",
-      "internal_billing_id": "mbid_3effa532b64e06b82574",
-      "record_version": 1
+      "internal_billing_id": "mbid_702142e3117af0844656",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -214,8 +225,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0078",
-      "internal_billing_id": "mbid_5b75a62ed050a66110ed",
-      "record_version": 1
+      "internal_billing_id": "mbid_8ed19ea7e6d7900f8751",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -247,8 +259,9 @@
       "payment_status": "Complete",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0079",
-      "internal_billing_id": "mbid_2b901dcd534293a1b5dd",
-      "record_version": 1
+      "internal_billing_id": "mbid_ee94590f2c5146e9592c",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -280,8 +293,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0080",
-      "internal_billing_id": "mbid_7d46567aa4563b80a81c",
-      "record_version": 1
+      "internal_billing_id": "mbid_58c088b115aa66d0e5c6",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -313,8 +327,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0081",
-      "internal_billing_id": "mbid_014982e14e593b4aeb6a",
-      "record_version": 1
+      "internal_billing_id": "mbid_d9f327795e7ee72311c5",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -346,8 +361,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0082",
-      "internal_billing_id": "mbid_066b7da8cedc81517134",
-      "record_version": 1
+      "internal_billing_id": "mbid_300cfe7c07e4cdc092be",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -379,8 +395,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0083",
-      "internal_billing_id": "mbid_ef8e40d5267d145d5252",
-      "record_version": 1
+      "internal_billing_id": "mbid_fc39a51fdec457aa583f",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -412,8 +429,9 @@
       "payment_status": "Complete",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0084",
-      "internal_billing_id": "mbid_66847ff41fd1d9737907",
-      "record_version": 1
+      "internal_billing_id": "mbid_9977ed775059599bcda5",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -445,8 +463,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0085",
-      "internal_billing_id": "mbid_372874d679026c6c4829",
-      "record_version": 1
+      "internal_billing_id": "mbid_62a475c7d4a7397ff730",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -478,8 +497,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0086",
-      "internal_billing_id": "mbid_b44190cfbfd116c35c4c",
-      "record_version": 1
+      "internal_billing_id": "mbid_4293af7ffea390c6a99d",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -511,8 +531,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0013",
-      "internal_billing_id": "mbid_e7e88c3013ef9789e40f",
-      "record_version": 1
+      "internal_billing_id": "mbid_2eb6e66618bf3eb0bcde",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -544,8 +565,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0014",
-      "internal_billing_id": "mbid_c00d8fc15d36e682cbc3",
-      "record_version": 1
+      "internal_billing_id": "mbid_d72ef2858f35b1871887",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -577,8 +599,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0015",
-      "internal_billing_id": "mbid_5c635a11b6d0218f825d",
-      "record_version": 1
+      "internal_billing_id": "mbid_4a54a4079ddfeb0403c7",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -610,8 +633,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0016",
-      "internal_billing_id": "mbid_9abe5b4fcdd7c6d731bc",
-      "record_version": 1
+      "internal_billing_id": "mbid_08d85f799424b6601bef",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -643,8 +667,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0017",
-      "internal_billing_id": "mbid_4e8f17181b2f424e4a32",
-      "record_version": 1
+      "internal_billing_id": "mbid_888f1c95ac25a3dee79a",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -676,8 +701,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0018",
-      "internal_billing_id": "mbid_44930827453376122a01",
-      "record_version": 1
+      "internal_billing_id": "mbid_3c78ddf7bf7a73fc8aa7",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -709,8 +735,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0019",
-      "internal_billing_id": "mbid_ae4feb0d54647f3f4042",
-      "record_version": 1
+      "internal_billing_id": "mbid_0ff2175b9f131df01537",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -742,8 +769,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0020",
-      "internal_billing_id": "mbid_1694ee52e5a290f2d622",
-      "record_version": 1
+      "internal_billing_id": "mbid_a7842c6f4325bd7dab88",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -775,8 +803,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0021",
-      "internal_billing_id": "mbid_7e879dff9debfd13f9bf",
-      "record_version": 1
+      "internal_billing_id": "mbid_3b928d25cdfa1e843fac",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -808,8 +837,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0022",
-      "internal_billing_id": "mbid_f945603ebb74bf3bd350",
-      "record_version": 1
+      "internal_billing_id": "mbid_83233be33bf058649a5b",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -841,8 +871,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0023",
-      "internal_billing_id": "mbid_0bb6790bdba1f3cb28d4",
-      "record_version": 1
+      "internal_billing_id": "mbid_749e72dacaff70e0d2ac",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -874,8 +905,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0024",
-      "internal_billing_id": "mbid_2ffd77859cd738470712",
-      "record_version": 1
+      "internal_billing_id": "mbid_96f80f7118a515bf9658",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -907,8 +939,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0025",
-      "internal_billing_id": "mbid_80b8bcdfbee682fdba4a",
-      "record_version": 1
+      "internal_billing_id": "mbid_be711a2bc188d13b96c1",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -940,8 +973,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0026",
-      "internal_billing_id": "mbid_97cf160f2564ffd11ace",
-      "record_version": 1
+      "internal_billing_id": "mbid_410da1c6dc2d9be6348f",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -973,8 +1007,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0027",
-      "internal_billing_id": "mbid_3a183a027340b3975ceb",
-      "record_version": 1
+      "internal_billing_id": "mbid_ad1a9a80f318bc0e38a9",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1006,8 +1041,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0028",
-      "internal_billing_id": "mbid_53055dcc6ecaab265447",
-      "record_version": 1
+      "internal_billing_id": "mbid_428fd7822e91b5c614a4",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1039,8 +1075,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0029",
-      "internal_billing_id": "mbid_2160e6242ed7984b74f3",
-      "record_version": 1
+      "internal_billing_id": "mbid_f3aa25349b92338cdbeb",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1072,8 +1109,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0030",
-      "internal_billing_id": "mbid_d9d32ab9da0b8ed17a67",
-      "record_version": 1
+      "internal_billing_id": "mbid_582b0e31d4223b58279d",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1105,8 +1143,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0031",
-      "internal_billing_id": "mbid_aa353e1378963ba5b50a",
-      "record_version": 1
+      "internal_billing_id": "mbid_e4190ec2149c3c880e20",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1138,8 +1177,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0032",
-      "internal_billing_id": "mbid_dbcb5921db1ca1599741",
-      "record_version": 1
+      "internal_billing_id": "mbid_b506dd4a1feb25813fb7",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1171,8 +1211,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0033",
-      "internal_billing_id": "mbid_1a509d385b58b33eca66",
-      "record_version": 1
+      "internal_billing_id": "mbid_fa24dc4649f3cc05e7f3",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1204,8 +1245,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0034",
-      "internal_billing_id": "mbid_2f3449b8484d458b8d43",
-      "record_version": 1
+      "internal_billing_id": "mbid_0bb4cd872ce1150a0352",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1237,8 +1279,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0035",
-      "internal_billing_id": "mbid_a48975700687261e1906",
-      "record_version": 1
+      "internal_billing_id": "mbid_e183dd9e114357180220",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1270,8 +1313,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0036",
-      "internal_billing_id": "mbid_0850400f6280ad70e67a",
-      "record_version": 1
+      "internal_billing_id": "mbid_e069fb31e859497045d9",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1303,8 +1347,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0037",
-      "internal_billing_id": "mbid_8461b5fcb49e56fc6b88",
-      "record_version": 1
+      "internal_billing_id": "mbid_b91b5ea1b21de4d24e97",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1336,8 +1381,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0038",
-      "internal_billing_id": "mbid_24fc753d486938d876d3",
-      "record_version": 1
+      "internal_billing_id": "mbid_fa38a3088a302a4e8cec",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1369,8 +1415,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0039",
-      "internal_billing_id": "mbid_87edafc0ddc95545593c",
-      "record_version": 1
+      "internal_billing_id": "mbid_c703b8a68d8d9da955ab",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1402,8 +1449,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0040",
-      "internal_billing_id": "mbid_43f379479d2b8594bfde",
-      "record_version": 1
+      "internal_billing_id": "mbid_7a1fb2aa500c8ee97826",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1435,8 +1483,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0041",
-      "internal_billing_id": "mbid_88a5a6d211b17bf51bfc",
-      "record_version": 1
+      "internal_billing_id": "mbid_bf2cd59ca5182d5577cc",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1468,8 +1517,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0042",
-      "internal_billing_id": "mbid_aca1b20cf3c4420aeda5",
-      "record_version": 1
+      "internal_billing_id": "mbid_bb79bc98dca2085abca9",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1501,8 +1551,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0043",
-      "internal_billing_id": "mbid_6734e018f4c9df8669eb",
-      "record_version": 1
+      "internal_billing_id": "mbid_e46ed7c405765b9e0e16",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1534,8 +1585,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0044",
-      "internal_billing_id": "mbid_93587dc9a70f4baa1c46",
-      "record_version": 1
+      "internal_billing_id": "mbid_e076b1a5cdadbc83a71d",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1567,8 +1619,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0045",
-      "internal_billing_id": "mbid_51531b4ac37b2a4c5866",
-      "record_version": 1
+      "internal_billing_id": "mbid_d03714f1da472a02d229",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1600,8 +1653,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0046",
-      "internal_billing_id": "mbid_1ab348cace7b9c633b33",
-      "record_version": 1
+      "internal_billing_id": "mbid_4cc6a5b869ab75059dd7",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1633,8 +1687,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0047",
-      "internal_billing_id": "mbid_ed75c39d432d948e6716",
-      "record_version": 1
+      "internal_billing_id": "mbid_492cca857fff25d4d34c",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1666,8 +1721,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0048",
-      "internal_billing_id": "mbid_8603779f08110c962aa0",
-      "record_version": 1
+      "internal_billing_id": "mbid_9ce30028a47275dfd108",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1699,8 +1755,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0049",
-      "internal_billing_id": "mbid_7394c15af5e26448bc3c",
-      "record_version": 1
+      "internal_billing_id": "mbid_127ce0606578fc1f490b",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1732,8 +1789,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0050",
-      "internal_billing_id": "mbid_51c92af4e6e9cf67a90d",
-      "record_version": 1
+      "internal_billing_id": "mbid_f46efc340edc4e588511",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1765,8 +1823,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0087",
-      "internal_billing_id": "mbid_0a26791be83b61a8b63f",
-      "record_version": 1
+      "internal_billing_id": "mbid_6ce83db3c452ec765265",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1798,8 +1857,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0088",
-      "internal_billing_id": "mbid_32bb4636864e78cea6e8",
-      "record_version": 1
+      "internal_billing_id": "mbid_1b5caabe7ae9671cbd8d",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1831,8 +1891,9 @@
       "payment_status": "Complete",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0089",
-      "internal_billing_id": "mbid_58e24b83ac0c5ad140ca",
-      "record_version": 1
+      "internal_billing_id": "mbid_53edc3d61e4761133f1a",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1864,8 +1925,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0090",
-      "internal_billing_id": "mbid_4fe69787bcc0c1f8f636",
-      "record_version": 1
+      "internal_billing_id": "mbid_7b26ee821fb869f8eee2",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1897,8 +1959,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0091",
-      "internal_billing_id": "mbid_9b3795b9e7908f3d19ea",
-      "record_version": 1
+      "internal_billing_id": "mbid_32b6b926fd7604164179",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1930,8 +1993,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0092",
-      "internal_billing_id": "mbid_c3932827c2396696db8a",
-      "record_version": 1
+      "internal_billing_id": "mbid_a209045c238f0344ccc8",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1963,8 +2027,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0093",
-      "internal_billing_id": "mbid_1c214e21de1aaa7e7814",
-      "record_version": 1
+      "internal_billing_id": "mbid_3211b3d55f3eadf77e2d",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1996,8 +2061,9 @@
       "payment_status": "Complete",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0094",
-      "internal_billing_id": "mbid_bb9c37cd4e1302ace7bb",
-      "record_version": 1
+      "internal_billing_id": "mbid_345a1aa151085bb9ac25",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2029,8 +2095,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0095",
-      "internal_billing_id": "mbid_d52ff7cf6b1a39d48b95",
-      "record_version": 1
+      "internal_billing_id": "mbid_80006e980edaef41d0e5",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2062,8 +2129,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0096",
-      "internal_billing_id": "mbid_e8f5ecf8aadeef2c9c88",
-      "record_version": 1
+      "internal_billing_id": "mbid_813de59963318398ca46",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2095,8 +2163,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0097",
-      "internal_billing_id": "mbid_37082b29c098ce72d685",
-      "record_version": 1
+      "internal_billing_id": "mbid_ade97d0da3899012c0a1",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2128,8 +2197,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0098",
-      "internal_billing_id": "mbid_2cf760255afd0fdeb8ef",
-      "record_version": 1
+      "internal_billing_id": "mbid_e8187db158af19b6dbb4",
+      "record_version": 2,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2161,8 +2231,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0063",
-      "internal_billing_id": "mbid_409b66a89c90691e6e6a",
-      "record_version": 1
+      "internal_billing_id": "mbid_9d8aa78a550fe16857cf",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2194,8 +2265,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0064",
-      "internal_billing_id": "mbid_d29545e9cdc49556c1d7",
-      "record_version": 1
+      "internal_billing_id": "mbid_7ae437093acb2ffede21",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2227,8 +2299,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0065",
-      "internal_billing_id": "mbid_ab79db5e5bb4e3c26fec",
-      "record_version": 1
+      "internal_billing_id": "mbid_baed5c54e40ffb2667c7",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2260,8 +2333,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0066",
-      "internal_billing_id": "mbid_d1f4b67c2df153f8c053",
-      "record_version": 1
+      "internal_billing_id": "mbid_d19556625653f7fdd293",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2293,8 +2367,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0067",
-      "internal_billing_id": "mbid_d4c3608efebd294a4a04",
-      "record_version": 1
+      "internal_billing_id": "mbid_361c94082997c066fbca",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2326,8 +2401,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0068",
-      "internal_billing_id": "mbid_441267f4dbf08f8a227f",
-      "record_version": 1
+      "internal_billing_id": "mbid_8b83f95f69ade33141ba",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2359,8 +2435,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0069",
-      "internal_billing_id": "mbid_c978c34cc388cb52647d",
-      "record_version": 1
+      "internal_billing_id": "mbid_d3242add6bdc43f13a44",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2392,8 +2469,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0070",
-      "internal_billing_id": "mbid_12bfeaa2ed9df1ea6390",
-      "record_version": 1
+      "internal_billing_id": "mbid_829e3fe7f3b3759f8d09",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2425,8 +2503,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0071",
-      "internal_billing_id": "mbid_43b9ed56c7c708c47b62",
-      "record_version": 1
+      "internal_billing_id": "mbid_1fe22219a9598f59d78d",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2458,8 +2537,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0072",
-      "internal_billing_id": "mbid_eb4c2c49e1401646b13a",
-      "record_version": 1
+      "internal_billing_id": "mbid_293dd14ab40a6b4442b3",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2491,8 +2571,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0073",
-      "internal_billing_id": "mbid_0105875ed656b5f9ecea",
-      "record_version": 1
+      "internal_billing_id": "mbid_3df6c754f230270f8d04",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -2524,41 +2605,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "entry_id",
       "source_native_id": "RMG-0074",
-      "internal_billing_id": "mbid_f29790755681e6e42c2b",
-      "record_version": 1
-    },
-    {
-      "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
-      "source_schema": "schema_rmg",
-      "load_order": 4,
-      "provider_id": "NPI-1376592048",
-      "provider_name": "Riverview Medical Group",
-      "provider_type": "Doctor Office",
-      "provider_address": "2450 Westlake Ave, Springfield, IL 62704",
-      "provider_phone": "217-555-0148",
-      "record_id": "RMG-0103",
-      "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0103",
-      "claim_tracking_id": null,
-      "patient_id": "PT-1103",
-      "patient_name": "Over-allocated Insurance Due",
-      "date_of_birth": "1981-08-15",
-      "service_date": "2026-04-02",
-      "department": "Orthopedics",
-      "service_description": "Knee pain evaluation",
-      "cpt_code": "99214",
-      "icd10_code": "M25.561",
-      "insurance_provider": "UnitedHealthcare",
-      "charge_amount": 210.0,
-      "insurance_due": 260.0,
-      "patient_responsibility": 40.0,
-      "insurance_paid": 0.0,
-      "patient_paid": 0.0,
-      "remaining_balance": 210.0,
-      "payment_status": "Pending",
-      "source_native_id_field": "entry_id",
-      "source_native_id": "RMG-0103",
-      "internal_billing_id": "mbid_b0efafa8797b73852cc7",
-      "record_version": 1
+      "internal_billing_id": "mbid_8f4f59835882c761b86e",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2590,8 +2639,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0001",
-      "internal_billing_id": "mbid_1f9c168cc0e356436a28",
-      "record_version": 1
+      "internal_billing_id": "mbid_0ae0560959e8a117bab5",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2623,8 +2673,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0002",
-      "internal_billing_id": "mbid_a015469c4b23b3cf918a",
-      "record_version": 1
+      "internal_billing_id": "mbid_3f73a9af092089711f80",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2656,8 +2707,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0003",
-      "internal_billing_id": "mbid_d402232014e051acd850",
-      "record_version": 1
+      "internal_billing_id": "mbid_9b3b615697a699ed23b6",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2689,8 +2741,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0004",
-      "internal_billing_id": "mbid_af02f34044f868f0c874",
-      "record_version": 1
+      "internal_billing_id": "mbid_6275048c6edda3df4d57",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2722,8 +2775,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0005",
-      "internal_billing_id": "mbid_1feec6512ef59151acbc",
-      "record_version": 1
+      "internal_billing_id": "mbid_ded24a4686db1d151404",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2755,8 +2809,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0006",
-      "internal_billing_id": "mbid_c546f3db6ded6aa8c870",
-      "record_version": 1
+      "internal_billing_id": "mbid_5aac5cec68a076b8eb02",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2788,8 +2843,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0007",
-      "internal_billing_id": "mbid_f490fb46b9309a63bc21",
-      "record_version": 1
+      "internal_billing_id": "mbid_b9ffb310ea591a045352",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2821,8 +2877,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0008",
-      "internal_billing_id": "mbid_823a1ccbe8bfb41ff107",
-      "record_version": 1
+      "internal_billing_id": "mbid_611f91feaa2c58b1412c",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2854,8 +2911,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0009",
-      "internal_billing_id": "mbid_ce5747505885f1a09731",
-      "record_version": 1
+      "internal_billing_id": "mbid_5e90cc3defeb92677fb8",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2887,8 +2945,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0010",
-      "internal_billing_id": "mbid_5eee020f97dd47ef1d24",
-      "record_version": 1
+      "internal_billing_id": "mbid_4b66ab9f526591465892",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2920,8 +2979,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0011",
-      "internal_billing_id": "mbid_6eda2e9e61d00c55bcad",
-      "record_version": 1
+      "internal_billing_id": "mbid_469fcdfe2be0a9f78b52",
+      "record_version": 1,
+      "has_rejected_update": false
     },
     {
       "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2953,8 +3013,9 @@
       "payment_status": "Pending",
       "source_native_id_field": "claim_entry_id",
       "source_native_id": "SVP-0012",
-      "internal_billing_id": "mbid_8965592892ab3c087744",
-      "record_version": 1
+      "internal_billing_id": "mbid_2735a19adecbda38ab59",
+      "record_version": 1,
+      "has_rejected_update": false
     }
   ]
 }

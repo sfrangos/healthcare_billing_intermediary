@@ -4,25 +4,24 @@ A Python pipeline that reads medical billing files from different providers, rej
 
 ## What It Does
 
-Each billing system sends JSON in its own schema. The pipeline converts them all to one set of fields and writes three files:
+Each billing system sends JSON in its own schema. The pipeline converts them all to one set of fields and writes four files:
 
 - `medical_billing_consolidated.json` has the latest valid version of every claim.
 - `medical_billing_erroneous.json` has the rejected records and the reasons.
-- `medical_billing_patient_view.json` has the consolidated claims grouped by patient.
+- `medical_billing_patient_view.json` has the claims and balances for each patient.
+- `medical_billing_summary.json` has the money charged, paid and still owed for each payer and provider.
 
-Use it to combine claim files from several providers, find records to send back for correction, or look up one patient's claims.
-
-**The sample data is made up. Do not put real patient data in this repo:** it is public, and Git tracks the input and output folders. See [story 014](.stories/014-protect-patient-data.md).
+Use it to combine claim files from several providers, find records to send back for correction, look up what one patient owes, or see which payer owes the most. You can also load the claims into PostgreSQL.
 
 ### Quick start
 
 With Python 3.10 or newer, from the project folder:
 
 ```
-python main.py
+python main.py --sample
 ```
 
-Then open the files in `billing_output_files/`. The pipeline needs no other packages. The full steps are below.
+Then open the files in `sample_data/output/`. The sample claims are made up, and you can run this as often as you like. The pipeline needs no other packages. The full steps are below.
 
 ## How to Run
 
@@ -55,33 +54,43 @@ pip install -r requirements.txt
 
 Once the environment is active, `python` means the copy inside `.venv`. If PowerShell refuses to run the activate script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` in the same window and try again.
 
-### 3. Run the pipeline
+### 3. Try the sample data
 
 ```
-python main.py
+python main.py --sample
 ```
 
-This reads every `.json` file in `billing_input_files/` and replaces the three files in `billing_output_files/`. With the sample data in this repo, the log ends with 87 consolidated records, 15 erroneous records and 75 patients.
+This reads the files in `sample_data/input/` and writes the results to `sample_data/output/`. The log ends with 86 consolidated records, 16 erroneous records and 74 patients.
 
-### 4. Run it again
+### 4. Run your own files
 
-The pipeline adds `.processed` to the name of each input file it reads. If a different file already has that name, it adds a number too, such as `claims.json.1.processed`. A second run with no new files stops with `No JSON input files found`. Add new `.json` files, or bring the sample files back:
+1. Read [Patient data](#patient-data) first if the files hold real claims.
+2. Put your `.json` files in `billing_input_files/`. Each must use one of the [supported schemas](#supported-input-schemas).
+3. Name the files so that newer ones sort last, for example with a date like `claims_20260219.json`. Files load in name order, and the last version of a claim wins.
+4. Preview the counts without changing anything: `python main.py --dry-run`
+5. Run it: `python main.py`
+6. Check `medical_billing_erroneous.json` in `billing_output_files/` for rejected records.
 
-```
-git restore billing_input_files
-```
+### 5. Add more files later
 
-Each run builds the output from the files it reads in that run. It does not add to the previous output, so remove the `.processed` suffix from any older file you still want included.
+Put the new files in `billing_input_files/` and run `python main.py` again. New claims are added to the earlier ones, and updates replace the older version of the same claim.
+
+The pipeline adds `.processed` to the name of each input file it reads, so the next run skips it. If a different file already has that name, it adds a number too, such as `claims.json.1.processed`.
 
 If an input file is malformed or has an unknown schema, the run stops and names the file. Nothing is changed, so fix or remove that file and run again.
 
-### Use your own files
+To start over, remove the `.processed` suffix from every file you want included and run `python main.py --rebuild`. **This replaces all earlier results with the claims in those files.**
 
-1. Put your `.json` files in `billing_input_files/`. Each must use one of the [supported schemas](#supported-input-schemas).
-2. Move out any sample files you do not want in the results.
-3. Name the files so that newer ones sort last, for example with a date like `claims_20260219.json`. Files load in name order, and the last version of a claim wins.
-4. Run `python main.py`.
-5. Check `medical_billing_erroneous.json` for rejected records.
+### Options
+
+| Option | What it does |
+|---|---|
+| `--sample` | Runs on the made-up claims in `sample_data/`. |
+| `--dry-run` | Shows the counts without changing any file. |
+| `--input FOLDER` | Reads `.json` files from another folder. |
+| `--output FOLDER` | Writes the results to another folder. |
+| `--rebuild` | Ignores earlier results and starts over. |
+| `--help` | Lists the options. |
 
 ### Run one step
 
@@ -91,10 +100,11 @@ Consolidate the billing data only:
 python -m etl.etl_merge_medical_billing
 ```
 
-Build the patient view from an existing consolidated file:
+Build the patient view or the summary from an existing consolidated file:
 
 ```
 python -m etl.build_patient_claims_view
+python -m etl.build_billing_summary
 ```
 
 ### Call it from Python
@@ -105,18 +115,18 @@ Run this from the project folder. It reads only the files you name, and writes t
 from pathlib import Path
 
 from etl.build_patient_claims_view import build_patient_view
-from etl.etl_merge_medical_billing import build_fresh_consolidated
+from etl.etl_merge_medical_billing import build_consolidated
 
 reports = Path("reports")
-consolidated = build_fresh_consolidated(
+consolidated = build_consolidated(
+    input_folder=Path("billing_input_files"),
+    output_folder=reports,
     input_files=["claims_20260219.json"],
-    output_path=reports / "claims.json",
-    error_output_path=reports / "rejected.json",
 )
 build_patient_view(consolidated, reports / "patients.json")
 ```
 
-File names are relative to `billing_input_files/`. The files are still renamed to `.processed`.
+The files are still renamed to `.processed`. Pass `keep_input=True` to leave them as they are. Git does not ignore folders you make yourself, so do not commit `reports`.
 
 ### Run the tests
 
@@ -124,34 +134,40 @@ File names are relative to `billing_input_files/`. The files are still renamed t
 python -m pytest
 ```
 
+GitHub runs them on every push and pull request, on Python 3.10 and 3.14. The database tests are skipped unless `BILLING_TEST_DB` is set to `1` and the [connection settings](#postgresql) point at a PostgreSQL server. They work in a temporary schema and remove it afterwards.
+
 ### If something goes wrong
 
 | Message | What to do |
 |---|---|
-| `No JSON input files found` | Every file is already processed. Add new files, or run `git restore billing_input_files` for the samples. |
+| `No JSON input files found` | The input folder is empty or every file is already processed. Add new files, or use `--sample`. |
 | `Malformed JSON in input file ...` | The named file is not valid JSON or not UTF-8. Fix or remove it. |
 | `Unsupported schema in input file ...` | The named file has neither `billing_entries` nor `claims_payload` at the top level. |
 | `Unexpected structure in input file ...` | A section of the named file is empty or the wrong type, such as `"billing_entries": null`. |
-| `PermissionError` | An input or output file is open in another program. Close it and run again. |
+| `Cannot add to the earlier results ...` | The named file in `billing_output_files/` is damaged. Restore it from a backup, or start over with `--rebuild`. |
+| `Permission denied` or `Access is denied` | An input or output file is open in another program. Close it and run again. |
 | `Python was not found` on Windows | Use `py` instead of `python`, or turn off the `python.exe` alias in Settings > Apps > Advanced app settings > App execution aliases. |
 
 ## What It Produces
 
-Every run replaces three files in `billing_output_files/`.
+Every run updates four files in `billing_output_files/`.
 
 ### medical_billing_consolidated.json
 
-The latest valid version of every claim. `etl_summary` has the counts for the run and for each input file. `consolidated_billing_entries` has the claims, with the [fields listed below](#canonical-record-fields). Shortened example:
+The latest valid version of every claim, from this run and earlier ones. `etl_summary` has the counts for the run and for each input file. `consolidated_billing_entries` has the claims, with the [fields listed below](#canonical-record-fields). Shortened example:
 
 ```json
 {
   "etl_summary": {
-    "total_records_loaded": 87,
+    "total_records_loaded": 86,
     "replacements_applied": 24,
-    "erroneous_records_filtered": 15
+    "erroneous_records_filtered": 16
   },
   "consolidated_billing_entries": [
     {
+      "internal_billing_id": "mbid_3cb954b291d20e3c7d7e",
+      "record_version": 2,
+      "has_rejected_update": false,
       "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0001",
       "patient_name": "James Carter",
       "charge_amount": 165.0,
@@ -166,11 +182,11 @@ The latest valid version of every claim. `etl_summary` has the counts for the ru
 
 ### medical_billing_erroneous.json
 
-The rejected records. Each has its source file, its IDs, every reason it was rejected, and the full record. Shortened example:
+The rejected records. A record stays here until a valid version of the claim arrives. Each has its source file, its IDs, every reason it was rejected, and the full record. Shortened example:
 
 ```json
 {
-  "total_erroneous_records": 15,
+  "total_erroneous_records": 16,
   "erroneous_records": [
     {
       "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
@@ -183,24 +199,28 @@ The rejected records. Each has its source file, its IDs, every reason it was rej
 
 ### medical_billing_patient_view.json
 
-One entry per patient, sorted by name, with that patient's claims sorted by service date. It does not include balances yet, see [story 011](.stories/011-show-balances-in-the-patient-view.md). Shortened example:
+One entry per patient, sorted by name, with that patient's claims sorted by service date. Shortened example:
 
 ```json
 {
-  "total_patients": 75,
-  "total_claims": 87,
+  "total_patients": 74,
+  "total_claims": 86,
   "patients": [
     {
       "patient_id": "PT-1020",
       "patient_name": "Abigail Perez",
       "total_claims": 1,
+      "total_charged": 220.0,
+      "total_paid": 0.0,
+      "total_remaining": 220.0,
       "claims": [
         {
           "claim_id": "RMG-0020",
           "service_date": "2026-01-12",
           "service_description": "Psychotherapy 45 minutes",
           "claim_status": "Pending",
-          "charge_amount": 220.0
+          "charge_amount": 220.0,
+          "remaining_balance": 220.0
         }
       ]
     }
@@ -208,41 +228,81 @@ One entry per patient, sorted by name, with that patient's claims sorted by serv
 }
 ```
 
+### medical_billing_summary.json
+
+Totals for all claims, for each payer and for each provider, with the most money owed first. Shortened example:
+
+```json
+{
+  "totals": {
+    "claims": 86,
+    "charged": 20862.0,
+    "paid": 3566.25,
+    "remaining": 17295.75
+  },
+  "by_payer": [
+    {
+      "insurance_provider": "UnitedHealthcare",
+      "claims": 16,
+      "charged": 4761.0,
+      "paid": 748.75,
+      "remaining": 4012.25
+    }
+  ]
+}
+```
+
+`remaining` is the whole open balance, which can include the patient's share.
+
+## Patient Data
+
+This repo is public. Git ignores everything in `billing_input_files/` and `billing_output_files/`, so real claims stay out of commits. Keep real claims in those two folders only, and keep made-up claims in `sample_data/`.
+
+The files hold names, dates of birth and diagnosis codes in plain text, and so do the `.processed` files. The pipeline does not encrypt them, limit who can open them, or delete old ones. Its log has file names and counts, but no patient details.
+
+**Before you use real patient data:**
+
+- Have a privacy or compliance specialist review the setup.
+- Write down where the files are stored, who can open them, and when they are deleted.
+- Check that the project folder is not copied to a cloud drive that is not approved for patient data.
+
 ## Known Gaps
 
-These matter most before you rely on the results:
+- Write-offs and adjustments are not supported. The input has no field for them, so a claim that includes one is rejected because its totals do not add up ([007](.stories/007-catch-amounts-that-do-not-add-up.md)).
+- Only the statuses Pending and Complete are accepted ([012](.stories/012-check-codes-statuses-and-dates.md)).
+- Codes are checked for format, not looked up in the official code lists.
+- The rules for storing real patient data are not written yet ([014](.stories/014-protect-patient-data.md)).
 
-- Totals are not checked against each other, so a claim can be accepted with amounts that do not add up ([007](.stories/007-catch-amounts-that-do-not-add-up.md)).
-- Each run starts over instead of adding to earlier results ([008](.stories/008-carry-claims-over-between-runs.md)).
-- `internal_billing_id` can change when a provider sends an update, so do not use it to follow a claim over time ([009](.stories/009-track-claim-versions.md)).
-- `main.py` has no options. Even `--help` runs the pipeline ([013](.stories/013-run-with-command-line-options.md)).
-
-The [stories list](.stories/README.md) has the rest, with priorities.
+The [stories list](.stories/README.md) shows what is built.
 
 ## Project Structure
 
 ```
 healthcare_billing_intermediary/
-├── main.py                              Pipeline orchestrator (entry point)
-├── requirements.txt                     Python dependencies
-├── README.md                            Project documentation
-├── etl/                                 Core ETL package
-│   ├── __init__.py
-│   ├── etl_merge_medical_billing.py     Read, normalize, validate, dedupe, write
-│   ├── billing_normalizers.py           Schema-specific normalizers (RMG, SVP)
-│   ├── billing_validators.py            Record-level validation rules
-│   ├── paths.py                         Input and output file locations
-│   └── build_patient_claims_view.py     Patient-centric view builder
-├── db/                                  Database utilities
-│   ├── __init__.py
-│   ├── postgres_connection.py           PostgreSQL connection utility
-│   └── query_patients.py                Standalone DB query script
-├── tests/                               Unit tests
-│   ├── __init__.py
-│   └── test_billing_etl.py              Validation and ETL tests
+├── main.py                              Command line entry point
+├── requirements.txt                     Packages for the tests and database scripts
+├── etl/                                 The pipeline
+│   ├── etl_merge_medical_billing.py     Reads the files and writes the consolidated claims
+│   ├── billing_normalizers.py           Converts each schema to the common fields
+│   ├── billing_validators.py            Validation rules
+│   ├── claim_ledger.py                  Claim IDs, versions and rejected records
+│   ├── build_patient_claims_view.py     Patient view
+│   ├── build_billing_summary.py         Totals by payer and provider
+│   ├── json_files.py                    Reads and writes the output files
+│   ├── money.py                         Adds up amounts
+│   └── paths.py                         Folder and file names
+├── db/                                  PostgreSQL scripts
+│   ├── schema.sql                       Table definitions
+│   ├── setup_database.py                Creates the tables
+│   ├── load_claims.py                   Loads the consolidated claims
+│   ├── query_patients.py                Prints the patients table
+│   └── postgres_connection.py           Connection settings
+├── tests/                               Tests
+├── .github/workflows/tests.yml          Runs the tests on GitHub
 ├── .stories/                            User stories and acceptance criteria
-├── billing_input_files/                 Drop JSON input files here
-└── billing_output_files/                Pipeline writes output files here
+├── sample_data/                         Made-up claims and their results
+├── billing_input_files/                 Your input files, ignored by Git
+└── billing_output_files/                Your results, ignored by Git
 ```
 
 ## Supported Input Schemas
@@ -293,6 +353,8 @@ A complete `schema_rmg` file with one claim:
       "patient_name": "James Carter",
       "date_of_birth": "1984-03-12",
       "service_date": "2026-01-03",
+      "cpt_code": "99213",
+      "icd10_code": "I10",
       "charge_amount": 165.0,
       "insurance_due": 120.0,
       "patient_responsibility": 45.0,
@@ -309,7 +371,7 @@ Fields left out of a claim are written as `null`. The [validation rules](#valida
 
 ## Canonical Record Fields
 
-After normalization every record has these fields:
+Every consolidated claim has these fields:
 
 | Field | Description |
 |---|---|
@@ -340,10 +402,11 @@ After normalization every record has these fields:
 | `patient_paid` | Amount the patient has paid |
 | `remaining_balance` | Outstanding balance |
 | `payment_status` | Claim status (e.g. Pending, Complete) |
-| `internal_billing_id` | SHA-256-based ID generated by the pipeline |
+| `internal_billing_id` | Permanent ID for the claim. It stays the same when the claim is updated. |
 | `source_native_id_field` | Name of the ID field in the source schema |
 | `source_native_id` | Value of the native ID |
-| `record_version` | Always 1 for now, see [story 009](.stories/009-track-claim-versions.md) |
+| `record_version` | 1 for a new claim, plus 1 for each change |
+| `has_rejected_update` | `true` if the provider's latest update was rejected, so the claim may be out of date |
 
 ## Validation Rules
 
@@ -353,14 +416,24 @@ Every normalized record is checked against these rules before it enters the cons
 - `claim_lifecycle_id` is required for RMG records; `claim_tracking_id` is required for SVP records.
 - IDs and `patient_name` must be text or a number, not a list or object.
 - `date_of_birth` and `service_date` must be valid dates in YYYY-MM-DD format.
+- `service_date` must not be in the future or before `date_of_birth`.
+- `cpt_code` must look like a CPT or HCPCS code, such as `99213`, `0001F` or `J1100`.
+- `icd10_code` must look like an ICD-10 code, such as `I10` or `E78.5`.
+- `payment_status` must be Pending or Complete, in upper or lower case. To allow others, add them to `ALLOWED_STATUSES` in `etl/billing_validators.py`.
 - All financial fields (`charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be numeric and finite.
-- `charge_amount`, `insurance_due`, and `patient_responsibility` must not be negative.
+- `charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid` and `patient_paid` must not be negative.
 - `insurance_paid` must not exceed `insurance_due`.
-- If `payment_status` is "Complete", `remaining_balance` must not be positive.
+- `insurance_due` plus `patient_responsibility` must equal `charge_amount`, within one cent.
+- `charge_amount` minus `insurance_paid` and `patient_paid` must equal `remaining_balance`, within one cent.
+- If `payment_status` is Complete, `remaining_balance` must not be positive.
 
 ## Deduplication
 
-When the same claim appears in multiple input files, the pipeline keeps the version from the latest file (by load order). Duplicates are identified by `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). If neither is present, a fallback key of `(source_schema, provider_id, record_id)` is used.
+When the same claim arrives again, in the same run or a later one, the pipeline keeps the version it read last. It matches claims on `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). If neither is present, it uses `(source_schema, provider_id, record_id)`.
+
+A claim that arrives again with no changes keeps its version number. Files are not compared by date, so processing an old file again puts its older version back.
+
+If an update is rejected, the older valid version stays and `has_rejected_update` becomes `true`. The next valid version clears it.
 
 ## Adding a New Schema
 
@@ -369,11 +442,12 @@ When the same claim appears in multiple input files, the pipeline keeps the vers
 3. Implement `can_handle()` to detect the schema by a top-level key.
 4. Implement `normalize_rows()` to map source fields to the canonical fields listed above.
 5. Add an instance to the `DEFAULT_NORMALIZER_REGISTRY` list.
-6. If the new schema has a unique tracking ID field, update the validator in `billing_validators.py`, and update `_source_id_field_name`, `_lifecycle_dedupe_key` and `_compute_internal_billing_id` in `etl_merge_medical_billing.py`.
+6. If the new schema has a unique tracking ID field, update the validator in `billing_validators.py` and `claim_key` in `claim_ledger.py`.
+7. Update `_enrich_row` in `etl_merge_medical_billing.py` with the name of the schema's record ID field.
 
-## PostgreSQL Utility
+## PostgreSQL
 
-`postgres_connection.py` opens PostgreSQL connections using these environment variables:
+This part is optional. Install the packages in `requirements.txt`, then set these environment variables for your server:
 
 | Variable | Default |
 |---|---|
@@ -384,18 +458,28 @@ When the same claim appears in multiple input files, the pipeline keeps the vers
 | `PGPASSWORD` | *(empty)* |
 | `PGSSLMODE` | *(not set)* |
 
-It uses `psycopg` (v3) if installed, otherwise `psycopg2`.
+1. Check the connection:
 
-Check the connection:
+   ```
+   python -m db.postgres_connection
+   ```
 
-```
-python -m db.postgres_connection
-```
+2. Create the `patients` and `claims` tables, once. This stops without changing anything if either table already exists:
 
-Print every row of the `patients` table:
+   ```
+   python -m db.setup_database
+   ```
+
+3. Load the claims after each run. Add a file name to load another consolidated file, such as `sample_data/output/medical_billing_consolidated.json`:
+
+   ```
+   python -m db.load_claims
+   ```
+
+Loading adds new claims and updates existing ones, so you can repeat it safely. If it fails, the database is unchanged. It never deletes a claim, so after `--rebuild` the database can still hold claims that are no longer in the file.
+
+To print every row of the `patients` table, including names and dates of birth:
 
 ```
 python -m db.query_patients
 ```
-
-The pipeline does not use the database, and nothing in this repo creates the `patients` table. It must already exist.

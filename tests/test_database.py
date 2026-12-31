@@ -1,0 +1,117 @@
+"""These tests need PostgreSQL. Set BILLING_TEST_DB=1 and the PG* variables to run them.
+
+They work in a temporary schema and remove it afterwards.
+"""
+
+import json
+import os
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from tests.helpers import sample_row
+
+if not os.getenv("BILLING_TEST_DB"):
+    pytest.skip("BILLING_TEST_DB is not set", allow_module_level=True)
+
+from db.load_claims import load_claims, main  # noqa: E402
+from db.postgres_connection import postgres_connection  # noqa: E402
+from db.query_patients import print_all_patients  # noqa: E402
+from db.setup_database import create_tables  # noqa: E402
+from etl.claim_ledger import internal_billing_id  # noqa: E402
+
+
+def query(sql: str) -> list[tuple]:
+    with postgres_connection() as conn, conn.cursor() as cur:
+        cur.execute(sql)
+        return cur.fetchall()
+
+
+def execute(sql: str) -> None:
+    with postgres_connection() as conn, conn.cursor() as cur:
+        cur.execute(sql)
+        conn.commit()
+
+
+@pytest.fixture(autouse=True)
+def temporary_schema(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    schema = f"billing_test_{uuid.uuid4().hex[:12]}"
+    execute(f"CREATE SCHEMA {schema}")
+    monkeypatch.setenv("PGOPTIONS", f"-c search_path={schema}")
+    yield
+    execute(f"DROP SCHEMA {schema} CASCADE")
+
+
+def claims_file(folder: Path, *changes: dict) -> Path:
+    rows = []
+    for change in changes:
+        row = {**sample_row(), "source_file": "a.json", "record_version": 1, "has_rejected_update": False, **change}
+        rows.append({**row, "internal_billing_id": internal_billing_id(row)})
+    path = folder / "consolidated.json"
+    path.write_text(json.dumps({"consolidated_billing_entries": rows}), encoding="utf-8")
+    return path
+
+
+SECOND = {"claim_lifecycle_id": "CLM-2", "patient_id": 7, "patient_name": None, "record_id": 12}
+
+
+def test_every_claim_is_loaded_once(tmp_path: Path) -> None:
+    create_tables()
+    path = claims_file(tmp_path, {}, {"claim_lifecycle_id": "CLM-3"}, SECOND)
+    assert load_claims(path) == 3
+    assert load_claims(path) == 3
+    assert query("SELECT count(*) FROM claims") == [(3,)]
+    assert query("SELECT count(*) FROM patients") == [(2,)]
+
+
+def test_update_replaces_the_claim(tmp_path: Path) -> None:
+    create_tables()
+    load_claims(claims_file(tmp_path, {}))
+    load_claims(claims_file(tmp_path, {"remaining_balance": 45.55, "record_version": 2, "patient_name": "J. Carter"}))
+    rows = query(
+        "SELECT remaining_balance::text, record_version, patient_name FROM claims JOIN patients USING (patient_key)"
+    )
+    assert rows == [("45.55", 2, "J. Carter")]
+    assert query("SELECT count(*) FROM patients") == [(1,)]
+
+
+def test_failed_load_changes_nothing(tmp_path: Path) -> None:
+    create_tables()
+    load_claims(claims_file(tmp_path, {}))
+    with pytest.raises(Exception, match="(?i)date"):
+        load_claims(claims_file(tmp_path, {"remaining_balance": 1.0}, {**SECOND, "service_date": "not-a-date"}))
+    assert query("SELECT remaining_balance::text FROM claims") == [("175.00",)]
+    assert query("SELECT count(*) FROM patients") == [(1,)]
+
+
+def test_load_error_does_not_show_patient_details(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    create_tables()
+    path = claims_file(tmp_path, {"remaining_balance": None})
+    assert main([str(path)]) == 1
+    err = capsys.readouterr().err
+    assert "nothing was loaded" in err and "remaining_balance" in err
+    assert "I10" not in err and "PT-" not in err and "James Carter" not in err
+
+
+def test_load_reports_a_missing_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([str(tmp_path / "missing.json")]) == 1
+    assert "missing.json" in capsys.readouterr().err
+
+
+def test_setup_refuses_to_touch_existing_tables() -> None:
+    execute("CREATE TABLE claims (note text)")
+    with pytest.raises(Exception, match="already exists"):
+        create_tables()
+    assert query("SELECT to_regclass('patients') IS NULL") == [(True,)]
+
+
+def test_patients_are_printed(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    create_tables()
+    print_all_patients()
+    assert "No records found" in capsys.readouterr().out
+    load_claims(claims_file(tmp_path, {}))
+    print_all_patients()
+    out = capsys.readouterr().out
+    assert "Total records: 1" in out and "James Carter" in out

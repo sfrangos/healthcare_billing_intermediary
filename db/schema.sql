@@ -1,0 +1,34 @@
+CREATE TABLE patients (
+    patient_key   text PRIMARY KEY,
+    patient_id    text NOT NULL,
+    patient_name  text,
+    date_of_birth date NOT NULL
+);
+
+CREATE TABLE claims (
+    internal_billing_id    text PRIMARY KEY,
+    patient_key            text NOT NULL REFERENCES patients,
+    claim_lifecycle_id     text,
+    claim_tracking_id      text,
+    record_id              text,
+    record_version         integer NOT NULL,
+    has_rejected_update    boolean NOT NULL,
+    provider_id            text,
+    provider_name          text,
+    insurance_provider     text,
+    service_date           date NOT NULL,
+    department             text,
+    service_description    text,
+    cpt_code               text NOT NULL,
+    icd10_code             text NOT NULL,
+    payment_status         text NOT NULL,
+    charge_amount          numeric(12, 2) NOT NULL,
+    insurance_due          numeric(12, 2) NOT NULL,
+    patient_responsibility numeric(12, 2) NOT NULL,
+    insurance_paid         numeric(12, 2) NOT NULL,
+    patient_paid           numeric(12, 2) NOT NULL,
+    remaining_balance      numeric(12, 2) NOT NULL,
+    source_file            text NOT NULL
+);
+
+CREATE INDEX claims_patient_key_idx ON claims (patient_key);

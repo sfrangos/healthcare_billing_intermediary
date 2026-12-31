@@ -16,4 +16,4 @@ As a billing analyst, I want files from different billing systems merged into on
 
 - `etl/billing_normalizers.py`
 - `etl/etl_merge_medical_billing.py`
-- Test: `test_default_input_files_skips_processed`
+- Test: `test_input_files_skip_processed_and_other_types`

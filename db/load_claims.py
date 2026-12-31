@@ -1,0 +1,98 @@
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from db.postgres_connection import postgres_connection, psycopg
+from etl.json_files import read_rows
+from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER
+
+PATIENT_COLUMNS = ("patient_key", "patient_id", "patient_name", "date_of_birth")
+CLAIM_COLUMNS = (
+    "internal_billing_id",
+    "patient_key",
+    "claim_lifecycle_id",
+    "claim_tracking_id",
+    "record_id",
+    "record_version",
+    "has_rejected_update",
+    "provider_id",
+    "provider_name",
+    "insurance_provider",
+    "service_date",
+    "department",
+    "service_description",
+    "cpt_code",
+    "icd10_code",
+    "payment_status",
+    "charge_amount",
+    "insurance_due",
+    "patient_responsibility",
+    "insurance_paid",
+    "patient_paid",
+    "remaining_balance",
+    "source_file",
+)
+# Providers may send these as numbers, but the columns are text.
+ID_FIELDS = ("patient_id", "patient_name", "record_id", "claim_lifecycle_id", "claim_tracking_id")
+
+DELETE_PATIENTS_WITHOUT_CLAIMS = """
+    DELETE FROM patients
+    WHERE NOT EXISTS (SELECT 1 FROM claims WHERE claims.patient_key = patients.patient_key)
+"""
+
+
+def _upsert(table: str, columns: tuple[str, ...]) -> str:
+    """Build an insert that updates the row when the first column, the key, already exists."""
+    values = ", ".join(f"%({column})s" for column in columns)
+    updates = ", ".join(f"{column} = EXCLUDED.{column}" for column in columns[1:])
+    return (
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({values}) "
+        f"ON CONFLICT ({columns[0]}) DO UPDATE SET {updates}"
+    )
+
+
+def _patient_key(row: dict[str, Any]) -> str:
+    """Identify a patient the way the patient view does: by ID, name and date of birth."""
+    identity = json.dumps([row["patient_id"], row.get("patient_name"), row["date_of_birth"]])
+    return f"pt_{hashlib.sha256(identity.encode('utf-8')).hexdigest()[:20]}"
+
+
+def _database_row(row: dict[str, Any]) -> dict[str, Any]:
+    ids = {field: None if row.get(field) is None else str(row[field]) for field in ID_FIELDS}
+    return {**dict.fromkeys(CLAIM_COLUMNS), **row, **ids, "patient_key": _patient_key(row)}
+
+
+def load_claims(consolidated_path: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME) -> int:
+    """Add or update every consolidated claim in one transaction and return how many there were."""
+    rows = [_database_row(row) for row in read_rows(consolidated_path, "consolidated_billing_entries")]
+    if not rows:
+        return 0
+    patients = {row["patient_key"]: row for row in rows}
+    with postgres_connection() as conn, conn.cursor() as cur:
+        cur.executemany(_upsert("patients", PATIENT_COLUMNS), list(patients.values()))
+        cur.executemany(_upsert("claims", CLAIM_COLUMNS), rows)
+        cur.execute(DELETE_PATIENTS_WITHOUT_CLAIMS)
+        conn.commit()
+    return len(rows)
+
+
+def main(arguments: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Load the consolidated claims into PostgreSQL.")
+    parser.add_argument("file", type=Path, nargs="?", default=OUTPUT_FOLDER / CONSOLIDATED_NAME)
+    try:
+        print(f"Loaded claims: {load_claims(parser.parse_args(arguments).file)}")
+    except psycopg.Error as exc:
+        # The full error can hold a patient's whole row, so show only its first part.
+        print(f"Error, nothing was loaded: {exc.diag.message_primary or exc}", file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as exc:
+        print(f"Error, nothing was loaded: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

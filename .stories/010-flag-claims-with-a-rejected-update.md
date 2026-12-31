@@ -1,13 +1,10 @@
 # 010 Flag claims with a rejected update
 
-**Status:** Open  
-**Priority:** Medium
+**Status:** Done
 
 As a billing analyst, I want to know when a claim's latest update was rejected, so that I do not act on an old balance.
 
-## Today
-
-When a newer version is invalid, the older valid version stays in the consolidated file with nothing to show it is out of date.
+The mark is `has_rejected_update`. The summary count is `claims_with_rejected_update`. A rejected record with no claim ID is matched on the provider's record ID.
 
 ## Acceptance criteria
 
@@ -17,4 +14,5 @@ When a newer version is invalid, the older valid version stays in the consolidat
 
 ## Code
 
-- `build_fresh_consolidated` in `etl/etl_merge_medical_billing.py`
+- `ClaimLedger` in `etl/claim_ledger.py`
+- Tests: `test_rejected_update_flags_the_claim_until_a_valid_one_arrives`, `test_rejected_update_without_a_claim_id_is_matched_by_record_id`
