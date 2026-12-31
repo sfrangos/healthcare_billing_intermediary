@@ -1,6 +1,6 @@
 # 016 Run the tests on every push
 
-**Status:** Built, not yet run on GitHub
+**Status:** Done
 
 As a developer, I want GitHub to run the tests on each push, so that a broken change is caught before it is merged.
 

@@ -19,5 +19,5 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [013 Run with command line options](013-run-with-command-line-options.md) | Done |
 | [014 Protect patient data](014-protect-patient-data.md) | Needs a compliance review |
 | [015 Load results into PostgreSQL](015-load-results-into-postgres.md) | Done |
-| [016 Run the tests on every push](016-run-tests-on-github.md) | Not yet run on GitHub |
+| [016 Run the tests on every push](016-run-tests-on-github.md) | Done |
 | [017 Summarize money owed](017-summarize-money-owed.md) | Done |
