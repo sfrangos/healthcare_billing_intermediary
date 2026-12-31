@@ -7,7 +7,7 @@ from typing import Any
 
 from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
-from etl.paths import CONSOLIDATED_FILE, ERROR_FILE, INPUT_FOLDER, OUTPUT_FOLDER
+from etl.paths import CONSOLIDATED_FILE, ERROR_FILE, INPUT_FOLDER
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,27 @@ def _default_input_files(input_folder: Path | None = None) -> list[str]:
 
 
 def _processed_path(source_path: Path) -> Path:
-    return source_path.with_name(f"{source_path.name}.processed")
+    """Return the archive name, numbered if a different file already has it."""
+    path = source_path.with_name(f"{source_path.name}.processed")
+    number = 1
+    while path.exists() and path.read_bytes() != source_path.read_bytes():
+        path = source_path.with_name(f"{source_path.name}.{number}.processed")
+        number += 1
+    return path
+
+
+def _mark_processed(source_paths: list[Path]) -> None:
+    """Rename every file, or none: a partly marked set would lose claims on the next run."""
+    renamed: list[tuple[Path, Path]] = []
+    try:
+        for source_path in source_paths:
+            processed_path = _processed_path(source_path)
+            source_path.replace(processed_path)
+            renamed.append((source_path, processed_path))
+    except OSError:
+        for source_path, processed_path in renamed:
+            processed_path.replace(source_path)
+        raise
 
 
 def _source_id_field_name(source_schema: str) -> str:
@@ -32,10 +52,11 @@ def _source_id_field_name(source_schema: str) -> str:
 
 
 def _compute_internal_billing_id(row: dict[str, Any]) -> str:
+    native_id = row.get("record_id") or row.get("claim_lifecycle_id") or row.get("claim_tracking_id")
     key_parts = (
         str(row.get("source_schema") or ""),
         str(row.get("provider_id") or ""),
-        str(row.get("record_id") or ""),
+        str(native_id or ""),
     )
     digest = hashlib.sha256("|".join(key_parts).encode("utf-8")).hexdigest()[:20]
     return f"mbid_{digest}"
@@ -85,6 +106,7 @@ def _split_by_validity(
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
@@ -93,12 +115,11 @@ def build_fresh_consolidated(
     output_path: Path | None = None,
     error_output_path: Path | None = None,
 ) -> Path:
-    files = input_files or _default_input_files()
+    files = _default_input_files() if input_files is None else input_files
     if not files:
         raise ValueError(f"No JSON input files found in: {INPUT_FOLDER}")
     target = output_path or CONSOLIDATED_FILE
     error_target = error_output_path or ERROR_FILE
-    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
 
     logger.info("Processing %d input file(s)", len(files))
 
@@ -124,7 +145,8 @@ def build_fresh_consolidated(
         for row in valid_rows:
             claims_by_key[_lifecycle_dedupe_key(row)] = row
         new_claims = len(claims_by_key) - count_before_file
-        replacements += len(valid_rows) - new_claims
+        replaced_claims = len(valid_rows) - new_claims
+        replacements += replaced_claims
 
         input_stats.append(
             {
@@ -134,7 +156,8 @@ def build_fresh_consolidated(
                 "records_valid": len(valid_rows),
                 "records_erroneous": len(file_errors),
                 "records_after_file": len(claims_by_key),
-                "new_or_replaced_from_file": new_claims,
+                "new_from_file": new_claims,
+                "replaced_from_file": replaced_claims,
                 "processed_file": _processed_path(source_path).name,
             }
         )
@@ -165,16 +188,14 @@ def build_fresh_consolidated(
         error_target,
         {
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-            "source_folder": str(INPUT_FOLDER),
+            "source_folder": INPUT_FOLDER.name,
             "total_erroneous_records": len(erroneous_entries),
             "erroneous_records": erroneous_entries,
         },
     )
 
     # Mark inputs only once their claims are saved, so a failed run can be repeated.
-    for filename in files:
-        source_path = INPUT_FOLDER / filename
-        source_path.replace(_processed_path(source_path))
+    _mark_processed([INPUT_FOLDER / filename for filename in files])
 
     logger.info(
         "ETL complete: %d consolidated, %d erroneous, %d dedup replacements",

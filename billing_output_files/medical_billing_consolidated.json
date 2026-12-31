@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-02-19T22:07:24.772446+00:00",
+  "generated_at_utc": "2026-12-31T03:17:35.092158+00:00",
   "etl_summary": {
     "loaded_sequentially": true,
     "input_file_sequence": [
@@ -18,7 +18,8 @@
         "records_valid": 50,
         "records_erroneous": 0,
         "records_after_file": 50,
-        "new_or_replaced_from_file": 50,
+        "new_from_file": 50,
+        "replaced_from_file": 0,
         "processed_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json.processed"
       },
       {
@@ -28,7 +29,8 @@
         "records_valid": 24,
         "records_erroneous": 0,
         "records_after_file": 74,
-        "new_or_replaced_from_file": 24,
+        "new_from_file": 24,
+        "replaced_from_file": 0,
         "processed_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json.processed"
       },
       {
@@ -38,7 +40,8 @@
         "records_valid": 24,
         "records_erroneous": 0,
         "records_after_file": 74,
-        "new_or_replaced_from_file": 0,
+        "new_from_file": 0,
+        "replaced_from_file": 24,
         "processed_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json.processed"
       },
       {
@@ -48,7 +51,8 @@
         "records_valid": 1,
         "records_erroneous": 7,
         "records_after_file": 75,
-        "new_or_replaced_from_file": 1,
+        "new_from_file": 1,
+        "replaced_from_file": 0,
         "processed_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json.processed"
       },
       {
@@ -58,7 +62,8 @@
         "records_valid": 12,
         "records_erroneous": 0,
         "records_after_file": 87,
-        "new_or_replaced_from_file": 12,
+        "new_from_file": 12,
+        "replaced_from_file": 0,
         "processed_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json.processed"
       },
       {
@@ -68,7 +73,8 @@
         "records_valid": 0,
         "records_erroneous": 8,
         "records_after_file": 87,
-        "new_or_replaced_from_file": 0,
+        "new_from_file": 0,
+        "replaced_from_file": 0,
         "processed_file": "medical_billing_entries_NPI-2489013576_20260219_050600.json.processed"
       }
     ],

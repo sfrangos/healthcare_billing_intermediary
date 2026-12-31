@@ -1,16 +1,10 @@
 import math
-from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any
 
 
-class BaseRecordValidator(ABC):
-    @abstractmethod
-    def validate(self, row: dict[str, Any]) -> list[str]:
-        raise NotImplementedError
-
-
-class ClaimRecordValidator(BaseRecordValidator):
+class ClaimRecordValidator:
+    _IDENTITY_FIELDS = ("patient_id", "patient_name", "record_id", "claim_lifecycle_id", "claim_tracking_id")
     _NUMERIC_FIELDS = (
         "charge_amount",
         "insurance_due",
@@ -32,6 +26,10 @@ class ClaimRecordValidator(BaseRecordValidator):
             errors.append("Missing required tracking ID: claim_lifecycle_id.")
         elif source_schema == "schema_svp" and not row.get("claim_tracking_id"):
             errors.append("Missing required tracking ID: claim_tracking_id.")
+
+        for field in self._IDENTITY_FIELDS:
+            if isinstance(row.get(field), (dict, list)):
+                errors.append(f"Invalid field type: {field} (expected text or a number).")
 
         if not self._is_valid_date(row.get("date_of_birth")):
             errors.append("Invalid date_of_birth format or impossible date (expected YYYY-MM-DD).")
@@ -60,15 +58,20 @@ class ClaimRecordValidator(BaseRecordValidator):
 
     @staticmethod
     def _is_number(value: Any) -> bool:
-        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return False
+        try:
+            return math.isfinite(value)
+        except OverflowError:
+            return False
 
     @staticmethod
     def _is_valid_date(value: Any) -> bool:
         if not isinstance(value, str):
             return False
         try:
-            datetime.strptime(value, "%Y-%m-%d")
-            return True
+            # strptime also accepts 2026-1-3, so compare with the padded form.
+            return datetime.strptime(value, "%Y-%m-%d").date().isoformat() == value
         except ValueError:
             return False
 

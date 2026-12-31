@@ -110,12 +110,19 @@ class ClaimNormalizerRegistry:
 
     def normalize_file_rows(self, source_path: Path, load_order: int) -> list[dict[str, Any]]:
         try:
-            data = json.loads(source_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
+            # NaN and Infinity are not valid JSON. Kept as text, they fail the numeric check.
+            data = json.loads(source_path.read_text(encoding="utf-8-sig"), parse_constant=str)
+        except ValueError as exc:
             raise ValueError(f"Malformed JSON in input file {source_path.name}: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError(f"Unsupported schema in input file: {source_path.name}")
         for normalizer in self.normalizers:
-            if normalizer.can_handle(data):
+            if not normalizer.can_handle(data):
+                continue
+            try:
                 return normalizer.normalize_rows(data, source_path.name, load_order)
+            except (AttributeError, TypeError) as exc:
+                raise ValueError(f"Unexpected structure in input file {source_path.name}: {exc}") from exc
         raise ValueError(f"Unsupported schema in input file: {source_path.name}")
 
 

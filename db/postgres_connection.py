@@ -4,10 +4,10 @@ from typing import Any, Generator
 
 try:
     import psycopg  # psycopg v3
-except ImportError:  # pragma: no cover
+except ImportError:
     try:
         import psycopg2 as psycopg  # psycopg2 fallback
-    except ImportError as exc:  # pragma: no cover
+    except ImportError as exc:
         raise ImportError(
             "No PostgreSQL driver found. Install one with:\n"
             "  pip install psycopg[binary]\n"
@@ -42,18 +42,12 @@ def build_connection_kwargs() -> dict:
 
 
 def connect_to_postgres() -> Any:
-    """
-    Return a live PostgreSQL connection using env-configured credentials.
-    """
-    conn_kwargs = build_connection_kwargs()
-    return psycopg.connect(**conn_kwargs)
+    return psycopg.connect(**build_connection_kwargs())
 
 
 @contextmanager
 def postgres_connection() -> Generator[Any, None, None]:
-    """
-    Context manager that opens and closes a PostgreSQL connection safely.
-    """
+    """Open a connection and close it on exit. Changes are not committed."""
     conn = connect_to_postgres()
     try:
         yield conn
@@ -62,9 +56,7 @@ def postgres_connection() -> Generator[Any, None, None]:
 
 
 def test_connection() -> str | None:
-    """
-    Test connectivity and return the server version string.
-    """
+    """Connect and return the server version."""
     with postgres_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT version();")

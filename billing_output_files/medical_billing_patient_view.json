@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-02-19T22:07:24.776144+00:00",
-  "source_file": "C:\\Users\\Strat\\PycharmProjects\\billing_intermediary_llc\\billing_output_files\\medical_billing_consolidated.json",
+  "generated_at_utc": "2026-12-31T03:17:35.100464+00:00",
+  "source_file": "medical_billing_consolidated.json",
   "total_patients": 75,
   "total_claims": 87,
   "patients": [
@@ -13,6 +13,7 @@
         {
           "internal_billing_id": "mbid_1694ee52e5a290f2d622",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0020",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -39,6 +40,7 @@
         {
           "internal_billing_id": "mbid_7e879dff9debfd13f9bf",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0021",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -65,6 +67,7 @@
         {
           "internal_billing_id": "mbid_f490fb46b9309a63bc21",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0007",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -91,6 +94,7 @@
         {
           "internal_billing_id": "mbid_c00d8fc15d36e682cbc3",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0014",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -117,6 +121,7 @@
         {
           "internal_billing_id": "mbid_ed75c39d432d948e6716",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0047",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -143,6 +148,7 @@
         {
           "internal_billing_id": "mbid_6734e018f4c9df8669eb",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0043",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -169,6 +175,7 @@
         {
           "internal_billing_id": "mbid_2f3449b8484d458b8d43",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0034",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -195,6 +202,7 @@
         {
           "internal_billing_id": "mbid_409b66a89c90691e6e6a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0063",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -221,6 +229,7 @@
         {
           "internal_billing_id": "mbid_7d46567aa4563b80a81c",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0006",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -239,6 +248,7 @@
         {
           "internal_billing_id": "mbid_c3932827c2396696db8a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0056",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -265,6 +275,7 @@
         {
           "internal_billing_id": "mbid_aca1b20cf3c4420aeda5",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0042",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -291,6 +302,7 @@
         {
           "internal_billing_id": "mbid_e7e88c3013ef9789e40f",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0013",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -317,6 +329,7 @@
         {
           "internal_billing_id": "mbid_d29545e9cdc49556c1d7",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0064",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -343,6 +356,7 @@
         {
           "internal_billing_id": "mbid_a015469c4b23b3cf918a",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0002",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -369,6 +383,7 @@
         {
           "internal_billing_id": "mbid_ab79db5e5bb4e3c26fec",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0065",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -395,6 +410,7 @@
         {
           "internal_billing_id": "mbid_b44190cfbfd116c35c4c",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0012",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -413,6 +429,7 @@
         {
           "internal_billing_id": "mbid_2cf760255afd0fdeb8ef",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0062",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -439,6 +456,7 @@
         {
           "internal_billing_id": "mbid_53055dcc6ecaab265447",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0028",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -465,6 +483,7 @@
         {
           "internal_billing_id": "mbid_51531b4ac37b2a4c5866",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0045",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -491,6 +510,7 @@
         {
           "internal_billing_id": "mbid_0bb6790bdba1f3cb28d4",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0023",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -517,6 +537,7 @@
         {
           "internal_billing_id": "mbid_d1f4b67c2df153f8c053",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0066",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -543,6 +564,7 @@
         {
           "internal_billing_id": "mbid_2160e6242ed7984b74f3",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0029",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -569,6 +591,7 @@
         {
           "internal_billing_id": "mbid_af02f34044f868f0c874",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0004",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -595,6 +618,7 @@
         {
           "internal_billing_id": "mbid_5c635a11b6d0218f825d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0015",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -621,6 +645,7 @@
         {
           "internal_billing_id": "mbid_d4c3608efebd294a4a04",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0067",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -647,6 +672,7 @@
         {
           "internal_billing_id": "mbid_f945603ebb74bf3bd350",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0022",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -673,6 +699,7 @@
         {
           "internal_billing_id": "mbid_066b7da8cedc81517134",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0008",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -691,6 +718,7 @@
         {
           "internal_billing_id": "mbid_bb9c37cd4e1302ace7bb",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0058",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -717,6 +745,7 @@
         {
           "internal_billing_id": "mbid_2b901dcd534293a1b5dd",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0005",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -735,6 +764,7 @@
         {
           "internal_billing_id": "mbid_9b3795b9e7908f3d19ea",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0055",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -761,6 +791,7 @@
         {
           "internal_billing_id": "mbid_823a1ccbe8bfb41ff107",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0008",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -787,6 +818,7 @@
         {
           "internal_billing_id": "mbid_44930827453376122a01",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0018",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -813,6 +845,7 @@
         {
           "internal_billing_id": "mbid_441267f4dbf08f8a227f",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0068",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -839,6 +872,7 @@
         {
           "internal_billing_id": "mbid_aa353e1378963ba5b50a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0031",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -865,6 +899,7 @@
         {
           "internal_billing_id": "mbid_c978c34cc388cb52647d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0069",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -891,6 +926,7 @@
         {
           "internal_billing_id": "mbid_97cf160f2564ffd11ace",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0026",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -917,6 +953,7 @@
         {
           "internal_billing_id": "mbid_c546f3db6ded6aa8c870",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0006",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -943,6 +980,7 @@
         {
           "internal_billing_id": "mbid_dbcb5921db1ca1599741",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0032",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -969,6 +1007,7 @@
         {
           "internal_billing_id": "mbid_9abe5b4fcdd7c6d731bc",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0016",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -995,6 +1034,7 @@
         {
           "internal_billing_id": "mbid_12bfeaa2ed9df1ea6390",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0070",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -1021,6 +1061,7 @@
         {
           "internal_billing_id": "mbid_ae4feb0d54647f3f4042",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0019",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1047,6 +1088,7 @@
         {
           "internal_billing_id": "mbid_88a5a6d211b17bf51bfc",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0041",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1073,6 +1115,7 @@
         {
           "internal_billing_id": "mbid_43b9ed56c7c708c47b62",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0071",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -1099,6 +1142,7 @@
         {
           "internal_billing_id": "mbid_ce5747505885f1a09731",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0009",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -1125,6 +1169,7 @@
         {
           "internal_billing_id": "mbid_1a509d385b58b33eca66",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0033",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1151,6 +1196,7 @@
         {
           "internal_billing_id": "mbid_54cbb0651289da78cac9",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0001",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1169,6 +1215,7 @@
         {
           "internal_billing_id": "mbid_0a26791be83b61a8b63f",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0051",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1195,6 +1242,7 @@
         {
           "internal_billing_id": "mbid_eb4c2c49e1401646b13a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0072",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -1221,6 +1269,7 @@
         {
           "internal_billing_id": "mbid_3a183a027340b3975ceb",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0027",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1247,6 +1296,7 @@
         {
           "internal_billing_id": "mbid_87edafc0ddc95545593c",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0039",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1273,6 +1323,7 @@
         {
           "internal_billing_id": "mbid_0105875ed656b5f9ecea",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0073",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -1299,6 +1350,7 @@
         {
           "internal_billing_id": "mbid_43f379479d2b8594bfde",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0040",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1325,6 +1377,7 @@
         {
           "internal_billing_id": "mbid_1feec6512ef59151acbc",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0005",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -1351,6 +1404,7 @@
         {
           "internal_billing_id": "mbid_ef8e40d5267d145d5252",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0009",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1369,6 +1423,7 @@
         {
           "internal_billing_id": "mbid_d52ff7cf6b1a39d48b95",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0059",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1395,6 +1450,7 @@
         {
           "internal_billing_id": "mbid_d9d32ab9da0b8ed17a67",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0030",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1421,6 +1477,7 @@
         {
           "internal_billing_id": "mbid_f29790755681e6e42c2b",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0074",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_040000.json",
@@ -1447,6 +1504,7 @@
         {
           "internal_billing_id": "mbid_4e8f17181b2f424e4a32",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0017",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1473,6 +1531,7 @@
         {
           "internal_billing_id": "mbid_80b8bcdfbee682fdba4a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0025",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1499,6 +1558,7 @@
         {
           "internal_billing_id": "mbid_66847ff41fd1d9737907",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0010",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1517,6 +1577,7 @@
         {
           "internal_billing_id": "mbid_e8f5ecf8aadeef2c9c88",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0060",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1543,6 +1604,7 @@
         {
           "internal_billing_id": "mbid_3effa532b64e06b82574",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0003",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1561,6 +1623,7 @@
         {
           "internal_billing_id": "mbid_58e24b83ac0c5ad140ca",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0053",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1587,6 +1650,7 @@
         {
           "internal_billing_id": "mbid_d402232014e051acd850",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0003",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -1613,6 +1677,7 @@
         {
           "internal_billing_id": "mbid_8603779f08110c962aa0",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0048",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1639,6 +1704,7 @@
         {
           "internal_billing_id": "mbid_014982e14e593b4aeb6a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0007",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1657,6 +1723,7 @@
         {
           "internal_billing_id": "mbid_1c214e21de1aaa7e7814",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0057",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1683,6 +1750,7 @@
         {
           "internal_billing_id": "mbid_5eee020f97dd47ef1d24",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0010",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -1709,6 +1777,7 @@
         {
           "internal_billing_id": "mbid_1f9c168cc0e356436a28",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0001",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -1735,6 +1804,7 @@
         {
           "internal_billing_id": "mbid_0850400f6280ad70e67a",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0036",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1761,6 +1831,7 @@
         {
           "internal_billing_id": "mbid_5b75a62ed050a66110ed",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0004",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1779,6 +1850,7 @@
         {
           "internal_billing_id": "mbid_4fe69787bcc0c1f8f636",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0054",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -1805,6 +1877,7 @@
         {
           "internal_billing_id": "mbid_b0efafa8797b73852cc7",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0103",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_050500.json",
@@ -1831,6 +1904,7 @@
         {
           "internal_billing_id": "mbid_8461b5fcb49e56fc6b88",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0037",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1857,6 +1931,7 @@
         {
           "internal_billing_id": "mbid_51c92af4e6e9cf67a90d",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0050",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1883,6 +1958,7 @@
         {
           "internal_billing_id": "mbid_6eda2e9e61d00c55bcad",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0011",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -1909,6 +1985,7 @@
         {
           "internal_billing_id": "mbid_7394c15af5e26448bc3c",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0049",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1935,6 +2012,7 @@
         {
           "internal_billing_id": "mbid_a48975700687261e1906",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0035",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1961,6 +2039,7 @@
         {
           "internal_billing_id": "mbid_2ffd77859cd738470712",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0024",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -1987,6 +2066,7 @@
         {
           "internal_billing_id": "mbid_0930e4ff058845710cc6",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0002",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2005,6 +2085,7 @@
         {
           "internal_billing_id": "mbid_32bb4636864e78cea6e8",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0052",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2031,6 +2112,7 @@
         {
           "internal_billing_id": "mbid_93587dc9a70f4baa1c46",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0044",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -2057,6 +2139,7 @@
         {
           "internal_billing_id": "mbid_8965592892ab3c087744",
           "claim_lifecycle_id": null,
+          "claim_tracking_id": "CLM-LIFE-NPI-2489013576-SVP-0012",
           "record_version": 1,
           "source_schema": "schema_svp",
           "source_file": "medical_billing_entries_NPI-2489013576_20260219_042845.json",
@@ -2083,6 +2166,7 @@
         {
           "internal_billing_id": "mbid_1ab348cace7b9c633b33",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0046",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",
@@ -2109,6 +2193,7 @@
         {
           "internal_billing_id": "mbid_372874d679026c6c4829",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0011",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2127,6 +2212,7 @@
         {
           "internal_billing_id": "mbid_37082b29c098ce72d685",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0061",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_041831.json",
@@ -2153,6 +2239,7 @@
         {
           "internal_billing_id": "mbid_24fc753d486938d876d3",
           "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0038",
+          "claim_tracking_id": null,
           "record_version": 1,
           "source_schema": "schema_rmg",
           "source_file": "medical_billing_entries_NPI-1376592048_20260219_035018.json",

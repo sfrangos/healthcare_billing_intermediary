@@ -1,14 +1,14 @@
 # Healthcare Billing Intermediary
 
-A Python ETL pipeline that consolidates medical billing data from multiple providers and schemas into a unified format, validates records for data quality, deduplicates claims, and produces patient-centric views.
+A Python pipeline that reads medical billing files from different providers, rejects invalid records, keeps the latest version of each claim, and groups the claims by patient.
 
 ## What It Does
 
-The pipeline accepts JSON files from different billing systems, each with its own schema. It normalizes everything into a single canonical format, runs validation checks, removes duplicates, and writes three output files:
+Each billing system sends JSON in its own schema. The pipeline converts them all to one set of fields and writes three files:
 
-- **Consolidated billing** -- all valid, deduplicated records in a unified schema.
-- **Erroneous records** -- records that failed validation, with detailed error reasons.
-- **Patient view** -- the same consolidated data reorganized by patient, with claims nested under each person.
+- `medical_billing_consolidated.json` has the latest valid version of every claim.
+- `medical_billing_erroneous.json` has the rejected records and the reasons.
+- `medical_billing_patient_view.json` has the consolidated claims grouped by patient.
 
 ## How to Run
 
@@ -51,7 +51,7 @@ This reads every `.json` file in `billing_input_files/` and replaces the three f
 
 ### 4. Run it again
 
-The pipeline adds `.processed` to the name of each input file it reads. A second run with no new files stops with `No JSON input files found`. Add new `.json` files, or bring the sample files back:
+The pipeline adds `.processed` to the name of each input file it reads. If a different file already has that name, it adds a number too, such as `claims.json.1.processed`. A second run with no new files stops with `No JSON input files found`. Add new `.json` files, or bring the sample files back:
 
 ```
 git restore billing_input_files
@@ -117,7 +117,7 @@ Files contain a top-level `"billing_entries"` array and a `"provider"` object. E
 
 ### schema_svp
 
-Files contain a top-level `"claims_payload"` array and a `"provider_profile"` object. Field names differ from RMG -- for example `member_id` instead of `patient_id`, `billed_amt` instead of `charge_amount`, `claim_tracking_id` instead of `claim_lifecycle_id`, and so on.
+Files contain a top-level `"claims_payload"` array and a `"provider_profile"` object. Field names differ from RMG, for example `member_id` instead of `patient_id`, `billed_amt` instead of `charge_amount`, `claim_tracking_id` instead of `claim_lifecycle_id`, and so on.
 
 Both schemas are mapped to the same canonical set of fields during normalization.
 
@@ -165,6 +165,7 @@ Every normalized record is checked against these rules before it enters the cons
 
 - `patient_id` is required.
 - `claim_lifecycle_id` is required for RMG records; `claim_tracking_id` is required for SVP records.
+- IDs and `patient_name` must be text or a number, not a list or object.
 - `date_of_birth` and `service_date` must be valid dates in YYYY-MM-DD format.
 - All financial fields (`charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be numeric and finite.
 - `charge_amount`, `insurance_due`, and `patient_responsibility` must not be negative.
@@ -196,11 +197,11 @@ Contains a `patients` array. Each patient object has `patient_id`, `patient_name
 3. Implement `can_handle()` to detect the schema by a top-level key.
 4. Implement `normalize_rows()` to map source fields to the canonical fields listed above.
 5. Add an instance to the `DEFAULT_NORMALIZER_REGISTRY` list.
-6. If the new schema has a unique tracking ID field, update the validator in `billing_validators.py` and the `_source_id_field_name` function in `etl_merge_medical_billing.py`.
+6. If the new schema has a unique tracking ID field, update the validator in `billing_validators.py`, and update `_source_id_field_name`, `_lifecycle_dedupe_key` and `_compute_internal_billing_id` in `etl_merge_medical_billing.py`.
 
 ## PostgreSQL Utility
 
-`postgres_connection.py` provides a reusable context manager for PostgreSQL connections. It reads credentials from environment variables:
+`postgres_connection.py` opens PostgreSQL connections using these environment variables:
 
 | Variable | Default |
 |---|---|
@@ -211,7 +212,7 @@ Contains a `patients` array. Each patient object has `patient_id`, `patient_name
 | `PGPASSWORD` | *(empty)* |
 | `PGSSLMODE` | *(not set)* |
 
-Supports both `psycopg` (v3) and `psycopg2` as drivers, with automatic fallback.
+It uses `psycopg` (v3) if installed, otherwise `psycopg2`.
 
 Check the connection:
 

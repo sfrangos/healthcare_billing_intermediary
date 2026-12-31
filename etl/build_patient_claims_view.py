@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from etl.paths import CONSOLIDATED_FILE, OUTPUT_FOLDER, PATIENT_VIEW_FILE
+from etl.paths import CONSOLIDATED_FILE, PATIENT_VIEW_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,6 @@ def build_patient_view(
 ) -> Path:
     source = consolidated_path or CONSOLIDATED_FILE
     target = output_path or PATIENT_VIEW_FILE
-    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
 
     logger.info("Building patient view from %s", source.name)
     payload = json.loads(source.read_text(encoding="utf-8"))
@@ -35,6 +34,7 @@ def build_patient_view(
             {
                 "internal_billing_id": row.get("internal_billing_id"),
                 "claim_lifecycle_id": row.get("claim_lifecycle_id"),
+                "claim_tracking_id": row.get("claim_tracking_id"),
                 "record_version": row.get("record_version"),
                 "source_schema": row.get("source_schema"),
                 "source_file": row.get("source_file"),
@@ -60,21 +60,22 @@ def build_patient_view(
                 "patient_name": patient_name,
                 "date_of_birth": date_of_birth,
                 "total_claims": len(claims),
-                "claims": sorted(claims, key=lambda c: (c.get("service_date") or "", c.get("claim_id") or "")),
+                "claims": sorted(claims, key=lambda c: (c["service_date"] or "", str(c["claim_id"] or ""))),
             }
         )
 
     output = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source_file": str(source),
+        "source_file": source.name,
         "total_patients": len(patients),
         "total_claims": len(rows),
         "patients": sorted(
             patients,
-            key=lambda p: ((p.get("patient_name") or ""), (p.get("patient_id") or "")),
+            key=lambda p: (str(p["patient_name"] or ""), str(p["patient_id"] or "")),
         ),
     }
 
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(output, indent=2), encoding="utf-8")
     logger.info("Patient view complete: %d patients, %d claims", len(patients), len(rows))
     return target

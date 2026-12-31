@@ -10,9 +10,10 @@ The pipeline reads every input file before it changes anything. It then writes t
 
 - Given a run that fails on any input file, then the previous output files are still there.
 - Given a run that fails on any input file, then no input file has been renamed to `.processed`.
+- Given an input file that cannot be renamed, then no input file stays marked `.processed`.
 - Given I fix or remove the bad file and run again, then the claims from every other file are in the output.
 
 ## Code
 
 - `build_fresh_consolidated` in `etl/etl_merge_medical_billing.py`
-- Tests: `test_bad_input_file_changes_nothing_and_rerun_recovers`, `test_inputs_stay_unprocessed_when_output_cannot_be_written`
+- Tests: `test_bad_input_file_changes_nothing_and_rerun_recovers`, `test_inputs_stay_unprocessed_when_output_cannot_be_written`, `test_failed_rename_leaves_every_input_unprocessed`
