@@ -191,6 +191,7 @@ function show(newResults, isSample) {
   showingSample = isSample;
   $("sample").textContent = isSample ? "Hide sample claims" : "Show sample claims";
   $("results").hidden = !results;
+  $("about").open = !results;
   if (!results) return;
   view = "claims";
   $("search").value = "";

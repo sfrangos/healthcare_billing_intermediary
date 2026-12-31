@@ -11,6 +11,7 @@
 <body>
   <main>
     <h1>Billing claims</h1>
+    <p class="mission">One clear place to see every medical claim: what was billed, what was paid and what needs fixing.</p>
 
     <section id="drop" class="drop" aria-label="Add billing files">
       <p><strong>Drop billing files here</strong> to check them and add their claims.</p>
@@ -22,6 +23,63 @@
     </section>
 
     <p id="message" role="status" hidden></p>
+
+    <details id="about" class="about">
+      <summary>What this is for and how to use it</summary>
+
+      <h2>Our mission</h2>
+      <div class="columns">
+        <div>
+          <p>Medical billing is badly out of date. We want every medical office to know where its claims stand, without having to chase each insurer.</p>
+          <p>After you see a doctor or dentist, their office asks your insurance company to pay by sending it a claim. Every office's billing system writes claims differently, and every insurer has its own rules for what it accepts. The answers come back in different formats too, often as codes that are hard to understand.</p>
+          <p>An insurer first checks that the claim is complete, then whether it covers the procedure, in full or in part. That can take 30, 60 or 90 days. Meanwhile, the office may not know which claims are still waiting, which need fixing, or who owes what.</p>
+        </div>
+        <div>
+          <h3>One day at Stratis Dentistry</h3>
+          <p>Stratis Dentistry, a made-up office, sees three patients. Each has a different insurer, so the office sends three claims and gets three different outcomes.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th scope="col">Patient</th><th scope="col">Insurer</th><th scope="col">What happens</th></tr></thead>
+              <tbody>
+                <tr><td class="code">Patient A</td><td>Insurance Company A</td><td>Sent back as incomplete. The middle name was missing.</td></tr>
+                <tr><td class="code">Patient B</td><td>Insurance Company B</td><td>Covered in part. Someone still has to collect the rest.</td></tr>
+                <tr><td class="code">Patient C</td><td>Insurance Company C</td><td>No answer yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <h3>What this page does about it today</h3>
+      <ul>
+        <li>Turns claim files from two different billing systems into one format.</li>
+        <li>Finds missing IDs, badly written codes, impossible dates and amounts that do not add up, and says what is wrong.</li>
+        <li>Keeps the latest version of every claim, and warns you when a newer update was rejected.</li>
+        <li>Shows what was charged, paid and is still owed for each patient, insurer and provider.</li>
+      </ul>
+      <p>It does not send claims to insurers, read their replies, or check whether a procedure is covered.</p>
+
+      <h2>How to use it</h2>
+      <div class="columns">
+        <ol>
+          <li><strong>Get your claim files.</strong> They must be .json files in one of the two formats described in the project's README. To look around without any, press Show sample claims.</li>
+          <li><strong>Add them.</strong> Drop the files on the box above, or press Choose files.</li>
+          <li><strong>Read the bar.</strong> It splits everything charged into what insurers paid, what patients paid and what is still owed.</li>
+          <li><strong>Open Rejected.</strong> Each record lists what is wrong with it. Have it corrected, then add the new file. The record leaves the list once a correct version arrives.</li>
+          <li><strong>Look up the details.</strong> Use Claims, Patients, and Payers and providers, or search any list. Select a patient's name to see their claims.</li>
+          <li><strong>Add new files as they arrive.</strong> New claims join the ones you have, and updates replace the older version.</li>
+        </ol>
+        <div>
+          <h3>Good to know</h3>
+          <ul>
+            <li>Add older files first. The last version added is the one you see. Files added together are read in name order.</li>
+            <li>"Latest update rejected" on a claim means its amounts may be out of date.</li>
+            <li>You cannot remove a file from this page once it is added.</li>
+            <li>The page runs on this computer and sends nothing over the internet. Results are saved in the project folder.</li>
+            <li>To stop the page, close the window that opened with it.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
 
     <div id="results" hidden>
       <section aria-label="Where the money stands">
