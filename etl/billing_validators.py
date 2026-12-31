@@ -4,6 +4,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+from etl.money import net_charge
+
 
 # The statuses providers are known to send. Add new ones here, in lower case.
 ALLOWED_STATUSES = {"pending", "complete"}
@@ -35,6 +37,8 @@ class ClaimRecordValidator:
         "service_description",
     )
     _NUMERIC_FIELDS = (
+        "write_off_amount",
+        "adjustment_amount",
         "charge_amount",
         "insurance_due",
         "patient_responsibility",
@@ -43,6 +47,7 @@ class ClaimRecordValidator:
         "remaining_balance",
     )
     _NON_NEGATIVE_FIELDS = (
+        "write_off_amount",
         "charge_amount",
         "insurance_due",
         "patient_responsibility",
@@ -52,6 +57,9 @@ class ClaimRecordValidator:
     _TOTALS_TOLERANCE = Decimal("0.01")
 
     def validate(self, row: dict[str, Any]) -> list[str]:
+        return self.validate_details(row) + self.validate_amounts(row)
+
+    def validate_details(self, row: dict[str, Any]) -> list[str]:
         errors: list[str] = []
 
         if missing_id(row.get("patient_id")):
@@ -83,53 +91,51 @@ class ClaimRecordValidator:
             if not isinstance(code, str) or not code_format.fullmatch(code):
                 errors.append(f"Missing or invalid code format: {field}.")
 
+        return errors
+
+    def validate_amounts(self, row: dict[str, Any]) -> list[str]:
+        errors: list[str] = []
+        amounts = {}
         for field in self._NUMERIC_FIELDS:
-            amount = row.get(field)
+            amount = row.get(field, 0) if field in ("write_off_amount", "adjustment_amount") else row.get(field)
             if not self._is_number(amount):
                 errors.append(f"Invalid numeric field type: {field}.")
             elif abs(amount) >= 10**10 or round(amount, 2) != amount:
                 errors.append(f"Invalid amount: {field} must fit 10 whole digits and at most two decimal places.")
+            else:
+                amounts[field] = Decimal(str(amount))
 
         for field in self._NON_NEGATIVE_FIELDS:
-            amount = row.get(field)
-            if self._is_number(amount) and amount < 0:
+            if field in amounts and amounts[field] < 0:
                 errors.append(f"Inconsistent financial value: {field} is negative.")
 
-        insurance_due = row.get("insurance_due")
-        insurance_paid = row.get("insurance_paid")
-        if self._is_number(insurance_due) and self._is_number(insurance_paid) and insurance_paid > insurance_due:
+        if "insurance_paid" in amounts and "insurance_due" in amounts and amounts["insurance_paid"] > amounts["insurance_due"]:
             errors.append("Inconsistent financial value: insurance_paid exceeds insurance_due.")
-
-        errors.extend(self._total_errors(row))
 
         status = str(row.get("payment_status")).lower()
         if status not in ALLOWED_STATUSES:
             errors.append(f"Unknown payment_status (expected one of: {', '.join(sorted(ALLOWED_STATUSES))}).")
 
-        remaining_balance = row.get("remaining_balance")
-        if status == "complete" and self._is_number(remaining_balance) and remaining_balance > 0:
+        if status == "complete" and amounts.get("remaining_balance", 0) > 0:
             errors.append("Status/balance mismatch: payment_status is Complete while remaining_balance is positive.")
 
-        return errors
+        if len(amounts) != len(self._NUMERIC_FIELDS):
+            return errors
 
-    def _total_errors(self, row: dict[str, Any]) -> list[str]:
-        if not all(self._is_number(row.get(field)) for field in self._NUMERIC_FIELDS):
-            return []
-        charge, insurance_due, patient_due, insurance_paid, patient_paid, balance = (
-            Decimal(str(row[field])) for field in self._NUMERIC_FIELDS
-        )
-
-        errors: list[str] = []
-        total_due = insurance_due + patient_due
-        if self._differs(total_due, charge):
+        net = net_charge(row)
+        if net < 0:
+            errors.append("Inconsistent financial value: net charge is negative.")
+        total_due = amounts["insurance_due"] + amounts["patient_responsibility"]
+        if self._differs(total_due, net):
             errors.append(
                 f"Totals do not add up: insurance_due plus patient_responsibility is {total_due:.2f}, "
-                f"but charge_amount is {charge:.2f}."
+                f"but the net charge is {net:.2f}."
             )
-        expected_balance = charge - insurance_paid - patient_paid
+        expected_balance = net - amounts["insurance_paid"] - amounts["patient_paid"]
+        balance = amounts["remaining_balance"]
         if self._differs(expected_balance, balance):
             errors.append(
-                f"Totals do not add up: charge_amount minus payments is {expected_balance:.2f}, "
+                f"Totals do not add up: net charge minus payments is {expected_balance:.2f}, "
                 f"but remaining_balance is {balance:.2f}."
             )
         return errors

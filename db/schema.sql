@@ -23,6 +23,8 @@ CREATE TABLE claims (
     icd10_code             text NOT NULL,
     payment_status         text NOT NULL,
     charge_amount          numeric(12, 2) NOT NULL,
+    adjustment_amount      numeric(12, 2) NOT NULL DEFAULT 0 CHECK (adjustment_amount <> 'NaN'),
+    write_off_amount       numeric(12, 2) NOT NULL DEFAULT 0 CHECK (write_off_amount >= 0 AND write_off_amount <> 'NaN'),
     insurance_due          numeric(12, 2) NOT NULL,
     patient_responsibility numeric(12, 2) NOT NULL,
     insurance_paid         numeric(12, 2) NOT NULL,

@@ -25,3 +25,4 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [019 Recover from a failed billing run](019-recover-from-a-failed-billing-run.md) | Done |
 | [020 Keep claims and corrections distinct](020-keep-claims-and-corrections-distinct.md) | Done |
 | [021 Check interrupted billing runs](021-check-interrupted-billing-runs.md) | Done |
+| [022 Write-offs and adjustments](022-write-offs-and-adjustments.md) | Done |

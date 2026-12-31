@@ -7,7 +7,7 @@ As a patient services representative, I want to see what a patient has paid and 
 ## Acceptance criteria
 
 - Given a claim in the patient view, then it shows `insurance_due`, `patient_paid` and `remaining_balance`.
-- Given a patient with several claims, then the patient entry shows the total charged, paid and remaining.
+- Given a patient with several claims, then the patient entry shows gross charges, adjustments, write-offs, net charges, payments and remaining balance.
 
 ## Code
 

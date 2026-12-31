@@ -1,9 +1,12 @@
 {
-  "generated_at_utc": "2026-12-31T03:34:30.550846+00:00",
+  "generated_at_utc": "2026-12-31T05:53:41.977481+00:00",
   "source_file": "medical_billing_consolidated.json",
   "totals": {
     "claims": 86,
     "charged": 20862.0,
+    "adjustments": 0.0,
+    "write_offs": 0.0,
+    "net_charged": 20862.0,
     "paid": 3566.25,
     "remaining": 17295.75
   },
@@ -12,6 +15,9 @@
       "insurance_provider": "UnitedHealthcare",
       "claims": 16,
       "charged": 4761.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 4761.0,
       "paid": 748.75,
       "remaining": 4012.25
     },
@@ -19,6 +25,9 @@
       "insurance_provider": "Cigna",
       "claims": 18,
       "charged": 3950.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 3950.0,
       "paid": 351.1,
       "remaining": 3598.9
     },
@@ -26,6 +35,9 @@
       "insurance_provider": "Humana",
       "claims": 16,
       "charged": 4289.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 4289.0,
       "paid": 869.5,
       "remaining": 3419.5
     },
@@ -33,6 +45,9 @@
       "insurance_provider": "Aetna",
       "claims": 18,
       "charged": 3746.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 3746.0,
       "paid": 610.25,
       "remaining": 3135.75
     },
@@ -40,6 +55,9 @@
       "insurance_provider": "BlueCross BlueShield",
       "claims": 18,
       "charged": 4116.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 4116.0,
       "paid": 986.65,
       "remaining": 3129.35
     }
@@ -50,6 +68,9 @@
       "provider_name": "Riverview Medical Group",
       "claims": 74,
       "charged": 17810.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 17810.0,
       "paid": 3566.25,
       "remaining": 14243.75
     },
@@ -58,6 +79,9 @@
       "provider_name": "Summit Valley Physicians",
       "claims": 12,
       "charged": 3052.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 3052.0,
       "paid": 0.0,
       "remaining": 3052.0
     }

@@ -211,6 +211,8 @@ The latest valid version of every claim, from this run and earlier ones. `etl_su
       "claim_lifecycle_id": "CLM-LIFE-NPI-1376592048-RMG-0001",
       "patient_name": "James Carter",
       "charge_amount": 165.0,
+      "adjustment_amount": 0,
+      "write_off_amount": 0,
       "insurance_paid": 78.0,
       "patient_paid": 22.5,
       "remaining_balance": 64.5,
@@ -251,6 +253,9 @@ One entry per patient, sorted by name, with that patient's claims sorted by serv
       "patient_name": "Abigail Perez",
       "total_claims": 1,
       "total_charged": 220.0,
+      "total_adjustments": 0.0,
+      "total_write_offs": 0.0,
+      "total_net_charged": 220.0,
       "total_paid": 0.0,
       "total_remaining": 220.0,
       "claims": [
@@ -277,6 +282,9 @@ Totals for all claims, for each payer and for each provider, with the most money
   "totals": {
     "claims": 86,
     "charged": 20862.0,
+    "adjustments": 0.0,
+    "write_offs": 0.0,
+    "net_charged": 20862.0,
     "paid": 3566.25,
     "remaining": 17295.75
   },
@@ -285,6 +293,9 @@ Totals for all claims, for each payer and for each provider, with the most money
       "insurance_provider": "UnitedHealthcare",
       "claims": 16,
       "charged": 4761.0,
+      "adjustments": 0.0,
+      "write_offs": 0.0,
+      "net_charged": 4761.0,
       "paid": 748.75,
       "remaining": 4012.25
     }
@@ -302,7 +313,6 @@ Files contain identifiable details in readable form. Use approved encrypted stor
 
 ## Known Gaps
 
-- Write-offs and adjustments are not supported. The input has no field for them, so a claim that includes one is rejected because its totals do not add up ([007](.stories/007-catch-amounts-that-do-not-add-up.md)).
 - Only the statuses Pending and Complete are accepted ([012](.stories/012-check-codes-statuses-and-dates.md)).
 - Codes are checked for format, not looked up in the official code lists.
 - Deployment-specific access, encryption, auditing and retention still require approval ([014](.stories/014-protect-patient-data.md)).
@@ -339,6 +349,7 @@ healthcare_billing_intermediary/
 │   └── paths.py                         Folder and file names
 ├── db/                                  PostgreSQL scripts
 │   ├── schema.sql                       Table definitions
+│   ├── upgrade_022.sql                  Adds adjustments and write-offs to existing tables
 │   ├── setup_database.py                Creates the tables
 │   ├── load_claims.py                   Loads the consolidated claims
 │   ├── query_patients.py                Counts patients or displays details on request
@@ -377,6 +388,8 @@ The pipeline accepts exactly one recognized list of claims per file. Duplicate J
 | ICD-10 code | `icd10_code` | `dx_code_icd10` |
 | Payer | `insurance_provider` | `payer_name` |
 | Amount billed | `charge_amount` | `billed_amt` |
+| Signed adjustment | `adjustment_amount` | `adjustment_amt` |
+| Write-off | `write_off_amount` | `write_off_amt` |
 | Insurer owes | `insurance_due` | `insurer_due_amt` |
 | Patient owes | `patient_responsibility` | `member_due_amt` |
 | Insurer paid | `insurance_paid` | `insurer_paid_amt` |
@@ -403,18 +416,30 @@ A complete `schema_rmg` file with one claim:
       "cpt_code": "99213",
       "icd10_code": "I10",
       "charge_amount": 165.0,
-      "insurance_due": 120.0,
+      "adjustment_amount": -5.0,
+      "write_off_amount": 10.0,
+      "insurance_due": 105.0,
       "patient_responsibility": 45.0,
       "insurance_paid": 0.0,
       "patient_paid": 0.0,
-      "remaining_balance": 165.0,
+      "remaining_balance": 150.0,
       "payment_status": "Pending"
     }
   ]
 }
 ```
 
-Fields left out of a claim are written as `null`. The [validation rules](#validation-rules) say which ones are required.
+Omitted adjustments and write-offs default to zero. Other missing fields are written as `null`. The [validation rules](#validation-rules) say which ones are required.
+
+### Write-offs and adjustments
+
+Each delivery is a complete snapshot. Supply cumulative amounts for the claim. A positive adjustment increases the charge, a negative one reduces it, and a write-off always reduces it. Omission resets either amount to zero on a later version. A rejected update leaves the previous amounts in effect.
+
+For example, the $165 charge above has a −$5 adjustment and a $10 write-off. Its net charge is $150. The insurer owes $105 and the patient owes $45 before payments. If the insurer pays $80 and the patient pays $20, the balance is $50.
+
+Schema 3.1 adds both amounts to consolidated claims. Patient reports show `net_charge` per claim and `total_adjustments`, `total_write_offs` and `total_net_charged` per patient. Summary groups show `adjustments`, `write_offs` and `net_charged`. The `paid` totals include only payments. Older 3.0 files remain readable. If a total is too large to preserve every cent as a JSON number, the run stops before publishing its reports.
+
+A payment made before a write-off can leave a credit. The page labels negative balances as credits and hides the payment bar when the split cannot represent the net charge.
 
 ## Canonical Record Fields
 
@@ -442,7 +467,9 @@ Every consolidated claim has these fields:
 | `cpt_code` | CPT procedure code |
 | `icd10_code` | ICD-10 diagnosis code |
 | `insurance_provider` | Payer / insurance company name |
-| `charge_amount` | Total billed amount |
+| `charge_amount` | Gross amount billed |
+| `adjustment_amount` | Signed cumulative adjustment |
+| `write_off_amount` | Nonnegative cumulative write-off |
 | `insurance_due` | Amount the insurer owes |
 | `patient_responsibility` | Amount the patient owes |
 | `insurance_paid` | Amount the insurer has paid |
@@ -467,11 +494,12 @@ Every normalized record is checked against these rules before it enters the cons
 - `cpt_code` must look like a CPT or HCPCS code, such as `99213`, `0001F` or `J1100`.
 - `icd10_code` must look like an ICD-10 code, such as `I10` or `E78.5`.
 - `payment_status` must be Pending or Complete, in upper or lower case. To allow others, add them to `ALLOWED_STATUSES` in `etl/billing_validators.py`.
-- All financial fields (`charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be finite numbers with at most ten digits before the decimal point and two after it, matching the PostgreSQL columns.
-- `charge_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid` and `patient_paid` must not be negative.
+- All financial fields (`charge_amount`, `adjustment_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid`, `patient_paid`, `remaining_balance`) must be finite numbers with at most ten digits before the decimal point and two after it, matching the PostgreSQL columns.
+- `charge_amount`, `write_off_amount`, `insurance_due`, `patient_responsibility`, `insurance_paid` and `patient_paid` must not be negative.
 - `insurance_paid` must not exceed `insurance_due`.
-- `insurance_due` plus `patient_responsibility` must equal `charge_amount`, within one cent.
-- `charge_amount` minus `insurance_paid` and `patient_paid` must equal `remaining_balance`, within one cent.
+- Net charge is `charge_amount` plus `adjustment_amount` minus `write_off_amount`. It must be nonnegative.
+- `insurance_due` plus `patient_responsibility` must equal the net charge, within one cent.
+- Net charge minus `insurance_paid` and `patient_paid` must equal `remaining_balance`, within one cent.
 - If `payment_status` is Complete, `remaining_balance` must not be positive.
 
 ## Deduplication
@@ -511,10 +539,16 @@ This part is optional. Install the packages in `requirements.txt`, then set thes
    python -m db.postgres_connection
    ```
 
-2. Create the `patients` and `claims` tables, once. This stops without changing anything if either table already exists:
+2. For a new database, create the `patients` and `claims` tables once.
 
    ```
    python -m db.setup_database
+   ```
+
+   **Existing databases created before story 022** need a one-time upgrade before the next load. Back up the database, stop loaders, verify the database and schema search path, and run the following with the setup role. The statement preserves existing rows and sets both amounts to zero. Skip this step for a new database.
+
+   ```
+   psql -v ON_ERROR_STOP=1 -f db/upgrade_022.sql
    ```
 
 3. Load the claims after each run. Add a file name to load another consolidated file, such as `sample_data/output/medical_billing_consolidated.json`:

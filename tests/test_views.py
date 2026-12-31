@@ -60,18 +60,23 @@ def test_summary_groups_by_payer_and_provider(tmp_path: Path) -> None:
         {"insurance_provider": "Cigna", "provider_id": "P2", "provider_name": "Two", **PAID},
     )
     assert result["by_payer"] == [
-        {"insurance_provider": "Aetna", "claims": 2, "charged": 350.0, "paid": 120.3, "remaining": 229.7},
-        {"insurance_provider": "Cigna", "claims": 1, "charged": 175.0, "paid": 120.3, "remaining": 54.7},
+        {"insurance_provider": "Aetna", "claims": 2, "charged": 350.0,
+         "adjustments": 0.0, "write_offs": 0.0, "net_charged": 350.0, "paid": 120.3, "remaining": 229.7},
+        {"insurance_provider": "Cigna", "claims": 1, "charged": 175.0,
+         "adjustments": 0.0, "write_offs": 0.0, "net_charged": 175.0, "paid": 120.3, "remaining": 54.7},
     ]
     assert [(p["provider_id"], p["provider_name"], p["remaining"]) for p in result["by_provider"]] == [
         ("P1", "One", 175.0),
         ("P2", "Two", 109.4),
     ]
-    assert result["totals"] == {"claims": 3, "charged": 525.0, "paid": 240.6, "remaining": 284.4}
+    assert result["totals"] == {
+        "claims": 3, "charged": 525.0, "adjustments": 0.0, "write_offs": 0.0,
+        "net_charged": 525.0, "paid": 240.6, "remaining": 284.4,
+    }
 
 
 def test_summary_totals_are_exact_to_the_cent(tmp_path: Path) -> None:
-    small = {"charge_amount": 0.1, "insurance_paid": 0.0, "patient_paid": 0.0, "remaining_balance": 0.1}
+    small = {"charge_amount": 0.1, "insurance_due": 0.1, "patient_responsibility": 0, "remaining_balance": 0.1}
     assert summary(tmp_path, *[small] * 1003)["totals"]["remaining"] == 100.3
 
 

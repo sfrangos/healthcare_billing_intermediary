@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from etl.json_files import read_rows, write_json
-from etl.money import add_up
+from etl.json_files import read_consolidated, write_json
+from etl.money import add_up, net_charge, net_total
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, PATIENT_VIEW_NAME
 from etl.run_files import run_report
 
@@ -41,6 +41,9 @@ def group_by_patient(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "service_description": row.get("service_description"),
                 "claim_status": row.get("payment_status"),
                 "charge_amount": row.get("charge_amount"),
+                "adjustment_amount": row.get("adjustment_amount", 0),
+                "write_off_amount": row.get("write_off_amount", 0),
+                "net_charge": float(net_charge(row)),
                 "insurance_due": row.get("insurance_due"),
                 "patient_responsibility": row.get("patient_responsibility"),
                 "insurance_paid": row.get("insurance_paid"),
@@ -58,6 +61,9 @@ def group_by_patient(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "date_of_birth": date_of_birth,
                 "total_claims": len(claims),
                 "total_charged": add_up(claims, "charge_amount"),
+                "total_adjustments": add_up(claims, "adjustment_amount"),
+                "total_write_offs": add_up(claims, "write_off_amount"),
+                "total_net_charged": net_total(claims),
                 "total_paid": add_up(claims, "insurance_paid", "patient_paid"),
                 "total_remaining": add_up(claims, "remaining_balance"),
                 "claims": sorted(claims, key=lambda c: (c["service_date"] or "", str(c["claim_id"] or ""))),
@@ -76,7 +82,7 @@ def build_patient_view(
     source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
     target: Path = OUTPUT_FOLDER / PATIENT_VIEW_NAME,
 ) -> Path:
-    rows = read_rows(source, "consolidated_billing_entries")
+    rows = read_consolidated(source)["consolidated_billing_entries"]
     output = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_file": source.name,

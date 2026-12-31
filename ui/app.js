@@ -22,14 +22,21 @@ const plural = (count, one, many = `${one}s`) => `${whole.format(count)} ${count
 
 const text = (field) => ({ value: (row) => asText(row[field]) });
 const amount = (field) => ({ value: (row) => money.format(row[field]), className: "number" });
+const balance = (field) => ({
+  value: (row) => row[field] < 0 ? `${money.format(-row[field])} credit` : money.format(row[field]),
+  className: "number",
+});
 const number = (field) => ({ value: (row) => whole.format(row[field]), className: "number" });
 const code = (field) => ({ value: (row) => asText(row[field]), className: "code" });
 
 const totalColumns = [
   ["Claims", number("claims")],
   ["Charged", amount("charged")],
+  ["Adjustments", amount("adjustments")],
+  ["Write-offs", amount("write_offs")],
+  ["Net", amount("net_charged")],
   ["Paid", amount("paid")],
-  ["Still owed", amount("remaining")],
+  ["Balance", balance("remaining")],
 ];
 
 const views = {
@@ -46,8 +53,11 @@ const views = {
         ["Payer", text("insurance_provider")],
         ["Status", text("payment_status")],
         ["Charged", amount("charge_amount")],
+        ["Adjustment", amount("adjustment_amount")],
+        ["Write-off", amount("write_off_amount")],
+        ["Net", amount("net_charge")],
         ["Paid", { value: (row) => money.format(row.insurance_paid + row.patient_paid), className: "number" }],
-        ["Still owed", amount("remaining_balance")],
+        ["Balance", balance("remaining_balance")],
       ],
     }],
   },
@@ -61,8 +71,11 @@ const views = {
         ["Date of birth", code("date_of_birth")],
         ["Claims", number("total_claims")],
         ["Charged", amount("total_charged")],
+        ["Adjustments", amount("total_adjustments")],
+        ["Write-offs", amount("total_write_offs")],
+        ["Net", amount("total_net_charged")],
         ["Paid", amount("total_paid")],
-        ["Still owed", amount("total_remaining")],
+        ["Balance", balance("total_remaining")],
       ],
     }],
   },
@@ -207,9 +220,16 @@ function drawTables() {
 }
 
 function drawTotals() {
-  const { charged, remaining, paid_by_insurers: insurers, paid_by_patients: patients } = results.totals;
-  $("owed").textContent = $("still-owed").textContent = money.format(remaining);
+  const { charged, adjustments, write_offs, net_charged, remaining, paid } = results.totals;
+  const { paid_by_insurers: insurers, paid_by_patients: patients } = results.totals;
+  $("owed").textContent = $("still-owed").textContent = money.format(Math.abs(remaining));
+  $("balance-label").textContent = remaining < 0 ? "credit" : "still owed";
+  $("balance-key").textContent = remaining < 0 ? "Credit" : "Still owed";
+  $("payment-bar").hidden = remaining < 0 || net_charged <= 0 || Math.abs(paid + remaining - net_charged) >= 0.005;
   $("charged").textContent = money.format(charged);
+  $("adjustments").textContent = money.format(adjustments);
+  $("write-offs").textContent = money.format(write_offs);
+  $("net-charged").textContent = money.format(net_charged);
   $("paid-insurers").textContent = money.format(insurers);
   $("paid-patients").textContent = money.format(patients);
   for (const [id, value] of [["bar-insurers", insurers], ["bar-patients", patients], ["bar-owed", remaining]]) {

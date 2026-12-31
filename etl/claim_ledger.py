@@ -32,7 +32,11 @@ def internal_billing_id(row: Row) -> str:
 
 
 def _content(row: Row) -> Row:
-    return {field: value for field, value in row.items() if field not in _LOAD_FIELDS}
+    content = {field: value for field, value in row.items() if field not in _LOAD_FIELDS}
+    for field in ("adjustment_amount", "write_off_amount"):
+        if type(content.get(field)) in (int, float) and content[field] == 0:
+            del content[field]
+    return content
 
 
 def _has_record_id(row: Row) -> bool:

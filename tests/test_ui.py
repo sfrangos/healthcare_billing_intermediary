@@ -234,7 +234,10 @@ def test_oversized_upload_is_refused(page: Page, monkeypatch: pytest.MonkeyPatch
 def test_sample_changes_no_files(page: Page) -> None:
     results = page.get("/api/sample")["results"]
     assert (len(results["claims"]), len(results["patients"]), len(results["rejected"])) == (12, 10, 2)
-    assert min(results["totals"].values()) > 0
+    assert results["totals"] == {
+        "claims": 12, "charged": 2486, "adjustments": 0, "write_offs": 0, "net_charged": 2486,
+        "paid": 1698.55, "remaining": 787.45, "paid_by_insurers": 1357.55, "paid_by_patients": 341,
+    }
     assert not page.inputs.exists() and not page.outputs.exists()
     assert page.get("/api/results") == {"results": None}
 
@@ -445,3 +448,28 @@ def test_linked_download_is_refused_even_with_correct_contents(page: Page, monke
     linked.hardlink_to(original)
     monkeypatch.setattr(ui_server, "SAMPLE_BILLING_FILE", linked)
     assert page.request("GET", "/sample_billing_file.json", Authorization="")[0] == 404
+
+
+def test_write_offs_and_adjustments_are_separate_from_payments(page: Page) -> None:
+    row = {"adjustment_amount": -5, "write_off_amount": 10, "insurance_due": 115,
+           "insurance_paid": 100, "patient_paid": 10, "remaining_balance": 50}
+    status, answer = page.send(("adjusted.json", page.claims_file(row)))
+    assert status == 200
+    results = answer["results"]
+    assert page.get("/api/results")["results"] == results
+    claim, = results["claims"]
+    assert (claim["adjustment_amount"], claim["write_off_amount"], claim["net_charge"]) == (-5, 10, 160)
+    patient, = results["patients"]
+    assert (patient["total_adjustments"], patient["total_write_offs"], patient["total_net_charged"]) == (-5, 10, 160)
+    for totals in (results["totals"], results["by_provider"][0], results["by_payer"][0]):
+        assert (totals["adjustments"], totals["write_offs"], totals["net_charged"]) == (-5, 10, 160)
+        assert (totals["charged"], totals["paid"], totals["remaining"]) == (175, 110, 50)
+
+
+def test_full_write_off_after_payment_shows_a_credit(page: Page) -> None:
+    row = {"write_off_amount": 175, "insurance_due": 0, "patient_responsibility": 0,
+           "patient_paid": 50, "remaining_balance": -50, "payment_status": "Complete"}
+    status, answer = page.send(("credit.json", page.claims_file(row)))
+    assert status == 200
+    totals = answer["results"]["totals"]
+    assert (totals["net_charged"], totals["paid"], totals["remaining"]) == (0, 50, -50)

@@ -110,6 +110,21 @@ def _check_rejections(errors: dict[str, Any]) -> None:
             raise ValueError("Inconsistent rejection")
 
 
+def _legacy_totals(report: dict[str, Any]) -> None:
+    """Project expected reports into the pre-adjustment format for existing batches."""
+    if "patients" in report:
+        for patient in report["patients"]:
+            for field in ("total_write_offs", "total_adjustments", "total_net_charged"):
+                del patient[field]
+            for claim in patient["claims"]:
+                for field in ("write_off_amount", "adjustment_amount", "net_charge"):
+                    del claim[field]
+    else:
+        for group in [report["totals"], *report["by_payer"], *report["by_provider"]]:
+            for field in ("write_offs", "adjustments", "net_charged"):
+                del group[field]
+
+
 def _check_reports(output: Path, archives: set[str]) -> list[str]:
     try:
         data, errors = read_ledger_pair(output)
@@ -144,7 +159,11 @@ def _check_reports(output: Path, archives: set[str]) -> list[str]:
             report = read_payload(output / name, key)
             _check_timestamp(report)
             del report["generated_at_utc"]
-            matches = _same_json(report, {"source_file": CONSOLIDATED_NAME, **build(claims)})
+            expected_report = {"source_file": CONSOLIDATED_NAME, **build(claims)}
+            matches = _same_json(report, expected_report)
+            if not matches and summary.get("target_schema_version") == "3.0":
+                _legacy_totals(expected_report)
+                matches = _same_json(report, expected_report)
         except REPORT_ERRORS:
             matches = False
         if not matches:

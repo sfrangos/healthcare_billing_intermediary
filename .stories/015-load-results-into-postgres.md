@@ -13,7 +13,7 @@ As a developer, I want the consolidated claims in PostgreSQL, so that reports an
 
 ## Code
 
-- `db/schema.sql`
+- `db/schema.sql` for new tables and `db/upgrade_022.sql` for existing tables
 - `db/setup_database.py`
 - `db/load_claims.py`
 - Tests: `tests/test_database.py`, which need a PostgreSQL server

@@ -1,9 +1,12 @@
 import json
 import math
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
+from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
+from etl.diagnostics import BillingError
 from etl.paths import check_storage, private_folder, require_regular_file
 
 
@@ -14,11 +17,14 @@ def unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def _finite_number(token: str) -> float:
+def exact_float(token: str) -> float:
     value = float(token)
-    if not math.isfinite(value):
-        raise ValueError("non-finite report number")
-    return value
+    try:
+        if math.isfinite(value) and Decimal(str(value)) == Decimal(token):
+            return value
+    except InvalidOperation as exc:
+        raise ValueError("Invalid decimal number") from exc
+    raise ValueError("Number cannot be represented without loss")
 
 
 def read_payload(path: Path, key: str) -> dict[str, Any]:
@@ -26,7 +32,7 @@ def read_payload(path: Path, key: str) -> dict[str, Any]:
     try:
         payload = json.loads(
             path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields,
-            parse_constant=_finite_number, parse_float=_finite_number,
+            parse_constant=exact_float, parse_float=exact_float,
         )
     except ValueError as exc:
         raise ValueError(f"{path.name} is not valid JSON: {exc}") from exc
@@ -36,8 +42,22 @@ def read_payload(path: Path, key: str) -> dict[str, Any]:
     return payload
 
 
-def read_rows(path: Path, key: str) -> list[dict[str, Any]]:
-    return read_payload(path, key)[key]
+def read_consolidated(path: Path) -> dict[str, Any]:
+    data = read_payload(path, "consolidated_billing_entries")
+    summary = data.get("etl_summary", {})
+    if not isinstance(summary, dict):
+        raise ValueError("Invalid batch metadata")
+    version = summary.get("target_schema_version")
+    for row in data["consolidated_billing_entries"]:
+        if version == "3.1" and ("write_off_amount" not in row or "adjustment_amount" not in row):
+            raise ValueError("Incomplete financial amounts in consolidated file")
+        if version == "3.0" and ("write_off_amount" in row or "adjustment_amount" in row):
+            raise ValueError("Unexpected amounts in legacy consolidated file")
+        row.setdefault("adjustment_amount", 0)
+        row.setdefault("write_off_amount", 0)
+        if DEFAULT_RECORD_VALIDATOR.validate_amounts(row):
+            raise BillingError("Invalid claim amounts. Check the net charge, split, payments and remaining_balance.")
+    return data
 
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:

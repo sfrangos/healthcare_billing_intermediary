@@ -19,7 +19,7 @@ from etl.build_billing_summary import summarize
 from etl.build_patient_claims_view import group_by_patient
 from etl.diagnostics import BillingError, UploadError
 from etl.etl_merge_medical_billing import read_ledger, staged_consolidation
-from etl.money import add_up
+from etl.money import add_up, net_charge
 from etl.paths import CONSOLIDATED_NAME, DATA_ROOT, SAMPLE_BILLING_FILE, check_live_folders, check_storage, private_folder
 from etl.pipeline import build_reports, run_pipeline
 from etl.samples import read_sample
@@ -59,6 +59,8 @@ CLAIM_FIELDS = (
     "provider_name",
     "payment_status",
     "charge_amount",
+    "adjustment_amount",
+    "write_off_amount",
     "insurance_paid",
     "patient_paid",
     "remaining_balance",
@@ -70,6 +72,9 @@ PATIENT_FIELDS = (
     "date_of_birth",
     "total_claims",
     "total_charged",
+    "total_adjustments",
+    "total_write_offs",
+    "total_net_charged",
     "total_paid",
     "total_remaining",
 )
@@ -104,7 +109,11 @@ def read_results(output_folder: Path) -> dict[str, Any] | None:
             "paid_by_patients": add_up(claims, "patient_paid"),
         },
         "claims": [
-            {**_pick(claim, CLAIM_FIELDS), "patient_index": patient_index[claim["internal_billing_id"]]}
+            {
+                **_pick(claim, CLAIM_FIELDS),
+                "net_charge": float(net_charge(claim)),
+                "patient_index": patient_index[claim["internal_billing_id"]],
+            }
             for claim in claims
         ],
         "patients": [

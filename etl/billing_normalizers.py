@@ -1,17 +1,19 @@
 import json
-import math
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
 from etl.diagnostics import BillingError, InputFileError
-from etl.json_files import unique_fields
+from etl.json_files import exact_float, unique_fields
 from etl.samples import read_input
 
 
 def _parse_float(token: str) -> float | str:
-    value = float(token)
-    return value if math.isfinite(value) else token
+    try:
+        return exact_float(token)
+    except ValueError:
+        # Keep the original token in the rejected record.
+        return token
 
 
 class BaseClaimNormalizer(ABC):
@@ -59,6 +61,8 @@ class SchemaRmgNormalizer(BaseClaimNormalizer):
                     "icd10_code": entry.get("icd10_code"),
                     "insurance_provider": entry.get("insurance_provider"),
                     "charge_amount": entry.get("charge_amount"),
+                    "adjustment_amount": entry.get("adjustment_amount", 0),
+                    "write_off_amount": entry.get("write_off_amount", 0),
                     "insurance_due": entry.get("insurance_due"),
                     "patient_responsibility": entry.get("patient_responsibility"),
                     "insurance_paid": entry.get("insurance_paid"),
@@ -102,6 +106,8 @@ class SchemaSvpNormalizer(BaseClaimNormalizer):
                     "icd10_code": entry.get("dx_code_icd10"),
                     "insurance_provider": entry.get("payer_name"),
                     "charge_amount": entry.get("billed_amt"),
+                    "adjustment_amount": entry.get("adjustment_amt", 0),
+                    "write_off_amount": entry.get("write_off_amt", 0),
                     "insurance_due": entry.get("insurer_due_amt"),
                     "patient_responsibility": entry.get("member_due_amt"),
                     "insurance_paid": entry.get("insurer_paid_amt"),

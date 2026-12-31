@@ -269,7 +269,7 @@ def test_unexpected_ledger_errors_are_redacted(
     write_rmg_file(inputs / "claims.json", {})
     for name in (paths.CONSOLIDATED_NAME, paths.ERROR_NAME):
         (outputs / name).touch()
-    monkeypatch.setattr(merge, "read_payload", invalid_report)
+    monkeypatch.setattr(merge, "read_consolidated", invalid_report)
     assert main.main(["--input", str(inputs), "--output", str(outputs)]) == 1
     message = capsys.readouterr().err
     assert "synthetic-private-value" not in message and "--rebuild" in message

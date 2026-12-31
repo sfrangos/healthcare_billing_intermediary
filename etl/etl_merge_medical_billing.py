@@ -12,7 +12,7 @@ from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
 from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
 from etl.claim_ledger import ClaimLedger, claim_key, internal_billing_id
 from etl.diagnostics import BillingError, run_step
-from etl.json_files import read_payload, write_json
+from etl.json_files import read_consolidated, read_payload, write_json
 from etl.paths import (
     CONSOLIDATED_NAME, ERROR_NAME, INPUT_FOLDER, OUTPUT_FOLDER, PATIENT_VIEW_NAME, SUMMARY_NAME,
     SAMPLE_BILLING_FILE, SAMPLE_INPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_live_folders, check_storage,
@@ -90,14 +90,14 @@ def read_ledger(folder: Path) -> ClaimLedger | None:
 
 
 def read_ledger_pair(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
-    data = read_payload(folder / CONSOLIDATED_NAME, "consolidated_billing_entries")
+    data = read_consolidated(folder / CONSOLIDATED_NAME)
     rejected_data = read_payload(folder / ERROR_NAME, "erroneous_records")
     if data.get("generated_at_utc") != rejected_data.get("generated_at_utc"):
         raise BillingError("the claims and rejections are from different runs")
     claims = data["consolidated_billing_entries"]
     rejected = rejected_data["erroneous_records"]
     summary = data.get("etl_summary", {})
-    if not isinstance(summary, dict) or summary.get("total_records_loaded", len(claims)) != len(claims):
+    if summary.get("total_records_loaded", len(claims)) != len(claims):
         raise BillingError(f"{CONSOLIDATED_NAME} has an inconsistent record count")
     if rejected_data.get("total_erroneous_records", len(rejected)) != len(rejected):
         raise BillingError(f"{ERROR_NAME} has an inconsistent record count")
@@ -109,7 +109,7 @@ def read_ledger_pair(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
             key in seen or key[0] == "record"
             or type(version) is not int or version < 1
             or not isinstance(row.get("has_rejected_update", False), bool)
-            or DEFAULT_RECORD_VALIDATOR.validate(row)
+            or DEFAULT_RECORD_VALIDATOR.validate_details(row)
         ):
             raise BillingError(f"{CONSOLIDATED_NAME} contains a duplicate or invalid claim")
         seen.add(key)
@@ -286,7 +286,7 @@ def _consolidate(
                     "replacements_applied": totals["replaced"],
                     "erroneous_records_filtered": totals["erroneous"],
                     "claims_with_rejected_update": flagged,
-                    "target_schema_version": "3.0",
+                    "target_schema_version": "3.1",
                 },
                 "consolidated_billing_entries": ledger.claims,
             },

@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from db.postgres_connection import postgres_connection, psycopg
-from etl.diagnostics import BillingParser
-from etl.json_files import read_rows
+from etl.diagnostics import BillingError, BillingParser
+from etl.json_files import read_consolidated
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, SAMPLE_OUTPUT_FOLDER, check_legacy_folders, check_storage
 
 PATIENT_COLUMNS = ("patient_key", "patient_id", "patient_name", "date_of_birth")
@@ -28,6 +28,8 @@ CLAIM_COLUMNS = (
     "icd10_code",
     "payment_status",
     "charge_amount",
+    "adjustment_amount",
+    "write_off_amount",
     "insurance_due",
     "patient_responsibility",
     "insurance_paid",
@@ -74,7 +76,8 @@ def load_claims(consolidated_path: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME) -> 
         check_legacy_folders()
     if consolidated_path.resolve() != SAMPLE_OUTPUT_FOLDER / CONSOLIDATED_NAME:
         check_storage(consolidated_path.parent)
-    rows = [_database_row(row) for row in read_rows(consolidated_path, "consolidated_billing_entries")]
+    claims = read_consolidated(consolidated_path)["consolidated_billing_entries"]
+    rows = [_database_row(row) for row in claims]
     if not rows:
         return 0
     patients = {row["patient_key"]: row for row in rows}
@@ -100,6 +103,9 @@ def main(arguments: list[str] | None = None) -> int:
         column = exc.diag.column_name
         field = f" in {column}" if column in PATIENT_COLUMNS + CLAIM_COLUMNS else ""
         print(f"Error, nothing was loaded: {type(exc).__name__}{field}", file=sys.stderr)
+        return 1
+    except BillingError as exc:
+        print(f"Error, nothing was loaded. {exc}", file=sys.stderr)
         return 1
     except FileNotFoundError:
         print("Error, nothing was loaded: consolidated file not found.", file=sys.stderr)

@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from etl.billing_validators import missing_id
-from etl.json_files import read_rows, write_json
-from etl.money import add_up
+from etl.json_files import read_consolidated, write_json
+from etl.money import add_up, net_total
 from etl.paths import CONSOLIDATED_NAME, OUTPUT_FOLDER, SUMMARY_NAME
 from etl.run_files import run_report
 
@@ -17,6 +17,9 @@ def _totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "claims": len(rows),
         "charged": add_up(rows, "charge_amount"),
+        "adjustments": add_up(rows, "adjustment_amount"),
+        "write_offs": add_up(rows, "write_off_amount"),
+        "net_charged": net_total(rows),
         "paid": add_up(rows, "insurance_paid", "patient_paid"),
         "remaining": add_up(rows, "remaining_balance"),
     }
@@ -49,7 +52,7 @@ def build_billing_summary(
     source: Path = OUTPUT_FOLDER / CONSOLIDATED_NAME,
     target: Path = OUTPUT_FOLDER / SUMMARY_NAME,
 ) -> Path:
-    rows = read_rows(source, "consolidated_billing_entries")
+    rows = read_consolidated(source)["consolidated_billing_entries"]
     write_json(
         target,
         {

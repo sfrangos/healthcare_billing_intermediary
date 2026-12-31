@@ -81,6 +81,7 @@ button.link { padding: 0; border: 0; background: none; text-align: left; text-de
 .patients { background: var(--patients); }
 .open { background: var(--open); }
 .legend { display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.breakdown { margin-bottom: 1rem; }
 .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .5rem; }
 .legend b { font-weight: 600; }
 

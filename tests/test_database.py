@@ -69,7 +69,8 @@ def test_every_claim_is_loaded_once(tmp_path: Path) -> None:
 def test_update_replaces_the_claim(tmp_path: Path) -> None:
     create_tables()
     load_claims(claims_file(tmp_path, {}))
-    load_claims(claims_file(tmp_path, {"remaining_balance": 45.55, "record_version": 2, "patient_name": "J. Carter"}))
+    change = {"insurance_paid": 129.45, "remaining_balance": 45.55, "record_version": 2, "patient_name": "J. Carter"}
+    load_claims(claims_file(tmp_path, change))
     rows = query(
         "SELECT remaining_balance::text, record_version, patient_name FROM claims JOIN patients USING (patient_key)"
     )
@@ -81,7 +82,8 @@ def test_failed_load_changes_nothing(tmp_path: Path) -> None:
     create_tables()
     load_claims(claims_file(tmp_path, {}))
     with pytest.raises(Exception, match="(?i)date"):
-        load_claims(claims_file(tmp_path, {"remaining_balance": 1.0}, {**SECOND, "service_date": "not-a-date"}))
+        change = {"insurance_paid": 130, "patient_paid": 44, "remaining_balance": 1.0}
+        load_claims(claims_file(tmp_path, change, {**SECOND, "service_date": "not-a-date"}))
     assert query("SELECT remaining_balance::text FROM claims") == [("175.00",)]
     assert query("SELECT count(*) FROM patients") == [(1,)]
 
@@ -141,3 +143,33 @@ def test_query_requires_explicit_details(tmp_path: Path, capsys: pytest.CaptureF
     assert capsys.readouterr().out.strip() == "Total records: 1"
     assert query_main(["--show-details"]) == 0
     assert "James Carter" in capsys.readouterr().out
+
+
+def test_upgrade_preserves_legacy_claims_and_upserts_adjustments(tmp_path: Path) -> None:
+    create_tables()
+    load_claims(claims_file(tmp_path, {}))
+    execute("ALTER TABLE claims DROP COLUMN write_off_amount, DROP COLUMN adjustment_amount")
+    upgrade = Path(__file__).resolve().parents[1] / "db" / "upgrade_022.sql"
+    execute(upgrade.read_text(encoding="utf-8"))
+    sql = "SELECT adjustment_amount::text, write_off_amount::text, remaining_balance::text FROM claims"
+    assert query(sql) == [("0.00", "0.00", "175.00")]
+    adjusted = {"adjustment_amount": -5.25, "write_off_amount": 10.50,
+                "insurance_due": 114.25, "remaining_balance": 159.25}
+    for _ in range(2):
+        load_claims(claims_file(tmp_path, adjusted))
+    assert query(sql) == [("-5.25", "10.50", "159.25")]
+    load_claims(claims_file(tmp_path, {}))
+    assert query(sql) == [("0.00", "0.00", "175.00")]
+
+
+@pytest.mark.parametrize("change", [
+    {"adjustment_amount": 0.001}, {"write_off_amount": None}, {"write_off_amount": -1},
+    {"adjustment_amount": 5}, {"insurance_paid": "3"}, {"charge_amount": None},
+    {"adjustment_amount": 1, "insurance_due": 131, "remaining_balance": 176, "payment_status": "Complete"},
+])
+def test_invalid_adjustment_prevents_partial_load(tmp_path: Path, change: dict) -> None:
+    create_tables()
+    with pytest.raises(ValueError):
+        load_claims(claims_file(tmp_path, {}, {**SECOND, **change}))
+    assert query("SELECT count(*) FROM claims") == [(0,)]
+    assert query("SELECT count(*) FROM patients") == [(0,)]
