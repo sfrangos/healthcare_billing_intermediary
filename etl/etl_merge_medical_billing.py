@@ -109,7 +109,7 @@ def read_ledger_pair(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
             key in seen or key[0] == "record"
             or type(version) is not int or version < 1
             or not isinstance(row.get("has_rejected_update", False), bool)
-            or DEFAULT_RECORD_VALIDATOR.validate_details(row)
+            or DEFAULT_RECORD_VALIDATOR.validate_details(row, saved=True)
         ):
             raise BillingError(f"{CONSOLIDATED_NAME} contains a duplicate or invalid claim")
         seen.add(key)

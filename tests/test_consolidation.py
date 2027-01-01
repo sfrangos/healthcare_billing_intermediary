@@ -8,6 +8,8 @@ from etl.claim_ledger import claim_key, internal_billing_id
 from etl.diagnostics import BillingError, InputFileError
 from etl.etl_merge_medical_billing import build_consolidated, default_input_files
 from etl.paths import CONSOLIDATED_NAME, ERROR_NAME
+from etl.pipeline import build_reports
+from etl.recovery import check_recovery
 from tests.helpers import read, sample_row, write_rmg_file
 
 UPDATE = {"insurance_paid": 130.0, "remaining_balance": 45.0, "entry_id": "RMG-0050"}
@@ -562,3 +564,68 @@ def test_excessive_nesting_names_the_file_and_changes_nothing(folders: Folders, 
     with pytest.raises(InputFileError, match="deep.json"):
         folders.run()
     assert source.exists() and not (folders.outputs / CONSOLIDATED_NAME).exists()
+
+
+def recovery_passes(folders: Folders) -> bool:
+    build_reports(folders.outputs)
+    return check_recovery(folders.inputs, folders.outputs) == 0
+
+
+def test_resending_an_existing_claim_keeps_a_collision_listed(folders: Folders) -> None:
+    folders.deliver("a.json", {"claim_lifecycle_id": "CLM-1"})
+    write_other_provider(folders, "b.json", claim_lifecycle_id="CLM-9", entry_id="R-2")
+    folders.run()
+    write_other_provider(folders, "c.json", claim_lifecycle_id="CLM-1", entry_id="R-2")
+    folders.run()
+    write_other_provider(folders, "d.json", claim_lifecycle_id="CLM-9", entry_id="R-2")
+    folders.run()
+    assert len(rejections(folders)) == 1
+    assert recovery_passes(folders)
+
+
+def test_another_providers_claim_does_not_clear_an_earlier_rejection(folders: Folders) -> None:
+    write_other_provider(folders, "a.json", cpt_code="bad", entry_id="R-2")
+    folders.run()
+    folders.deliver("b.json", {})
+    assert len(rejections(folders)) == 1
+    assert recovery_passes(folders)
+    folders.deliver("c.json", UPDATE)
+    assert len(rejections(folders)) == 1
+    assert not next(iter(folders.claims.values()))["has_rejected_update"]
+    assert recovery_passes(folders)
+
+
+def test_invalid_number_as_claim_id_keeps_one_identity(folders: Folders) -> None:
+    source = folders.inputs / "a.json"
+    write_rmg_file(source, {"claim_lifecycle_id": "@"})
+    source.write_text(source.read_text(encoding="utf-8").replace('"@"', "1e999"), encoding="utf-8")
+    folders.run()
+    assert recovery_passes(folders)
+
+    # A ledger saved with the earlier, different ID is repaired by the next import.
+    path = folders.outputs / ERROR_NAME
+    data = read(path)
+    data["erroneous_records"][0]["record"]["internal_billing_id"] = "mbid_old"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert not recovery_passes(folders)
+    folders.deliver("b.json", {"claim_lifecycle_id": "other", "entry_id": "R-9"})
+    assert recovery_passes(folders)
+
+
+@pytest.mark.parametrize("field", ["provider_type", "provider_address", "provider_phone"])
+def test_saved_structured_provider_details_still_open(folders: Folders, field: str) -> None:
+    folders.deliver("a.json", {})
+    path = folders.outputs / CONSOLIDATED_NAME
+    data = read(path)
+    data["consolidated_billing_entries"][0][field] = {"value": "saved earlier"}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    folders.deliver("b.json", {"claim_lifecycle_id": "other"})
+    assert len(folders.claims) == 2
+
+
+@pytest.mark.parametrize("value", [{"name": "x"}, ["x"], True])
+def test_database_row_refuses_structured_text(value: object) -> None:
+    from db.load_claims import _database_row
+
+    with pytest.raises(BillingError):
+        _database_row({**sample_row(), "internal_billing_id": "mbid_1", "provider_name": value})

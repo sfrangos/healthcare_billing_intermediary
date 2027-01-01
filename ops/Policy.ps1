@@ -6,6 +6,11 @@ function Test-BillingIdentity([bool]$Admin, [bool]$Elevated, [bool]$InAdminGroup
     }
 }
 
+function Test-BillingAdminMember($Claims) {
+    # WindowsIdentity.Groups omits the deny-only Administrators group of a non-elevated UAC token. Claims keeps it.
+    return @($Claims | Where-Object { $_.Value -eq 'S-1-5-32-544' }).Count -gt 0
+}
+
 function Test-BillingAccess($Item, [bool]$Code) {
     if ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Link' }
     $acl = Get-Acl -LiteralPath $Item.FullName

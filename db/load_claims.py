@@ -85,10 +85,16 @@ def _patient_key(row: dict[str, Any]) -> str:
     return f"pt_{hashlib.sha256(identity.encode('utf-8')).hexdigest()[:20]}"
 
 
+def _as_text(value: Any) -> str | None:
+    if value is not None and type(value) not in (str, int, float):
+        raise BillingError("Identifiers and names must be text or numbers.")
+    return None if value is None else str(value)
+
+
 def _database_row(row: dict[str, Any]) -> dict[str, Any]:
     if not row.get("internal_billing_id") or "patient_id" not in row or "date_of_birth" not in row:
         raise ValueError("Missing claim or patient identity in consolidated file")
-    ids = {field: None if row.get(field) is None else str(row[field]) for field in ID_FIELDS}
+    ids = {field: _as_text(row.get(field)) for field in ID_FIELDS}
     return {**dict.fromkeys(CLAIM_COLUMNS), **row, **ids, "patient_key": _patient_key(row)}
 
 

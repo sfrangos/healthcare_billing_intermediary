@@ -44,8 +44,9 @@ def _content(row: Row) -> Row:
     return content
 
 
-def _provider(row: Row) -> str:
-    return str(row["provider_id"]).strip().casefold()
+def _different_provider(first: Row, second: Row) -> bool:
+    ids = [row.get("provider_id") for row in (first, second)]
+    return all(map(usable_id, ids)) and len({str(value).strip().casefold() for value in ids}) == 2
 
 
 def _has_record_id(row: Row) -> bool:
@@ -60,6 +61,8 @@ class ClaimLedger:
         self._claims_by_record: defaultdict[Key, set[Key]] = defaultdict(set)
         self._rejected: dict[str, Row] = {}
         self._rejected_by_key: defaultdict[Key, set[str]] = defaultdict(set)
+        # Rejections whose claim ID belongs to another provider, by their own provider record.
+        self._collisions: defaultdict[Key, set[str]] = defaultdict(set)
         for row in claims:
             claim = {
                 **row,
@@ -72,6 +75,8 @@ class ClaimLedger:
                 claim["payment_history"] = transactions(claim, None)
             self._store(claim)
         for entry in rejected:
+            if "internal_billing_id" in entry["record"]:
+                entry["record"]["internal_billing_id"] = internal_billing_id(entry["record"])
             self.add_rejected(entry)
 
     @property
@@ -85,10 +90,7 @@ class ClaimLedger:
     def belongs_to_another_provider(self, row: Row) -> bool:
         """A claim ID is only unique within a provider, so a second provider cannot update the claim."""
         current = self._claims.get(claim_key(row))
-        return (
-            current is not None and usable_id(current.get("provider_id")) and usable_id(row.get("provider_id"))
-            and _provider(current) != _provider(row)
-        )
+        return current is not None and _different_provider(current, row)
 
     def add_valid(self, row: Row) -> str:
         """Store a claim version and return "new", "replaced" or "unchanged"."""
@@ -115,7 +117,7 @@ class ClaimLedger:
                 outcome = "replaced"
             history = updated
         self._store({**accepted, "payment_history": history})
-        self._clear_rejected(row)
+        self._clear_rejected(row, new=outcome == "new")
         return outcome
 
     def add_rejected(self, entry: Row, *, preserve_status_spelling: bool = False) -> None:
@@ -137,10 +139,7 @@ class ClaimLedger:
             return
         self._rejected[content] = entry
         if key[0] != "record" and "matched_claim_id" in entry:
-            # The claim ID is another provider's. Only this provider's record can resolve the rejection.
-            key = _record_key(row)
-            if _has_record_id(row):
-                self._rejected_by_key[key].add(content)
+            self._add_collision(content, entry)
             return
         if key[0] == "record":
             if not _has_record_id(row):
@@ -172,10 +171,28 @@ class ClaimLedger:
         if _has_record_id(row):
             self._claims_by_record[_record_key(row)].add(key)
 
-    def _clear_rejected(self, row: Row) -> None:
+    def _add_collision(self, content: str, entry: Row) -> None:
+        """Keep a rejection away from the other provider's claim, including after a reload."""
+        entry["matched_claim_id"] = None
+        if _has_record_id(entry["record"]):
+            self._collisions[_record_key(entry["record"])].add(content)
+
+    def _clear_rejected(self, row: Row, *, new: bool) -> None:
         keys = [claim_key(row)]
-        if _has_record_id(row) and len(self._claims_by_record[_record_key(row)]) == 1:
-            keys.append(_record_key(row))
+        record = _record_key(row)
+        only_claim = _has_record_id(row) and len(self._claims_by_record[record]) == 1
+        if only_claim:
+            keys.append(record)
         for key in keys:
             for content in self._rejected_by_key.pop(key, ()):
-                self._rejected.pop(content, None)
+                entry = self._rejected.get(content)
+                if entry and _different_provider(entry["record"], row):
+                    self._add_collision(content, entry)
+                else:
+                    self._rejected.pop(content, None)
+        # Resending an existing claim corrects nothing. A new claim ID for the same record and patient does.
+        if new and only_claim:
+            for content in list(self._collisions[record]):
+                if self._rejected[content]["record"].get("patient_id") == row.get("patient_id"):
+                    self._collisions[record].remove(content)
+                    del self._rejected[content]

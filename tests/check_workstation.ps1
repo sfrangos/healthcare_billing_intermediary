@@ -51,6 +51,13 @@ Assert-Rejected { Test-BillingAccess $item $false } 'Unexpected principal'
 $item.Attributes = [IO.FileAttributes]::ReparsePoint
 Assert-Rejected { Test-BillingAccess $item $false } 'Link'
 
+$claimTypes = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/denyonlysid',
+    'http://schemas.microsoft.com/ws/2008/06/identity/claims/groupsid'
+foreach ($type in $claimTypes) {
+    $claims = @([Security.Claims.Claim]::new($type, 'S-1-5-32-545'), [Security.Claims.Claim]::new($type, 'S-1-5-32-544'))
+    if (!(Test-BillingAdminMember $claims)) { throw "Missed administrator membership in $type" }
+    if (Test-BillingAdminMember @($claims[0])) { throw 'Ordinary user treated as an administrator' }
+}
 Test-BillingIdentity $false $false $false $env:HBI_OPERATOR
 Test-BillingIdentity $true $true $true 'S-1-5-21-100-200-300-500'
 Assert-Rejected { Test-BillingIdentity $true $false $true $env:HBI_OPERATOR } 'Administrator required'

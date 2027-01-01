@@ -384,19 +384,15 @@ async function ask(path, body, headers = {}) {
     throw new Error("The billing page has stopped. Launch it again to start a new session.");
   }
   if (response.status === 403) lockPage();
-  let answer = {};
-  try {
-    answer = await response.json();
-  } catch {
-    answer = {};
-  }
+  const answer = await response.json().catch(() => null);
   if (response.status === 503) {
     lockPage();
     say("Audit unavailable. Changes may already be saved. Stop the server and verify the last batch before restarting.", true);
   }
   if (!session) throw new Error("Session locked.");
   if (path !== "api/session") lastContact = Date.now();
-  if (!response.ok) throw new Error(answer.error || "The billing request could not be completed.");
+  if (!response.ok) throw new Error(answer?.error || "The billing request could not be completed.");
+  if (!answer) throw new Error("The answer was incomplete. Changes may already be saved. Launch the billing page again to check.");
   return answer;
 }
 

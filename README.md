@@ -647,7 +647,7 @@ On the Claims tab, use **All statuses** to choose an exact label. Selecting Paid
 
 When the same claim arrives again, in the same run or a later one, the pipeline keeps the version it read last. It matches claims on `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). For rejected records without a usable tracking ID, the pipeline can match a unique claim by schema, provider ID and record ID. Missing or ambiguous record IDs leave the rejection listed for review.
 
-Claim IDs should be unique across providers that share a schema. If a second provider sends an ID that is already in use, its record goes to Rejected and the first provider's claim is unchanged. Resend the record with a distinct claim ID. Keeping its record ID clears the rejection. Changing the provider ID on an existing claim is refused for the same reason, so correct it in the source files and use `--rebuild`. Spacing and capitalization in provider IDs are ignored. Records without a provider ID cannot be checked.
+Claim IDs should be unique across providers that share a schema. If a second provider sends an ID that is already in use, its record goes to Rejected and the first provider's claim is unchanged. Resend the record with a distinct claim ID. The rejection clears if the record and patient IDs are unchanged and no other claim uses that record ID. Changing the provider ID on an existing claim is refused for the same reason, so correct it in the source files and use `--rebuild`. Spacing and capitalization in provider IDs are ignored. Records without a provider ID cannot be checked.
 
 A claim that arrives again with no changes keeps its version number. Files are not compared by date, so processing an old file again puts its older version back.
 

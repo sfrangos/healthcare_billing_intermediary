@@ -39,7 +39,8 @@ def missing_id(value: Any) -> bool:
 
 
 def usable_id(value: Any) -> bool:
-    return not missing_id(value) and _is_valid_text_or_number(value)
+    # Rejected number tokens are a str subclass. Saving makes them plain text, so both must give the same key.
+    return not missing_id(value) and _is_valid_text_or_number(str(value) if isinstance(value, str) else value)
 
 
 class ClaimRecordValidator:
@@ -51,13 +52,11 @@ class ClaimRecordValidator:
         "claim_tracking_id",
         "provider_id",
         "provider_name",
-        "provider_type",
-        "provider_address",
-        "provider_phone",
         "insurance_provider",
         "department",
         "service_description",
     )
+    _METADATA_FIELDS = ("provider_type", "provider_address", "provider_phone")
     _NUMERIC_FIELDS = (
         *OPTIONAL_AMOUNTS,
         "charge_amount",
@@ -81,7 +80,8 @@ class ClaimRecordValidator:
     def validate(self, row: dict[str, Any]) -> list[str]:
         return self.validate_details(row) + self.validate_amounts(row)
 
-    def validate_details(self, row: dict[str, Any]) -> list[str]:
+    def validate_details(self, row: dict[str, Any], *, saved: bool = False) -> list[str]:
+        """Check everything but amounts. Saved claims keep text and metadata that earlier versions accepted."""
         errors: list[str] = []
 
         if missing_id(row.get("patient_id")):
@@ -93,9 +93,9 @@ class ClaimRecordValidator:
         elif source_schema == "schema_svp" and missing_id(row.get("claim_tracking_id")):
             errors.append("Missing required tracking ID: claim_tracking_id.")
 
-        for field in self._TEXT_FIELDS:
+        for field in self._TEXT_FIELDS if saved else self._TEXT_FIELDS + self._METADATA_FIELDS:
             value = row.get(field)
-            if value is not None and not _is_valid_text_or_number(value):
+            if value is not None and not _is_valid_text_or_number(value) and not (saved and type(value) is str):
                 errors.append(f"Invalid field type: {field} (expected text or a number).")
 
         if not self._is_valid_date(row.get("date_of_birth")):

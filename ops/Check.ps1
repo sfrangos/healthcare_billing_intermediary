@@ -9,8 +9,7 @@ try {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = [Security.Principal.WindowsPrincipal]::new($identity)
     $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-    $adminSid = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
-    $inAdminGroup = $elevated -or $identity.Groups.Contains($adminSid)
+    $inAdminGroup = $elevated -or (Test-BillingAdminMember $identity.Claims)
     Test-BillingIdentity $Admin.IsPresent $elevated $inAdminGroup $identity.User.Value
 
     $step = 'NTFS storage and permissions'

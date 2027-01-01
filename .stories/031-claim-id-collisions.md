@@ -16,7 +16,6 @@ As a billing analyst, I want one provider's file to leave other providers' claim
 
 - Records without a provider ID cannot be checked for collisions.
 - Claims merged by an earlier collision cannot be separated automatically. Rebuild from the original files and review the rejections.
-- A ledger saved earlier with broken Unicode in a name or identifier must be rebuilt from its source files.
 
 ## Checks
 
