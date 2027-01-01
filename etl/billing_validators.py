@@ -19,9 +19,14 @@ def payment_status(value: object) -> str | None:
     return ALLOWED_STATUSES.get(value.strip().lower()) if type(value) is str else None
 
 
+def storable_text(value: str) -> bool:
+    """JSON can escape NUL and unpaired surrogates, which UTF-8 files or PostgreSQL cannot store."""
+    return not re.search("[\x00\ud800-\udfff]", value)
+
+
 def _is_valid_text_or_number(value: Any) -> bool:
     if type(value) is str:
-        return "\x00" not in value
+        return storable_text(value)
     if type(value) is int:
         return True
     if type(value) is float:

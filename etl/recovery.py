@@ -214,12 +214,11 @@ def check_recovery(input_folder: Path, output_folder: Path) -> int:
     temporary = sum(name.endswith(".json.tmp") for name in names)
     archives = set()
     pending = unsafe = 0
-    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
     for name, (mode, links, _, size, _, _, attrs) in inputs.items():
         archive = ARCHIVE.fullmatch(name)
         if not archive and not name.lower().endswith(".json"):
             continue
-        if not stat.S_ISREG(mode) or links != 1 or attrs & reparse or (archive and size == 0):
+        if not stat.S_ISREG(mode) or links != 1 or attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT or (archive and size == 0):
             unsafe += 1
         elif archive:
             archives.add(normcase(name))

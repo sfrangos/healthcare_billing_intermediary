@@ -47,12 +47,10 @@ def _detail_errors(entry: Row, label: str) -> list[str]:
         errors.append(f"Invalid {label} method. Expected one of: {', '.join(PAYMENT_METHODS)}.")
     when = entry.get("transaction_date")
     if when is not None:
-        parsed = None
-        if type(when) is str:
-            try:
-                parsed = date.fromisoformat(when)
-            except ValueError:
-                parsed = None
+        try:
+            parsed = date.fromisoformat(when) if type(when) is str else None
+        except ValueError:
+            parsed = None
         if parsed is None or parsed.isoformat() != when or parsed > date.today():
             errors.append(f"Invalid {label} date. Expected YYYY-MM-DD on or before today.")
     reference = entry.get("reference")

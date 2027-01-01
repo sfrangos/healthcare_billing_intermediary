@@ -146,9 +146,7 @@ def read_results(output_folder: Path) -> dict[str, Any] | None:
         "by_provider": summary["by_provider"],
         "rejected": [
             {
-                "record_id": entry.get("record_id"),
-                "patient_name": entry["record"].get("patient_name"),
-                "source_file": entry.get("source_file"),
+                **_pick(entry["record"], ("record_id", "patient_name", "source_file")),
                 "errors": entry["errors"],
             }
             for entry in rejected

@@ -31,7 +31,8 @@ def _record_key(row: Row) -> Key:
 
 
 def internal_billing_id(row: Row) -> str:
-    digest = hashlib.sha256("|".join(claim_key(row)).encode("utf-8")).hexdigest()[:20]
+    # A rejected record still needs an ID when its own identifiers contain broken Unicode.
+    digest = hashlib.sha256("|".join(claim_key(row)).encode("utf-8", "surrogatepass")).hexdigest()[:20]
     return f"mbid_{digest}"
 
 
@@ -41,6 +42,10 @@ def _content(row: Row) -> Row:
         if type(content.get(field)) in (int, float) and content[field] == 0:
             del content[field]
     return content
+
+
+def _provider(row: Row) -> str:
+    return str(row["provider_id"]).strip().casefold()
 
 
 def _has_record_id(row: Row) -> bool:
@@ -76,6 +81,14 @@ class ClaimLedger:
     @property
     def rejected(self) -> list[Row]:
         return list(self._rejected.values())
+
+    def belongs_to_another_provider(self, row: Row) -> bool:
+        """A claim ID is only unique within a provider, so a second provider cannot update the claim."""
+        current = self._claims.get(claim_key(row))
+        return (
+            current is not None and usable_id(current.get("provider_id")) and usable_id(row.get("provider_id"))
+            and _provider(current) != _provider(row)
+        )
 
     def add_valid(self, row: Row) -> str:
         """Store a claim version and return "new", "replaced" or "unchanged"."""
@@ -123,6 +136,12 @@ class ClaimLedger:
         if content in self._rejected:
             return
         self._rejected[content] = entry
+        if key[0] != "record" and "matched_claim_id" in entry:
+            # The claim ID is another provider's. Only this provider's record can resolve the rejection.
+            key = _record_key(row)
+            if _has_record_id(row):
+                self._rejected_by_key[key].add(content)
+            return
         if key[0] == "record":
             if not _has_record_id(row):
                 return

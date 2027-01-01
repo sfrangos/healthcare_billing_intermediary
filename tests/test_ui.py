@@ -346,6 +346,11 @@ def test_large_patient_ids_survive_browser_number_precision(page: Page) -> None:
         assert results["patients"][claim["patient_index"]]["patient_id"] == claim["patient_id"]
 
 
+def test_large_rejected_record_ids_survive_browser_number_precision(page: Page) -> None:
+    _, answer = page.send(("claims.json", page.claims_file({"entry_id": 2**53 + 1, "cpt_code": "bad"})))
+    assert answer["results"]["rejected"][0]["record_id"] == str(2**53 + 1)
+
+
 @pytest.mark.parametrize("auth", ["", "Bearer incorrect"])
 def test_session_required_for_results_and_uploads(page: Page, auth: str) -> None:
     assert page.send(("a.json", page.claims_file({})))[0] == 200

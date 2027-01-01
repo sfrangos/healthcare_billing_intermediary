@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
-from etl.billing_validators import DEFAULT_RECORD_VALIDATOR
+from etl.billing_validators import DEFAULT_RECORD_VALIDATOR, storable_text
 from etl.claim_ledger import ClaimLedger, claim_key, internal_billing_id
 from etl.diagnostics import BillingError, run_step
 from etl.json_files import check_timestamp, read_consolidated, read_payload, write_json
@@ -194,6 +194,8 @@ def staged_consolidation(
             raise BillingError("No JSON input files found")
         if any(Path(name).name != name or Path(name).suffix.lower() != ".json" for name in files):
             raise BillingError("Expected JSON file names in the input folder")
+        if not all(map(storable_text, files)):
+            raise BillingError("Input file names must be valid Unicode")
         if len(set(map(Path, files))) != len(files):
             raise BillingError("Each input file must be listed only once")
         if uploads is not None:
@@ -236,13 +238,19 @@ def _consolidate(
         for normalized_row in DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source_path, load_order):
             row = _enrich_row(normalized_row)
             errors = DEFAULT_RECORD_VALIDATOR.validate(row)
+            conflict = ledger.belongs_to_another_provider(row)
+            if conflict:
+                errors.append("Claim ID is already used by another provider.")
             if not errors:
                 try:
                     counts[ledger.add_valid(row)] += 1
                 except PaymentDetailError as exc:
                     errors.extend(exc.errors)
             if errors:
-                ledger.add_rejected(_error_entry(row, errors))
+                entry = _error_entry(row, errors)
+                if conflict:
+                    entry["matched_claim_id"] = None
+                ledger.add_rejected(entry)
                 counts["erroneous"] += 1
 
         totals += counts

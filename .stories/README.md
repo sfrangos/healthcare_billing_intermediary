@@ -1,6 +1,6 @@
 # User stories
 
-**Project paused.** 27 stories are complete. Three have deferred work and none are in progress.
+**Project paused.** 28 stories are complete. Three have deferred work and none are in progress.
 
 - [014](014-protect-patient-data.md) includes the dedicated Windows workstation tools. Deployment, on-device verification and approval remain deferred. Use synthetic data until the [privacy requirements](../PRIVACY.md) are met.
 - [028](028-payment-reconciliation.md) needs a decision on reconciliation scope.
@@ -40,3 +40,4 @@ To check the current build without live data, follow the [test instructions](../
 | [028 Payment reconciliation](028-payment-reconciliation.md) | Deferred |
 | [029 Evaluate cloud deployment, including GCP](029-cloud-deployment.md) | Deferred |
 | [030 Adversarial review and hardening](030-adversarial-review-and-hardening.md) | Done |
+| [031 Protect claims from ID collisions and malformed input](031-claim-id-collisions.md) | Done |

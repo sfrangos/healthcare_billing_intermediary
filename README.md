@@ -188,7 +188,7 @@ Exit code `0` means all checks passed. Code `1` means review is needed or inspec
 | `Malformed JSON in input file ...` | Check the indicated file for invalid JSON, duplicate keys or non-UTF-8 text. Fix or remove it. |
 | `Unsupported schema in input file ...` | The indicated file has neither `billing_entries` nor `claims_payload` at the top level. |
 | `Multiple schemas in input file ...` | Split the two lists into separate files, one per schema. |
-| `Unexpected structure in input file ...` | Check that the claims are a list of objects and that the provider, if supplied, is an object. |
+| `Unexpected structure in input file ...` | Check that the claims are a list of objects and that the provider, if supplied, is an object. Values nested more than about 50 levels deep are also refused. |
 | `Another billing run is using ...` | Wait for the active run to finish. After a shutdown, [check the interrupted run](#check-an-interrupted-run). |
 | `Cannot add to the earlier results ...` | The named file in `billing_output_files/` is damaged. Restore it from a backup, or start over with `--rebuild`. |
 | `Permission denied` or `Access is denied` | An input or output file is open in another program. Close it and run again. |
@@ -609,6 +609,8 @@ Every normalized record is checked against these rules before it enters the cons
 - `patient_id` is required.
 - `claim_lifecycle_id` is required for RMG records; `claim_tracking_id` is required for SVP records.
 - IDs and `patient_name` must be text or a number. Required IDs cannot be blank. Numeric zero is valid. Send long identifiers as strings to preserve every digit in a browser.
+- Text cannot contain NUL characters or unpaired Unicode surrogates.
+- A claim ID cannot already belong to [another provider](#deduplication).
 - `date_of_birth` and `service_date` must be valid dates in YYYY-MM-DD format.
 - `service_date` must not be in the future or before `date_of_birth`.
 - `cpt_code` must look like a CPT or HCPCS code, such as `99213`, `0001F` or `J1100`.
@@ -644,6 +646,8 @@ On the Claims tab, use **All statuses** to choose an exact label. Selecting Paid
 ## Deduplication
 
 When the same claim arrives again, in the same run or a later one, the pipeline keeps the version it read last. It matches claims on `claim_lifecycle_id` (RMG) or `claim_tracking_id` (SVP). For rejected records without a usable tracking ID, the pipeline can match a unique claim by schema, provider ID and record ID. Missing or ambiguous record IDs leave the rejection listed for review.
+
+Claim IDs should be unique across providers that share a schema. If a second provider sends an ID that is already in use, its record goes to Rejected and the first provider's claim is unchanged. Resend the record with a distinct claim ID. Keeping its record ID clears the rejection. Changing the provider ID on an existing claim is refused for the same reason, so correct it in the source files and use `--rebuild`. Spacing and capitalization in provider IDs are ignored. Records without a provider ID cannot be checked.
 
 A claim that arrives again with no changes keeps its version number. Files are not compared by date, so processing an old file again puts its older version back.
 

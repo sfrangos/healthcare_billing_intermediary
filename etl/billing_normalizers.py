@@ -8,6 +8,10 @@ from etl.json_files import exact_float, unique_fields
 from etl.samples import read_input
 
 
+# Accepted fields hold plain values. Reports of deeper rejected values could exceed the JSON writer's limit.
+MAX_DEPTH = 50
+
+
 class _InvalidNumber(str):
     """Keep a rejected numeric token as evidence without accepting it as a text reference."""
 
@@ -36,6 +40,18 @@ def _parse_float(token: str) -> float | str:
     except ValueError:
         # Keep the original token in the rejected record.
         return _InvalidNumber(token)
+
+
+def _too_deep(value: Any) -> bool:
+    level = [value]
+    for _ in range(MAX_DEPTH):
+        level = [
+            child for item in level if isinstance(item, (dict, list))
+            for child in (item.values() if isinstance(item, dict) else item)
+        ]
+        if not level:
+            return False
+    return True
 
 
 class BaseClaimNormalizer(ABC):
@@ -171,7 +187,10 @@ class ClaimNormalizerRegistry:
         provider = data.get(normalizer.provider_key, {})
         if not isinstance(provider, dict) or not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
             raise InputFileError("Unexpected structure", source_path.name, load_order)
-        return normalizer.normalize_rows(data, source_path.name, load_order)
+        rows = normalizer.normalize_rows(data, source_path.name, load_order)
+        if any(map(_too_deep, rows)):
+            raise InputFileError("Unexpected structure", source_path.name, load_order)
+        return rows
 
 
 DEFAULT_NORMALIZER_REGISTRY = ClaimNormalizerRegistry(
