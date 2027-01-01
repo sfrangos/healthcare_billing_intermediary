@@ -2,7 +2,8 @@ import hashlib
 import json
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from types import SimpleNamespace
 from uuid import UUID
 from zipfile import ZipFile
 
@@ -176,27 +177,26 @@ def test_installer_rejects_unsafe_archive_entries(tmp_path: Path, bad_entry: str
     assert not (tmp_path / commit).exists()
 
 
-def test_preflight_checks_releases_directory_before_reading_site(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_preflight_checks_releases_directory_before_reading_site(monkeypatch: pytest.MonkeyPatch) -> None:
+    releases = PureWindowsPath("C:/BillingReleases")
     calls: list[str] = []
-    monkeypatch.setattr(workstation.os, "name", "nt")
-    monkeypatch.setattr(workstation, "BASE_DIR", tmp_path / "release")
-    monkeypatch.setattr(workstation.sys, "flags", type("Flags", (), {"isolated": 1})())
-    monkeypatch.setattr(workstation.sys, "dont_write_bytecode", True)
+    monkeypatch.setattr(workstation, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(workstation, "BASE_DIR", releases / "release")
+    flags = SimpleNamespace(isolated=1)
+    monkeypatch.setattr(workstation, "sys", SimpleNamespace(flags=flags, dont_write_bytecode=True))
 
-    def fail_dir(folder: Path) -> None:
+    def fail_dir(folder: PureWindowsPath) -> None:
         calls.append(str(folder))
         raise BillingError("Release directory rejected.")
 
-    def fail_site(folder: Path) -> tuple:
+    def fail_site(folder: PureWindowsPath) -> tuple:
         pytest.fail("read_site ran before check_directory(releases)")
 
     monkeypatch.setattr(workstation, "check_directory", fail_dir)
     monkeypatch.setattr(workstation, "read_site", fail_site)
     with pytest.raises(BillingError, match="Release directory rejected"):
         workstation.preflight(False)
-    assert calls == [str(tmp_path)]
+    assert calls == [str(releases)]
 
 
 def test_ui_port_conflict_reports_clean_error(
