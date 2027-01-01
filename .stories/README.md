@@ -1,6 +1,12 @@
 # User stories
 
-One file per story. Each has the story, its acceptance criteria, and where the code lives.
+**Project paused.** 26 stories are complete. Three have deferred work and none are in progress.
+
+- [014](014-protect-patient-data.md) includes the dedicated Windows workstation tools. Deployment, on-device verification and approval remain deferred. Use synthetic data until the [privacy requirements](../PRIVACY.md) are met.
+- [028](028-payment-reconciliation.md) needs a decision on reconciliation scope.
+- [029](029-cloud-deployment.md) records the cloud evaluation, including GCP. No provider has been selected.
+
+To check the current build without live data, follow the [test instructions](../README.md#run-the-tests) and run `python -I -B workstation.py self-test`. The self-test imports synthetic data, backs it up and verifies a restore in a temporary directory.
 
 | Story | Status |
 |---|---|
@@ -17,7 +23,7 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [011 Show balances in the patient view](011-show-balances-in-the-patient-view.md) | Done |
 | [012 Check codes, statuses and dates](012-check-codes-statuses-and-dates.md) | Done |
 | [013 Run with command line options](013-run-with-command-line-options.md) | Done |
-| [014 Protect patient data](014-protect-patient-data.md) | Workstation tools implemented · site verification and approval pending |
+| [014 Protect patient data](014-protect-patient-data.md) | Deferred · workstation tools implemented |
 | [015 Load results into PostgreSQL](015-load-results-into-postgres.md) | Done |
 | [016 Run the tests on every push](016-run-tests-on-github.md) | Done |
 | [017 Summarize money owed](017-summarize-money-owed.md) | Done |
@@ -32,4 +38,4 @@ One file per story. Each has the story, its acceptance criteria, and where the c
 | [026 Payment dates and references](026-payment-dates-and-references.md) | Done |
 | [027 Payment methods](027-payment-methods.md) | Done |
 | [028 Payment reconciliation](028-payment-reconciliation.md) | Deferred |
-| [029 Evaluate cloud deployment, including GCP](029-cloud-deployment.md) | Follow-up |
+| [029 Evaluate cloud deployment, including GCP](029-cloud-deployment.md) | Deferred |

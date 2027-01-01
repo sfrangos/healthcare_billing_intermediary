@@ -1,6 +1,7 @@
 """Entry point for the installed, single-operator Windows release."""
 
 import json
+import logging
 import os
 import re
 import subprocess
@@ -139,6 +140,7 @@ def main(arguments: list[str] | None = None) -> int:
                 if page.audit_failed:
                     raise BillingError("Verify the last batch and restore logging before restarting.")
             elif action in ("import", "preview"):
+                logging.basicConfig(level=logging.INFO, format="%(message)s")
                 run_pipeline(inputs, outputs, dry_run=action == "preview")
             elif action == "verify":
                 if check_recovery(inputs, outputs):

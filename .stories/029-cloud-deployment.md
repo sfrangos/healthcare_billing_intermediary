@@ -1,6 +1,6 @@
 # 029 Evaluate cloud deployment, including GCP
 
-**Status** — Follow-up, unscheduled
+**Status** — Deferred
 
 As a billing operations owner, I want to know when a managed cloud service would be a better fit than a dedicated workstation and what it would cost to migrate safely.
 

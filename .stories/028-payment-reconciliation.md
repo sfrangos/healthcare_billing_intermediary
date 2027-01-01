@@ -4,4 +4,4 @@
 
 As a billing analyst, I want to identify payment discrepancies before closing the books.
 
-The scope and acceptance criteria remain open. [Story 025](025-payment-history.md) covers the existing checks against cumulative payments and refunds.
+[Story 025](025-payment-history.md) checks the transaction history against cumulative payments and refunds. Before resuming, decide whether reconciliation means comparing an external statement, reporting missing details or tracking manual review. Define acceptance criteria for the chosen approach.

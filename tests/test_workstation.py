@@ -1,6 +1,7 @@
 import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
 from uuid import UUID
 from zipfile import ZipFile
@@ -37,6 +38,36 @@ def test_site_requires_explicit_operator_and_dataset(tmp_path: Path, change: dic
     path.write_text(json.dumps({**config, **change}), encoding="utf-8")
     with pytest.raises(ValueError):
         workstation.read_site(tmp_path)
+
+
+@pytest.mark.parametrize(("action", "summary"), [
+    ("preview", "Dry run, nothing was changed"), ("import", "Saved billing results"),
+])
+def test_operator_sees_counts_without_private_details(tmp_path: Path, action: str, summary: str) -> None:
+    inputs = tmp_path / "input"
+    inputs.mkdir()
+    source = inputs / "private-name.json"
+    write_rmg_file(source, {}, {"patient_id": None})
+    # A fresh process has no pytest logging handlers.
+    script = """
+import sys
+from pathlib import Path
+import workstation
+
+workstation.preflight = lambda admin: (Path(sys.argv[1]), None, None)
+workstation.event_log = lambda dataset: None
+sys.exit(workstation.main([sys.argv[2]]))
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(tmp_path), action],
+        cwd=workstation.BASE_DIR, text=True, capture_output=True, check=True,
+    )
+    output = result.stdout + result.stderr
+    assert summary in output
+    assert "1 consolidated, 1 erroneous" in output
+    assert "private-name" not in output and "James Carter" not in output and str(tmp_path) not in output
+    assert source.exists() == (action == "preview")
+    assert (tmp_path / "output").exists() == (action == "import")
 
 
 def test_operator_flow_and_redacted_failed_audit(

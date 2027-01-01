@@ -1,6 +1,6 @@
 # 014 Protect patient data
 
-**Status** — Workstation tools implemented. Dedicated device verification and privacy and security approval pending.
+**Status** — Deferred. Workstation tools are implemented. Installation on the dedicated PC, site verification and privacy and security approval remain outstanding.
 
 As a compliance owner, I want patient information kept out of Git and routine diagnostics, with access restricted to authorized operators and documented rules for every copy.
 
@@ -22,6 +22,7 @@ Use synthetic data until the organization documents its approvals, including enc
 ## Dedicated Windows workstation
 
 - Use the [operator runbook](../ops/RUNBOOK.md) to install a verified release side by side, validate the assigned account, NTFS permissions, event source and BitLocker, and run the synthetic acceptance drill.
+- Show claim and rejection counts for both `preview` and `import`. Keep patient details, source names and paths out of terminal output.
 - Record actions in the Windows Application log with an operator SID and dataset UUID. Stop on unavailable logging. Verify protected forwarding and independent file and database auditing at the site.
 - Back up the two billing directories to a separate encrypted volume. Check file integrity, restore to a fresh directory and verify reports before considering cutover. Test PostgreSQL recovery separately if enabled.
 - Close only after the named owners verify the actual controls and record their approval outside Git. Update this status and the index with the decision date and a non-sensitive reference. [Cloud evaluation](029-cloud-deployment.md) is separate.

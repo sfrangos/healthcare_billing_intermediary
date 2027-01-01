@@ -2,6 +2,8 @@
 
 A Python pipeline that reads medical billing files from different providers, rejects invalid records, keeps the latest version of each claim, and groups the claims by patient.
 
+**Project paused.** The dedicated Windows workstation tools are available for synthetic testing. Deployment and approval for real patient data are pending. See the [story index](.stories/README.md) for deferred work.
+
 ## What It Does
 
 Each billing system sends JSON in its own schema. The pipeline converts them all to one set of fields and writes four files:
