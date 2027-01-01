@@ -16,15 +16,25 @@ ICD10_FORMAT = re.compile(r"[A-Z][0-9][0-9A-Z](\.?[0-9A-Z]{1,4})?")
 
 
 def payment_status(value: object) -> str | None:
-    return ALLOWED_STATUSES.get(value.strip().lower()) if isinstance(value, str) else None
+    return ALLOWED_STATUSES.get(value.strip().lower()) if type(value) is str else None
+
+
+def _is_valid_text_or_number(value: Any) -> bool:
+    if type(value) is str:
+        return "\x00" not in value
+    if type(value) is int:
+        return True
+    if type(value) is float:
+        return math.isfinite(value)
+    return False
 
 
 def missing_id(value: Any) -> bool:
-    return value is None or (isinstance(value, str) and not value.strip())
+    return value is None or (type(value) is str and not value.strip())
 
 
 def usable_id(value: Any) -> bool:
-    return not missing_id(value) and not isinstance(value, (bool, dict, list))
+    return not missing_id(value) and _is_valid_text_or_number(value)
 
 
 class ClaimRecordValidator:
@@ -36,6 +46,9 @@ class ClaimRecordValidator:
         "claim_tracking_id",
         "provider_id",
         "provider_name",
+        "provider_type",
+        "provider_address",
+        "provider_phone",
         "insurance_provider",
         "department",
         "service_description",
@@ -76,7 +89,8 @@ class ClaimRecordValidator:
             errors.append("Missing required tracking ID: claim_tracking_id.")
 
         for field in self._TEXT_FIELDS:
-            if isinstance(row.get(field), (bool, dict, list)):
+            value = row.get(field)
+            if value is not None and not _is_valid_text_or_number(value):
                 errors.append(f"Invalid field type: {field} (expected text or a number).")
 
         if not self._is_valid_date(row.get("date_of_birth")):
@@ -92,7 +106,7 @@ class ClaimRecordValidator:
 
         for field, code_format in (("cpt_code", CPT_FORMAT), ("icd10_code", ICD10_FORMAT)):
             code = row.get(field)
-            if not isinstance(code, str) or not code_format.fullmatch(code):
+            if type(code) is not str or not code_format.fullmatch(code):
                 errors.append(f"Missing or invalid code format: {field}.")
 
         return errors
@@ -176,7 +190,7 @@ class ClaimRecordValidator:
 
     @staticmethod
     def _is_valid_date(value: Any) -> bool:
-        if not isinstance(value, str):
+        if type(value) is not str:
             return False
         try:
             # strptime also accepts 2026-1-3, so compare with the padded form.

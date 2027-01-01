@@ -3,6 +3,8 @@ const IDLE_MS = 15 * 60_000;
 let lastActivity = Date.now();
 let lastContact = lastActivity;
 let checking = false;
+let visibilitySeq = 0;
+let recheckNeeded = false;
 
 const PAGE_SIZE = 200;
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -219,7 +221,9 @@ function pagedTable(columns, rows, title) {
   const section = element("div");
   const controls = element("div", undefined, "pagination");
   const previous = element("button", "Previous");
+  previous.type = "button";
   const next = element("button", "Next");
+  next.type = "button";
   const range = element("span");
   range.setAttribute("role", "status");
   controls.setAttribute("role", "group");
@@ -330,7 +334,12 @@ function show(newResults, isSample) {
   $("sample").textContent = isSample ? "Remove sample billing file" : "Attach sample billing file";
   $("results").hidden = !results;
   $("about").open = !results;
-  if (!results) return;
+  if (!results) {
+    $("tables").replaceChildren();
+    $("views").replaceChildren();
+    $("count").textContent = "";
+    return;
+  }
   view = "claims";
   patient = historyClaim = null;
   $("search").value = "";
@@ -375,14 +384,19 @@ async function ask(path, body, headers = {}) {
     throw new Error("The billing page has stopped. Launch it again to start a new session.");
   }
   if (response.status === 403) lockPage();
-  const answer = await response.json();
+  let answer = {};
+  try {
+    answer = await response.json();
+  } catch {
+    answer = {};
+  }
   if (response.status === 503) {
     lockPage();
     say("Audit unavailable. Changes may already be saved. Stop the server and verify the last batch before restarting.", true);
   }
   if (!session) throw new Error("Session locked.");
   if (path !== "api/session") lastContact = Date.now();
-  if (!response.ok) throw new Error(answer.error);
+  if (!response.ok) throw new Error(answer.error || "The billing request could not be completed.");
   return answer;
 }
 
@@ -421,7 +435,7 @@ function addFiles(files) {
     const parts = [
       plural(added.new, "new claim"),
       added.replaced && `${plural(added.replaced, "claim")} updated`,
-      added.unchanged && `${added.unchanged} unchanged`,
+      added.unchanged && `${whole.format(added.unchanged)} unchanged`,
       added.erroneous && `${plural(added.erroneous, "record")} rejected`,
     ].filter(Boolean);
     return `Added ${plural(added.files, "file")}: ${parts.join(", ")}.`;
@@ -468,17 +482,28 @@ async function checkSession() {
   if (!session) return;
   const now = Date.now();
   if (now - lastActivity >= IDLE_MS) return lockPage();
-  if (checking || document.hidden) return;
+  if (checking) {
+    recheckNeeded = true;
+    return;
+  }
+  if (document.hidden) return;
   checking = true;
+  const seq = visibilitySeq;
   const active = lastActivity > lastContact;
   if (active) lastContact = lastActivity;
   try {
     await ask("api/session", undefined, active ? { "X-Billing-Active": "1" } : {});
-    document.body.hidden = document.hidden;
+    if (seq === visibilitySeq && !recheckNeeded) {
+      document.body.hidden = document.hidden;
+    }
   } catch {
     if (session) lockPage();
   } finally {
     checking = false;
+    if (recheckNeeded && session && !document.hidden) {
+      recheckNeeded = false;
+      checkSession();
+    }
   }
 }
 
@@ -506,6 +531,7 @@ async function launch() {
   }
   document.addEventListener("visibilitychange", () => {
     if (!session) return;
+    visibilitySeq += 1;
     document.body.hidden = true;
     checkSession();
   });

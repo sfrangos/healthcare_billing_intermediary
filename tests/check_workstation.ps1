@@ -33,6 +33,16 @@ function Set-FixtureAccess([string]$Sid, [string]$Rights) {
 Set-FixtureAccess $env:HBI_OPERATOR 'ReadAndExecute'
 Test-BillingAccess $item $true
 Assert-Rejected { Test-BillingAccess $item $false } 'Missing operator rights'
+$savedAcl = $aclFixture
+$dirAcl = [Security.AccessControl.DirectorySecurity]::new()
+$dirAcl.SetSecurityDescriptorSddlForm("O:BAD:(A;;FRFX;;;$($env:HBI_OPERATOR))(A;OICIIO;GRGX;;;$($env:HBI_OPERATOR))")
+$aclFixture = $dirAcl
+Test-BillingAccess $item $true
+foreach ($badSddl in @('GW', 'GA')) {
+    $dirAcl.SetSecurityDescriptorSddlForm("O:BAD:(A;;FRFX;;;$($env:HBI_OPERATOR))(A;OICIIO;$badSddl;;;$($env:HBI_OPERATOR))")
+    Assert-Rejected { Test-BillingAccess $item $true } 'Writable code'
+}
+$aclFixture = $savedAcl
 Set-FixtureAccess $env:HBI_OPERATOR 'Modify'
 Test-BillingAccess $item $false
 Assert-Rejected { Test-BillingAccess $item $true } 'Writable code'
@@ -40,4 +50,11 @@ Set-FixtureAccess 'S-1-1-0' 'Read'
 Assert-Rejected { Test-BillingAccess $item $false } 'Unexpected principal'
 $item.Attributes = [IO.FileAttributes]::ReparsePoint
 Assert-Rejected { Test-BillingAccess $item $false } 'Link'
+
+Test-BillingIdentity $false $false $false $env:HBI_OPERATOR
+Test-BillingIdentity $true $true $true 'S-1-5-21-100-200-300-500'
+Assert-Rejected { Test-BillingIdentity $true $false $true $env:HBI_OPERATOR } 'Administrator required'
+Assert-Rejected { Test-BillingIdentity $false $false $true $env:HBI_OPERATOR } 'Use the assigned standard account'
+Assert-Rejected { Test-BillingIdentity $false $true $true $env:HBI_OPERATOR } 'Use the assigned standard account'
+Assert-Rejected { Test-BillingIdentity $false $false $false 'S-1-5-21-100-200-300-1002' } 'Use the assigned standard account'
 Write-Output 'Windows policy fixtures passed.'

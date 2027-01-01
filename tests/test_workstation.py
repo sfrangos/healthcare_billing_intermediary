@@ -152,3 +152,62 @@ def test_installer_preserves_previous_version_on_failure(tmp_path: Path) -> None
             with pytest.raises(FileExistsError):
                 install(archive, digest, tmp_path, target.name)
         assert previous.is_dir()
+
+
+@pytest.mark.parametrize("bad_entry", ["../escape.py", "sub\\file.py", "symlink"])
+def test_installer_rejects_unsafe_archive_entries(tmp_path: Path, bad_entry: str) -> None:
+    from zipfile import ZipInfo
+
+    archive = tmp_path / "unsafe.zip"
+    commit = "c" * 40
+    with ZipFile(archive, "w") as bundle:
+        bundle.comment = commit.encode()
+        if bad_entry == "symlink":
+            info = ZipInfo("link.py")
+            info.external_attr = 0o120777 << 16
+            bundle.writestr(info, "/etc/passwd")
+        else:
+            info = ZipInfo("placeholder.py")
+            info.filename = bad_entry
+            bundle.writestr(info, "print('x')")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="Unsafe archive entry"):
+        install(archive, digest, tmp_path, commit)
+    assert not (tmp_path / commit).exists()
+
+
+def test_preflight_checks_releases_directory_before_reading_site(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(workstation.os, "name", "nt")
+    monkeypatch.setattr(workstation, "BASE_DIR", tmp_path / "release")
+    monkeypatch.setattr(workstation.sys, "flags", type("Flags", (), {"isolated": 1})())
+    monkeypatch.setattr(workstation.sys, "dont_write_bytecode", True)
+
+    def fail_dir(folder: Path) -> None:
+        calls.append(str(folder))
+        raise BillingError("Release directory rejected.")
+
+    def fail_site(folder: Path) -> tuple:
+        pytest.fail("read_site ran before check_directory(releases)")
+
+    monkeypatch.setattr(workstation, "check_directory", fail_dir)
+    monkeypatch.setattr(workstation, "read_site", fail_site)
+    with pytest.raises(BillingError, match="Release directory rejected"):
+        workstation.preflight(False)
+    assert calls == [str(tmp_path)]
+
+
+def test_ui_port_conflict_reports_clean_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(workstation, "preflight", lambda admin: (tmp_path, tmp_path / "vault", DATASET))
+    monkeypatch.setattr(workstation, "event_log", lambda dataset: None)
+
+    def busy_port(*args: object) -> None:
+        raise OSError("address already in use")
+
+    monkeypatch.setattr(workstation.server, "PageServer", busy_port)
+    assert workstation.main(["ui"]) == 1
+    assert "unavailable" in capsys.readouterr().err

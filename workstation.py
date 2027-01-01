@@ -60,8 +60,11 @@ def preflight(admin: bool) -> tuple[Path, Path, UUID]:
     if os.name != "nt" or not sys.flags.isolated or not sys.dont_write_bytecode:
         raise BillingError("Run on Windows with python -I -B.")
     releases = BASE_DIR.parent
+    if not re.fullmatch("[A-Za-z]:", releases.drive):
+        raise BillingError("Use local drive letters.")
+    check_directory(releases)
     root, vault, dataset, operator = read_site(releases)
-    for folder in (root, vault, releases):
+    for folder in (root, vault):
         if not re.fullmatch("[A-Za-z]:", folder.drive):
             raise BillingError("Use local drive letters.")
         check_directory(folder)
@@ -130,7 +133,13 @@ def main(arguments: list[str] | None = None) -> int:
             if action == "check":
                 print("Operator identity and permissions checked. Verify both events in the protected log.")
             elif action == "ui":
-                with server.PageServer(server.DEFAULT_PORT, inputs, outputs) as page:
+                try:
+                    page = server.PageServer(server.DEFAULT_PORT, inputs, outputs)
+                except OSError as exc:
+                    raise BillingError(
+                        f"Port {server.DEFAULT_PORT} is unavailable. Close any other billing page and try again."
+                    ) from exc
+                with page:
                     page.audit = audit
                     page.open_browser()
                     try:
@@ -155,6 +164,8 @@ def main(arguments: list[str] | None = None) -> int:
                 print(f"Verified recovery copy in {target.name}. Live directories unchanged.")
             else:
                 database(action, outputs)
+    except KeyboardInterrupt:
+        return 130
     except Exception as exc:
         return report_error(exc)
     return 0

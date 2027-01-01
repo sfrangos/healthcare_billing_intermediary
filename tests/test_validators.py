@@ -152,3 +152,40 @@ def test_amounts_must_fit_database_precision(amount: float) -> None:
     row = {**sample_row(), "charge_amount": amount, "insurance_due": amount,
            "patient_responsibility": 0, "remaining_balance": amount}
     assert any("charge_amount" in error for error in DEFAULT_RECORD_VALIDATOR.validate(row))
+
+
+@pytest.mark.parametrize("field", ["patient_id", "patient_name", "claim_lifecycle_id"])
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "1e999"])
+def test_invalid_json_number_tokens_rejected_in_text_fields(tmp_path: Path, field: str, token: str) -> None:
+    from etl.billing_normalizers import DEFAULT_NORMALIZER_REGISTRY
+    from tests.helpers import write_rmg_file
+
+    source = tmp_path / "bad_tokens.json"
+    write_rmg_file(source, {field: "__TOKEN__"})
+    source.write_text(source.read_text(encoding="utf-8").replace('"__TOKEN__"', token), encoding="utf-8")
+    row, = DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source, load_order=1)
+    errors = DEFAULT_RECORD_VALIDATOR.validate(row)
+    assert any(field in error for error in errors), errors
+
+
+@pytest.mark.parametrize("field", ["patient_name", "patient_id", "provider_name"])
+def test_nul_bytes_rejected_in_text_fields(field: str) -> None:
+    secret = "private\x00value"
+    errors = DEFAULT_RECORD_VALIDATOR.validate({**sample_row(), field: secret})
+    assert errors == [f"Invalid field type: {field} (expected text or a number)."]
+    assert "private" not in errors[0]
+
+
+@pytest.mark.parametrize("field", ["provider_type", "provider_address", "provider_phone"])
+@pytest.mark.parametrize("value", [True, ["x"], {"k": "v"}])
+def test_provider_metadata_fields_reject_non_text_values(field: str, value: object) -> None:
+    errors = DEFAULT_RECORD_VALIDATOR.validate({**sample_row(), field: value})
+    assert errors == [f"Invalid field type: {field} (expected text or a number)."]
+
+
+def test_negative_zero_normalizes_to_positive_zero() -> None:
+    import math
+    from etl.json_files import exact_float
+
+    value = exact_float("-0.0")
+    assert value == 0.0 and math.copysign(1.0, value) > 0

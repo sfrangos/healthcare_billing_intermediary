@@ -36,6 +36,8 @@ def test_restore_preserves_pending_files_numbered_archives_and_dates(data: Path,
     restored = data / "restore"
     restore(snapshot, restored, "a", digest)
     assert contents(restored) == original
+    restore(snapshot, data / "restore_upper", "a", digest.upper())
+    assert contents(data / "restore_upper") == original
     with pytest.raises(BillingError):
         restore(snapshot, data, "a", digest)
     with pytest.raises(BillingError):

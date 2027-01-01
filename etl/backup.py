@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import stat
 from pathlib import Path
@@ -99,9 +100,10 @@ def restore(snapshot: Path, destination: Path, dataset: str, expected: str) -> N
     require_regular_file(manifest)
     files = _inventory(snapshot)
     actual = _manifest(dataset, files)
+    digest = expected.lower()
     if (
-        not re.fullmatch("[0-9a-f]{64}", expected)
-        or hashlib.sha256(actual).hexdigest() != expected
+        not re.fullmatch("[0-9a-f]{64}", digest)
+        or not secrets.compare_digest(hashlib.sha256(actual).hexdigest(), digest)
         or manifest.read_bytes() != actual
     ):
         raise BillingError("Backup integrity or dataset check failed.")

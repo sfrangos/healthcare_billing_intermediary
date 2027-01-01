@@ -356,3 +356,10 @@ def test_workstation_provisioning_permissions() -> None:
                     "has_table_privilege('payment_transactions','DELETE'), has_schema_privilege(current_schema,'CREATE')")
         assert cur.fetchone() == (True, False, False, False)
         conn.rollback()
+
+
+def test_numeric_provider_and_department_load_as_text(tmp_path: Path) -> None:
+    create_tables()
+    path = claims_file(tmp_path, {"provider_id": 123456, "department": 42})
+    assert load_claims(path) == 1
+    assert query("SELECT provider_id, department FROM claims") == [("123456", "42")]

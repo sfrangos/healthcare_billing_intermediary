@@ -1,9 +1,9 @@
 """Package only the reviewed runtime files from the tested commit."""
 
+import argparse
 import hashlib
 import os
 import subprocess
-import sys
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -42,4 +42,6 @@ def package(output: Path) -> Path:
 
 
 if __name__ == "__main__":
-    package(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    package(parser.parse_args().output)

@@ -479,3 +479,23 @@ def test_overflowing_number_is_preserved_as_text_in_rejection(folders: Folders) 
     folders.run()
     assert folders.rejected[0]["record"]["charge_amount"] == "1e999"
     assert "Infinity" not in folders.output_text()["medical_billing_erroneous.json"]
+
+
+def test_database_row_coerces_numeric_text_fields() -> None:
+    from db.load_claims import _database_row
+
+    row = {
+        **sample_row(),
+        "internal_billing_id": "mbid_test",
+        "provider_id": 123456,
+        "provider_name": 99,
+        "insurance_provider": 7,
+        "department": 42,
+        "service_description": 100,
+    }
+    db_row = _database_row(row)
+    assert db_row["provider_id"] == "123456"
+    assert db_row["provider_name"] == "99"
+    assert db_row["insurance_provider"] == "7"
+    assert db_row["department"] == "42"
+    assert db_row["service_description"] == "100"

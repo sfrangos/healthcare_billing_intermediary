@@ -342,8 +342,15 @@ The [stories list](.stories/README.md) shows what is built.
 ```
 healthcare_billing_intermediary/
 ├── main.py                              Command line entry point
+├── workstation.py                       Dedicated Windows workstation entry point
 ├── open_billing_page.bat                Opens the page on Windows
 ├── requirements.txt                     Packages for the tests and database scripts
+├── ops/                                 Windows workstation release and check scripts
+│   ├── Check.ps1                        Identity, NTFS, event log and BitLocker checks
+│   ├── Policy.ps1                       ACL, identity and encryption policy helpers
+│   ├── RUNBOOK.md                       Workstation deployment and recovery runbook
+│   ├── install.py                       Verified side-by-side release installer
+│   └── package.py                       Reproducible runtime archive packager
 ├── ui/                                  The page
 │   ├── server.py                        Local web server
 │   ├── index.html
@@ -362,12 +369,15 @@ healthcare_billing_intermediary/
 │   ├── run_files.py                     Folder locks, upload cleanup and output backups
 │   ├── samples.py                       Verifies synthetic sample files
 │   ├── diagnostics.py                   Redacts command-line errors
+│   ├── audit.py                         Windows Application event log helper
+│   ├── backup.py                        Verified offline snapshot backup and restore
 │   ├── recovery.py                      Checks a published batch without changing files
 │   ├── retention.py                     Counts processed archives by age
 │   ├── money.py                         Adds up amounts
 │   └── paths.py                         Folder and file names
 ├── db/                                  PostgreSQL scripts
 │   ├── schema.sql                       Table definitions
+│   ├── provision.sql                    Optional least-privilege schema and roles
 │   ├── upgrade_022.sql                  Adds adjustments and write-offs to existing tables
 │   ├── upgrade_024.sql                  Adds refunds to existing tables
 │   ├── upgrade_025.sql                  Creates payment transactions and opening balances

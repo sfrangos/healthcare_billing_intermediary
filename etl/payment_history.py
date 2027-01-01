@@ -25,52 +25,69 @@ _METHOD_NAMES = {name.lower(): name for name in PAYMENT_METHODS}
 class PaymentDetailError(BillingError):
     """A provider's transaction details cannot be applied to this claim."""
 
+    def __init__(self, message: str, errors: list[str] | None = None) -> None:
+        super().__init__(message)
+        self.errors = errors if errors is not None else [message]
+
 
 def normalize_method(details: Row) -> Row:
     """Canonicalize known methods without changing the provider's rejection evidence."""
     method = details.get("payment_method")
-    if isinstance(method, str):
+    if type(method) is str:
         name = _METHOD_NAMES.get(method.strip().lower())
         if name:
             return {**details, "payment_method": name}
     return details
 
 
-def _check_details(entry: Row, label: str) -> None:
+def _detail_errors(entry: Row, label: str) -> list[str]:
+    errors: list[str] = []
     method = entry.get("payment_method")
-    if method is not None and method not in PAYMENT_METHODS:
-        raise PaymentDetailError(f"Invalid {label} method. Expected one of: {', '.join(PAYMENT_METHODS)}.")
+    if method is not None and (type(method) is not str or method not in PAYMENT_METHODS):
+        errors.append(f"Invalid {label} method. Expected one of: {', '.join(PAYMENT_METHODS)}.")
     when = entry.get("transaction_date")
     if when is not None:
-        try:
-            parsed = date.fromisoformat(when)
-        except (TypeError, ValueError):
-            parsed = None
+        parsed = None
+        if type(when) is str:
+            try:
+                parsed = date.fromisoformat(when)
+            except ValueError:
+                parsed = None
         if parsed is None or parsed.isoformat() != when or parsed > date.today():
-            raise PaymentDetailError(f"Invalid {label} date. Expected YYYY-MM-DD on or before today.")
+            errors.append(f"Invalid {label} date. Expected YYYY-MM-DD on or before today.")
     reference = entry.get("reference")
     if reference is not None and (
         type(reference) is not str or not reference.strip() or not reference.isprintable()
     ):
-        raise PaymentDetailError(f"Invalid {label} reference. Expected nonblank printable text.")
+        errors.append(f"Invalid {label} reference. Expected nonblank printable text.")
+    return errors
+
+
+def _check_details(entry: Row, label: str) -> None:
+    errors = _detail_errors(entry, label)
+    if errors:
+        raise PaymentDetailError(errors[0], errors)
 
 
 def apply_details(history: list[Row], details: Row) -> list[Row]:
     """Attach details after computing deltas, so corrections never create cash movements."""
     updated = history.copy()
+    errors: list[str] = []
     for field, payer, kind, _ in MOVEMENTS:
         if field not in details:
             continue
         values = normalize_method(details[field])
         label = f"{payer} {kind.lower()}"
-        _check_details(values, label)
+        errors.extend(_detail_errors(values, label))
         for index in range(len(history) - 1, -1, -1):
             entry = history[index]
             if entry["payer"] == payer and entry["kind"] == kind:
                 updated[index] = {**entry, **values}
                 break
         else:
-            raise PaymentDetailError(f"No matching transaction for {label} details.")
+            errors.append(f"No matching transaction for {label} details.")
+    if errors:
+        raise PaymentDetailError(errors[0], errors)
     return updated
 
 

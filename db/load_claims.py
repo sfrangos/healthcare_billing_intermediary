@@ -40,7 +40,18 @@ CLAIM_COLUMNS = (
     "source_file",
 )
 # Providers may send these as numbers, but the columns are text.
-ID_FIELDS = ("patient_id", "patient_name", "record_id", "claim_lifecycle_id", "claim_tracking_id")
+ID_FIELDS = (
+    "patient_id",
+    "patient_name",
+    "record_id",
+    "claim_lifecycle_id",
+    "claim_tracking_id",
+    "provider_id",
+    "provider_name",
+    "insurance_provider",
+    "department",
+    "service_description",
+)
 
 INSERT_TRANSACTIONS = """
     INSERT INTO payment_transactions

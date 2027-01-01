@@ -25,6 +25,7 @@ def _snapshot(folder: Path) -> dict[str, tuple[int, ...]]:
         info = path.lstat()
         entries[path.name] = (
             info.st_mode, info.st_nlink, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,
+            getattr(info, "st_file_attributes", 0),
         )
     return entries
 
@@ -142,7 +143,7 @@ def _check_reports(output: Path, archives: set[str]) -> list[str]:
         if (
             errors["total_erroneous_records"] != len(ledger.rejected)
             or summary["claims_with_rejected_update"] != sum(row["has_rejected_update"] for row in claims)
-            or claims != data["consolidated_billing_entries"]
+            or not _same_json(claims, data["consolidated_billing_entries"])
         ):
             raise ValueError("Inconsistent ledger")
         expected = _expected_archives(summary)
@@ -213,11 +214,12 @@ def check_recovery(input_folder: Path, output_folder: Path) -> int:
     temporary = sum(name.endswith(".json.tmp") for name in names)
     archives = set()
     pending = unsafe = 0
-    for name, (mode, links, _, size, *_) in inputs.items():
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    for name, (mode, links, _, size, _, _, attrs) in inputs.items():
         archive = ARCHIVE.fullmatch(name)
         if not archive and not name.lower().endswith(".json"):
             continue
-        if not stat.S_ISREG(mode) or links != 1 or (archive and size == 0):
+        if not stat.S_ISREG(mode) or links != 1 or attrs & reparse or (archive and size == 0):
             unsafe += 1
         elif archive:
             archives.add(normcase(name))

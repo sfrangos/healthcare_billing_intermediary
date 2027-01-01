@@ -626,3 +626,47 @@ def test_shutdown_waits_for_upload_audit(page: Page) -> None:
         upload.join(10)
         closer.join(10)
     assert closed.is_set() and statuses == [200]
+
+
+@pytest.mark.parametrize(
+    "raw_headers",
+    [
+        "Content-Length: \u0660\r\n",
+        "Content-Length: 0\r\nContent-Length: 0\r\n",
+        "Transfer-Encoding: chunked\r\nContent-Length: 0\r\n",
+    ],
+)
+def test_invalid_post_framing_headers_are_rejected(page: Page, raw_headers: str) -> None:
+    import socket
+
+    request = (
+        f"POST /api/files HTTP/1.1\r\n"
+        f"Host: 127.0.0.1:{page.port}\r\n"
+        f"Origin: {page.origin}\r\n"
+        f"Authorization: Bearer {page.token}\r\n"
+        f"{raw_headers}"
+        f"Connection: close\r\n\r\n"
+    ).encode("utf-8")
+    with socket.create_connection(("127.0.0.1", page.port), timeout=10) as sock:
+        sock.sendall(request)
+        response = b""
+        while chunk := sock.recv(4096):
+            response += chunk
+    assert response.startswith(b"HTTP/1.0 400") or response.startswith(b"HTTP/1.1 400")
+
+
+def test_reopen_rejects_future_dated_marker(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
+    import os
+    import secrets
+    import time
+
+    monkeypatch.setattr(ui_server, "DATA_ROOT", page.drafts)
+    opened: list[str] = []
+    monkeypatch.setattr(ui_server.webbrowser, "open", opened.append)
+    nonce = secrets.token_hex(32)
+    marker = page.drafts / f".reopen-{nonce}"
+    marker.write_text(json.dumps(page.server.folders), encoding="utf-8")
+    future = time.time() + 60
+    os.utime(marker, (future, future))
+    assert not page.server.reopen(nonce)
+    assert opened == []

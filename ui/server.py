@@ -3,6 +3,7 @@
 import base64
 import json
 import logging
+import os
 import re
 import secrets
 import tempfile
@@ -22,7 +23,10 @@ from etl.build_patient_claims_view import group_by_patient
 from etl.diagnostics import BillingError, UploadError
 from etl.etl_merge_medical_billing import read_ledger, staged_consolidation
 from etl.money import add_up, net_charge, net_paid, payer_net_total
-from etl.paths import CONSOLIDATED_NAME, DATA_ROOT, SAMPLE_BILLING_FILE, check_live_folders, check_storage, private_folder
+from etl.paths import (
+    CONSOLIDATED_NAME, DATA_ROOT, SAMPLE_BILLING_FILE, check_live_folders, check_storage,
+    private_folder, require_regular_file,
+)
 from etl.pipeline import build_reports, run_pipeline
 from etl.samples import read_sample
 
@@ -258,7 +262,8 @@ class PageServer(ThreadingHTTPServer):
             return False
         marker = DATA_ROOT / f".reopen-{nonce}"
         try:
-            if marker.is_symlink() or time.time() - marker.stat().st_mtime > 15:
+            require_regular_file(marker)
+            if not marker.exists() or abs(time.time() - marker.stat().st_mtime) > 15:
                 return False
             if json.loads(marker.read_text(encoding="utf-8")) != self.folders:
                 return False
@@ -303,11 +308,14 @@ class PageHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Not found."})
 
     def do_POST(self) -> None:
-        length = self.headers.get("Content-Length", "")
-        if not length.isdecimal() or len(length) > 12:
+        if self.headers.get("Transfer-Encoding") is not None:
             self._send_json(400, {"error": "Invalid request length."})
             return
-        size = int(length)
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 12:
+            self._send_json(400, {"error": "Invalid request length."})
+            return
+        size = int(lengths[0])
         if self._is_local() and self.path == "/api/reopen" and size == 0:
             with self.server.lock:
                 opened = self.server.reopen(self.headers.get("X-Billing-Launch", ""))
@@ -409,7 +417,8 @@ def _reopen_running_page(folders: dict[str, str]) -> bool:
     marker = DATA_ROOT / f".reopen-{nonce}"
     connection = HTTPConnection("127.0.0.1", DEFAULT_PORT, timeout=10)
     try:
-        with marker.open("x", encoding="utf-8") as file:
+        fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
             json.dump(folders, file)
         connection.request("POST", "/api/reopen", headers={"X-Billing-Launch": nonce})
         response = connection.getresponse()

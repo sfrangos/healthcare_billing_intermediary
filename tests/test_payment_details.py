@@ -221,3 +221,22 @@ def test_future_schema_details_in_33_cannot_bypass_validation(tmp_path: Path) ->
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(BillingError, match="history"):
         read_consolidated(path)
+
+
+def test_multiple_invalid_payment_details_are_all_reported(tmp_path: Path) -> None:
+    deliver(tmp_path, "a.json", PAID)
+    invalid = {
+        **PAID,
+        "insurance_payment_date": "9999-01-01",
+        "insurance_payment_reference": "bad\nref",
+        "insurance_payment_method": "unsupported-method",
+        "patient_refund_reference": "no-refund",
+    }
+    deliver(tmp_path, "b.json", invalid)
+    rejected, = read(tmp_path / "out" / ERROR_NAME)["erroneous_records"]
+    joined = " | ".join(rejected["errors"])
+    assert "Insurer payment method" in joined
+    assert "Insurer payment date" in joined
+    assert "Insurer payment reference" in joined
+    assert "No matching transaction for Patient refund" in joined
+    assert "unsupported-method" not in joined and "bad\nref" not in joined

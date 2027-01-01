@@ -1,3 +1,11 @@
+function Test-BillingIdentity([bool]$Admin, [bool]$Elevated, [bool]$InAdminGroup, [string]$UserSid) {
+    if ($Admin) {
+        if (!$Elevated) { throw 'Administrator required' }
+    } elseif ($Elevated -or $InAdminGroup -or $UserSid -ne $env:HBI_OPERATOR) {
+        throw 'Use the assigned standard account'
+    }
+}
+
 function Test-BillingAccess($Item, [bool]$Code) {
     if ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Link' }
     $acl = Get-Acl -LiteralPath $Item.FullName
@@ -10,8 +18,9 @@ function Test-BillingAccess($Item, [bool]$Code) {
         $sid = $rule.IdentityReference.Value
         if ($rule.AccessControlType -ne 'Allow') { throw 'Review deny rules' }
         if ($sid -eq $env:HBI_OPERATOR) {
-            $allowed = [Security.AccessControl.FileSystemRights]'ReadAndExecute, Synchronize'
-            if ($Code -and ([int]$rule.FileSystemRights -band (-bnot [int]$allowed))) { throw 'Writable code' }
+            # Allow generic read/execute bits used by Windows InheritOnly ACEs while rejecting any write/all bits.
+            $allowed = [int][Security.AccessControl.FileSystemRights]'ReadAndExecute, Synchronize' -bor -2147483648 -bor 0x20000000
+            if ($Code -and ([int]$rule.FileSystemRights -band (-bnot $allowed))) { throw 'Writable code' }
             if (!($rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly)) {
                 $rights = $rights -bor [int]$rule.FileSystemRights
             }

@@ -240,7 +240,7 @@ def _consolidate(
                 try:
                     counts[ledger.add_valid(row)] += 1
                 except PaymentDetailError as exc:
-                    errors.append(str(exc))
+                    errors.extend(exc.errors)
             if errors:
                 ledger.add_rejected(_error_entry(row, errors))
                 counts["erroneous"] += 1

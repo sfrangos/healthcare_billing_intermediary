@@ -25,7 +25,7 @@ def exact_float(token: str) -> float:
     value = float(token)
     try:
         if math.isfinite(value) and Decimal(str(value)) == Decimal(token):
-            return value
+            return 0.0 if value == 0 else value
     except InvalidOperation as exc:
         raise ValueError("Invalid decimal number") from exc
     raise ValueError("Number cannot be represented without loss")
