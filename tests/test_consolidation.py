@@ -504,51 +504,47 @@ def test_database_row_coerces_numeric_text_fields() -> None:
     assert db_row["service_description"] == "100"
 
 
-def write_other_provider(folders: Folders, name: str, **entry: object) -> None:
-    write_rmg_file(folders.inputs / name, entry)
-    payload = read(folders.inputs / name)
-    payload["provider"] = {"provider_id": "NPI-2", "name": "Lakeside"}
-    (folders.inputs / name).write_text(json.dumps(payload), encoding="utf-8")
+def deliver_other_provider(folders: Folders, name: str, **entry: object) -> None:
+    write_rmg_file(folders.inputs / name, entry, provider={"provider_id": "NPI-2", "name": "Lakeside"})
+    folders.run()
 
 
-def rejections(folders: Folders) -> list[dict]:
-    return read(folders.outputs / ERROR_NAME)["erroneous_records"]
+def write_raw_value(path: Path, field: str, token: str) -> None:
+    write_rmg_file(path, {field: "@"})
+    path.write_text(path.read_text(encoding="utf-8").replace('"@"', token), encoding="utf-8")
 
 
 def test_claim_id_reused_by_another_provider_does_not_replace_the_claim(folders: Folders) -> None:
     folders.deliver("a.json", {"claim_lifecycle_id": "CLM-0001"})
     before = folders.claims["CLM-0001"]
-    write_other_provider(folders, "b.json", claim_lifecycle_id="CLM-0001", patient_id="PT-2", entry_id="R-2")
-    folders.run()
+    deliver_other_provider(folders, "b.json", claim_lifecycle_id="CLM-0001", patient_id="PT-2", entry_id="R-2")
     assert folders.claims["CLM-0001"] == before
-    [entry] = rejections(folders)
+    [entry] = folders.rejected
     assert entry["errors"] == ["Claim ID is already used by another provider."]
 
     # The first provider's next update must not discard the second provider's record.
     folders.deliver("c.json", {**UPDATE, "claim_lifecycle_id": "CLM-0001"})
     assert folders.claims["CLM-0001"]["record_version"] == 2
-    assert rejections(folders) == [entry]
+    assert folders.rejected == [entry]
 
-    write_other_provider(folders, "d.json", claim_lifecycle_id="CLM-0002", patient_id="PT-2", entry_id="R-2")
-    folders.run()
+    deliver_other_provider(folders, "d.json", claim_lifecycle_id="CLM-0002", patient_id="PT-2", entry_id="R-2")
     assert set(folders.claims) == {"CLM-0001", "CLM-0002"}
-    assert rejections(folders) == []
+    assert folders.rejected == []
 
 
 def test_invalid_record_from_another_provider_does_not_flag_the_claim(folders: Folders) -> None:
     folders.deliver("a.json", {})
-    write_other_provider(folders, "b.json", cpt_code="bad", entry_id="R-2")
-    folders.run()
+    deliver_other_provider(folders, "b.json", cpt_code="bad", entry_id="R-2")
     [claim] = folders.claims.values()
     assert not claim["has_rejected_update"]
-    assert len(rejections(folders)[0]["errors"]) == 2
+    assert len(folders.rejected[0]["errors"]) == 2
 
 
 @pytest.mark.parametrize("field", ["claim_lifecycle_id", "entry_id", "patient_name"])
 def test_broken_unicode_rejects_only_its_record(folders: Folders, field: str) -> None:
     folders.deliver("a.json", {"claim_lifecycle_id": "good"}, {"claim_lifecycle_id": "bad", field: "x\ud800"})
     assert set(folders.claims) == {"good"}
-    assert len(rejections(folders)) == 1
+    assert len(folders.rejected) == 1
 
 
 def test_broken_unicode_file_name_is_refused(folders: Folders) -> None:
@@ -559,8 +555,7 @@ def test_broken_unicode_file_name_is_refused(folders: Folders) -> None:
 @pytest.mark.parametrize("depth", [60, 900, 5000])
 def test_excessive_nesting_names_the_file_and_changes_nothing(folders: Folders, depth: int) -> None:
     source = folders.inputs / "deep.json"
-    write_rmg_file(source, {"patient_name": "@"})
-    source.write_text(source.read_text(encoding="utf-8").replace('"@"', "[" * depth + "]" * depth), encoding="utf-8")
+    write_raw_value(source, "patient_name", "[" * depth + "]" * depth)
     with pytest.raises(InputFileError, match="deep.json"):
         folders.run()
     assert source.exists() and not (folders.outputs / CONSOLIDATED_NAME).exists()
@@ -573,32 +568,26 @@ def recovery_passes(folders: Folders) -> bool:
 
 def test_resending_an_existing_claim_keeps_a_collision_listed(folders: Folders) -> None:
     folders.deliver("a.json", {"claim_lifecycle_id": "CLM-1"})
-    write_other_provider(folders, "b.json", claim_lifecycle_id="CLM-9", entry_id="R-2")
-    folders.run()
-    write_other_provider(folders, "c.json", claim_lifecycle_id="CLM-1", entry_id="R-2")
-    folders.run()
-    write_other_provider(folders, "d.json", claim_lifecycle_id="CLM-9", entry_id="R-2")
-    folders.run()
-    assert len(rejections(folders)) == 1
+    deliver_other_provider(folders, "b.json", claim_lifecycle_id="CLM-9", entry_id="R-2")
+    deliver_other_provider(folders, "c.json", claim_lifecycle_id="CLM-1", entry_id="R-2")
+    deliver_other_provider(folders, "d.json", claim_lifecycle_id="CLM-9", entry_id="R-2")
+    assert len(folders.rejected) == 1
     assert recovery_passes(folders)
 
 
 def test_another_providers_claim_does_not_clear_an_earlier_rejection(folders: Folders) -> None:
-    write_other_provider(folders, "a.json", cpt_code="bad", entry_id="R-2")
-    folders.run()
+    deliver_other_provider(folders, "a.json", cpt_code="bad", entry_id="R-2")
     folders.deliver("b.json", {})
-    assert len(rejections(folders)) == 1
+    assert len(folders.rejected) == 1
     assert recovery_passes(folders)
     folders.deliver("c.json", UPDATE)
-    assert len(rejections(folders)) == 1
+    assert len(folders.rejected) == 1
     assert not next(iter(folders.claims.values()))["has_rejected_update"]
     assert recovery_passes(folders)
 
 
 def test_invalid_number_as_claim_id_keeps_one_identity(folders: Folders) -> None:
-    source = folders.inputs / "a.json"
-    write_rmg_file(source, {"claim_lifecycle_id": "@"})
-    source.write_text(source.read_text(encoding="utf-8").replace('"@"', "1e999"), encoding="utf-8")
+    write_raw_value(folders.inputs / "a.json", "claim_lifecycle_id", "1e999")
     folders.run()
     assert recovery_passes(folders)
 

@@ -13,6 +13,7 @@ ALLOWED_STATUSES = {status.lower(): status for status in PAYMENT_STATUSES}
 # CPT codes are four digits and a digit or letter. HCPCS codes are a letter and four digits.
 CPT_FORMAT = re.compile(r"[0-9]{4}[0-9A-Z]|[A-Z][0-9]{4}")
 ICD10_FORMAT = re.compile(r"[A-Z][0-9][0-9A-Z](\.?[0-9A-Z]{1,4})?")
+UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
 
 
 def payment_status(value: object) -> str | None:
@@ -21,7 +22,7 @@ def payment_status(value: object) -> str | None:
 
 def storable_text(value: str) -> bool:
     """JSON can escape NUL and unpaired surrogates, which UTF-8 files or PostgreSQL cannot store."""
-    return not re.search("[\x00\ud800-\udfff]", value)
+    return not UNSTORABLE.search(value)
 
 
 def _is_valid_text_or_number(value: Any) -> bool:
@@ -95,7 +96,9 @@ class ClaimRecordValidator:
 
         for field in self._TEXT_FIELDS if saved else self._TEXT_FIELDS + self._METADATA_FIELDS:
             value = row.get(field)
-            if value is not None and not _is_valid_text_or_number(value) and not (saved and type(value) is str):
+            if value is None or (saved and type(value) is str):
+                continue
+            if not _is_valid_text_or_number(value):
                 errors.append(f"Invalid field type: {field} (expected text or a number).")
 
         if not self._is_valid_date(row.get("date_of_birth")):

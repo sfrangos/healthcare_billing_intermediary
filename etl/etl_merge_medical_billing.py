@@ -238,8 +238,8 @@ def _consolidate(
         for normalized_row in DEFAULT_NORMALIZER_REGISTRY.normalize_file_rows(source_path, load_order):
             row = _enrich_row(normalized_row)
             errors = DEFAULT_RECORD_VALIDATOR.validate(row)
-            conflict = ledger.belongs_to_another_provider(row)
-            if conflict:
+            collision = ledger.belongs_to_another_provider(row)
+            if collision:
                 errors.append("Claim ID is already used by another provider.")
             if not errors:
                 try:
@@ -247,10 +247,7 @@ def _consolidate(
                 except PaymentDetailError as exc:
                     errors.extend(exc.errors)
             if errors:
-                entry = _error_entry(row, errors)
-                if conflict:
-                    entry["matched_claim_id"] = None
-                ledger.add_rejected(entry)
+                ledger.add_rejected(_error_entry(row, errors), collision=collision)
                 counts["erroneous"] += 1
 
         totals += counts

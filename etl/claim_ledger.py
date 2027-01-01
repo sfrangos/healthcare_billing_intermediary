@@ -45,8 +45,8 @@ def _content(row: Row) -> Row:
 
 
 def _different_provider(first: Row, second: Row) -> bool:
-    ids = [row.get("provider_id") for row in (first, second)]
-    return all(map(usable_id, ids)) and len({str(value).strip().casefold() for value in ids}) == 2
+    a, b = first.get("provider_id"), second.get("provider_id")
+    return usable_id(a) and usable_id(b) and str(a).strip().casefold() != str(b).strip().casefold()
 
 
 def _has_record_id(row: Row) -> bool:
@@ -120,8 +120,8 @@ class ClaimLedger:
         self._clear_rejected(row, new=outcome == "new")
         return outcome
 
-    def add_rejected(self, entry: Row, *, preserve_status_spelling: bool = False) -> None:
-        """List a rejected record, and flag the claim it was meant to update."""
+    def add_rejected(self, entry: Row, *, collision: bool = False, preserve_status_spelling: bool = False) -> None:
+        """List a rejected record, and flag the claim it was meant to update unless another provider owns it."""
         row = entry["record"]
         key = claim_key(row)
         identity = _content(row)
@@ -138,9 +138,6 @@ class ClaimLedger:
         if content in self._rejected:
             return
         self._rejected[content] = entry
-        if key[0] != "record" and "matched_claim_id" in entry:
-            self._add_collision(content, entry)
-            return
         if key[0] == "record":
             if not _has_record_id(row):
                 return
@@ -158,6 +155,9 @@ class ClaimLedger:
                 if matches:
                     key = next(iter(matches))
                     entry["matched_claim_id"] = key[1]
+        elif collision or "matched_claim_id" in entry:
+            self._add_collision(content, entry)
+            return
         self._rejected_by_key[key].add(content)
         if key in self._claims:
             self._claims[key]["has_rejected_update"] = True
@@ -185,11 +185,10 @@ class ClaimLedger:
             keys.append(record)
         for key in keys:
             for content in self._rejected_by_key.pop(key, ()):
-                entry = self._rejected.get(content)
-                if entry and _different_provider(entry["record"], row):
-                    self._add_collision(content, entry)
+                if _different_provider(self._rejected[content]["record"], row):
+                    self._add_collision(content, self._rejected[content])
                 else:
-                    self._rejected.pop(content, None)
+                    del self._rejected[content]
         # Resending an existing claim corrects nothing. A new claim ID for the same record and patient does.
         if new and only_claim:
             for content in list(self._collisions[record]):

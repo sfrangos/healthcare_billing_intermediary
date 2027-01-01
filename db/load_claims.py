@@ -86,9 +86,11 @@ def _patient_key(row: dict[str, Any]) -> str:
 
 
 def _as_text(value: Any) -> str | None:
-    if value is not None and type(value) not in (str, int, float):
+    if value is None:
+        return None
+    if type(value) not in (str, int, float):
         raise BillingError("Identifiers and names must be text or numbers.")
-    return None if value is None else str(value)
+    return str(value)
 
 
 def _database_row(row: dict[str, Any]) -> dict[str, Any]:

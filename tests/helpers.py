@@ -28,10 +28,13 @@ def sample_row() -> dict:
     }
 
 
-def write_rmg_file(path: Path, *entries: dict) -> None:
+RIVERVIEW = {"provider_id": "NPI-1", "name": "Riverview"}
+
+
+def write_rmg_file(path: Path, *entries: dict, provider: dict = RIVERVIEW) -> None:
     """Write an RMG input file with one valid claim per entry, changed as the entry says."""
     rows = [{**sample_row(), "entry_id": "RMG-0001", **entry} for entry in entries]
-    payload = {"provider": {"provider_id": "NPI-1", "name": "Riverview"}, "billing_entries": rows}
+    payload = {"provider": provider, "billing_entries": rows}
     path.write_text(json.dumps(payload), encoding="utf-8")
 
 
